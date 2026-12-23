@@ -378,7 +378,7 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${app.server.address().port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
-  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_get_event_log', 'windows_get_host_status', 'windows_get_topology_facts', 'windows_install_updates', 'windows_manage_service', 'windows_reboot_host']);
+  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_get_event_log', 'windows_get_host_status', 'windows_install_updates', 'windows_manage_service', 'windows_reboot_host']);
 
   const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   assert.equal(mk.statusCode, 201, mk.body);

@@ -1,6 +1,6 @@
 {
   "id": "server-oob",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": 1,
   "collections": [{ "name": "samples", "timeField": "ts" }],
   "name": "module.name",
@@ -217,6 +217,7 @@
         "name": "server_oob_get_topology_facts",
         "description": "Faits de topologie (contrat factsVersion 1) pour le module network-topology. Lecture seule.",
         "handler": "getTopologyFacts",
+        "internal": true,
         "readOnly": true,
         "inputSchema": {
           "type": "object",

@@ -39,7 +39,7 @@ export async function printArchive(ctx, instance, archive, print, { lang = 'fr',
       jobName: `${tplNameOf(archive, lang)} — ${periodOf(archive)}`.slice(0, 100),
       copies: print.copies ?? 1, duplex: print.duplex ?? true, colorMode: print.colorMode ?? 'auto',
       source: source ?? PRINT_SOURCE[archive.trigger] ?? 'report', ...(actor ? { actor: String(actor).slice(0, 64) } : {}),
-    }, { actor: 'delivery', modules: ['printers'], readOnly: false });
+    }, { actor: 'delivery', modules: ['printers'], readOnly: false, internal: true });
     if (!r?.found) return { ...base, ok: false, code: 'PRINTERS_UNAVAILABLE' };
     if (r.isError) return { ...base, ok: false, code: 'PRINT_FAILED' };
     return r.value?.ok ? { ...base, ok: true, ref: r.value.ippJobId ?? r.value.jobId ?? undefined } : { ...base, ok: false, code: String(r.value?.code ?? 'PRINT_FAILED').slice(0, 40) };
