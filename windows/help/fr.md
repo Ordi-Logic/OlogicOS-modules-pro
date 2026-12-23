@@ -1,0 +1,45 @@
+## À quoi sert ce module
+**Windows** supervise sans agent des serveurs et postes Windows, par WinRM HTTPS (avec JEA) ou OpenSSH.
+
+## Mise en route
+1. Générez le script de préparation WinRM HTTPS + JEA et exécutez-le sur l'hôte.
+2. Autorisez le port 5986 au pare-feu.
+3. Ajoutez une instance, puis **Tester la connexion**.
+
+## Fonctionnalités
+### Services Windows
+Filtrer, démarrer, redémarrer, arrêter (services protégés exclus).
+
+### Observateur d'événements
+Erreurs critiques des dernières 24 h.
+
+### Performance & processus
+Historique CPU et RAM, processus les plus gourmands.
+
+### Mises à jour Windows
+Rechercher, installer, redémarrer.
+
+### Widget
+CPU, RAM, disques, services arrêtés, mises à jour et redémarrage requis.
+
+L'installation et le redémarrage interrompent les services de l'hôte.
+
+## Configuration
+| Champ | Rôle |
+| --- | --- |
+| Hôte, transport | `winrm` (défaut) ou `ssh`. |
+| Port WinRM, HTTPS, certificat | 5986 ; empreinte recommandée. |
+| Authentification WinRM | `negotiate` ou `ntlm` (Kerberos pas encore). |
+| Point de terminaison PowerShell (JEA) | `OlogicOS-Monitoring`. |
+| Port SSH, empreinte | Transport SSH. |
+| Utilisateur, mot de passe ou clé privée | Compte. |
+| Services critiques, alerte services automatiques | Surveillance. |
+| Collecte (s), recherche des mises à jour (h) | 60 et 6 (0 = désactivée). |
+
+## Dépannage
+| Message | Que faire |
+| --- | --- |
+| Commande refusée par l'hôte | Vérifiez la configuration JEA. |
+| Fonction absente sur l'hôte | Réexécutez le script de préparation. |
+| Empreinte différente | Vérifiez l'hôte. |
+| Résultat indéterminé | L'installation a pu continuer ; relancez une recherche. |

@@ -1,0 +1,47 @@
+## What this module is for
+**SQL Server Manager** monitors Microsoft SQL Server: performance (DMVs), backups, indexes, blocking and SQL Server Agent jobs.
+
+## Getting started
+1. Create a least-privilege login (`VIEW SERVER STATE`, `VIEW ANY DEFINITION`, read on `msdb`).
+2. Add an instance, then **Test connection**.
+
+## Features
+### Overview & performance
+Memory, CPU, buffer pool, sessions, Page Life Expectancy and batch requests/s.
+
+### Databases & backups
+State, sizes and latest Full, Diff and Log backups.
+
+### Indexes & optimization
+Fragmented indexes (**Reorganize**, **Rebuild**) and missing indexes.
+
+### Activity & blocking
+Blocking tree, sessions and **Kill Session**.
+
+### SQL Agent jobs
+Status, history and start (not in the Express edition).
+
+### T-SQL console
+Queries with CSV or JSON export.
+
+### Widget
+PLE, req/s, blocking, overdue backups and failed jobs.
+
+Database backup is available through the Co-Pilot and MCP tools.
+
+## Configuration
+| Field | Purpose |
+| --- | --- |
+| Host, port, named instance | 1433; a named instance replaces the port. |
+| Login and password | Encrypted. |
+| Encrypt, server certificate | Enabled by default. |
+| Read-only mode | On: blocks KILL, indexes, jobs and writes. |
+| Full backup threshold (hours) | 24. |
+| Backup folder | Path on the SQL Server host. |
+| Polling, PLE and blocking thresholds (s) | 30, 300 and 10. |
+
+## Troubleshooting
+- **Read-only mode active**: disable it to act.
+- **Backups unreadable**: rights on `msdb`.
+- **Agent unavailable**: service stopped, rights or Express edition.
+- **Insufficient rights**: complete the permissions.

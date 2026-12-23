@@ -1,0 +1,42 @@
+## What this module is for
+**PostgreSQL Manager** monitors PostgreSQL 13 to 17+ servers: sessions, locks, slow queries, maintenance and a SQL console.
+
+## Getting started
+1. Create a non-superuser role, member of `pg_monitor`.
+2. Add an instance, then **Test connection**.
+
+## Features
+### Overview & Databases
+Connections, cache hit, transactions per second, replicas, per-database size and statistics, extensions.
+
+### Activity & Locks
+Filterable sessions, blocking locks; **Cancel query** or **Terminate session**.
+
+### Explorer & SQL Console
+Tables, views, indexes, functions, row preview. Console limited to 15 s and 500 rows, JSON or CSV export.
+
+### Health & Maintenance
+Dead rows, bloat, last VACUUM, unused indexes and `VACUUM ANALYZE`.
+
+### Widget
+State, connections, cache hit, locks and long queries.
+
+Database backup is available through the Co-Pilot and MCP tools.
+
+## Configuration
+| Field | Purpose |
+| --- | --- |
+| Host, port | 5432 by default. |
+| Initial connection database | `postgres`. |
+| Account and password | Encrypted. |
+| TLS mode | `disable`, `prefer` (default), `require`, `verify-ca`. |
+| Write queries in the SQL console | Off: read-only is enforced. |
+| Backup storage and folder | Default destination. |
+| Polling interval (s) | 30. |
+| Connection, lock, cache alerts | 80 %, 10 s and 90 %. |
+
+## Troubleshooting
+- **Write refused**: read-only is active.
+- **Insufficient rights**: add `pg_monitor` and `CONNECT`.
+- **Deadlock** or **lock timeout**: check the locks.
+- **Unused indexes**: also check replicas before dropping.

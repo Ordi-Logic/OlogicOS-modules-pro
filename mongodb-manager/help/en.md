@@ -1,0 +1,40 @@
+## What this module is for
+**MongoDB Manager** monitors MongoDB instances (standalone or replica set), explores data, manages indexes and helps diagnose performance.
+
+## Getting started
+1. Create a least-privilege MongoDB account.
+2. Add an instance with a `mongodb://` or `mongodb+srv://` URI, then **Test connection**.
+
+## Features
+### Overview & metrics
+Version, connections, cache, operations per second, replica set (role, health, lag) and alerts.
+
+### Explorer & JSON console
+`find` or aggregation queries with filter, projection and sort; table or JSON tree; **Explain Plan** (flags a COLLSCAN).
+
+### Indexes
+List, create (unique, sparse, TTL) and drop.
+
+### Active operations
+View running operations and kill them.
+
+### Widget
+Operations per second, replica set and alerts.
+
+The explorer and actions are reserved for administrators and operators. Database backup is available through the Co-Pilot and MCP tools, using the storage configured below.
+
+## Configuration
+| Field | Purpose |
+| --- | --- |
+| Connection URI | Encrypted. |
+| TLS, invalid certificates | Depending on the server. |
+| Read-only mode | On by default: blocks indexes and killOp. |
+| Backup storage and folder | Default backup destination. |
+| Polling interval (s) | 30. |
+| Thresholds: lag (s), pool (%), slow operation (s) | 10, 85 and 2. |
+
+## Troubleshooting
+- **Read-only mode active**: disable it on the instance if needed.
+- **Index error**: conflict with an existing index or invalid specification.
+- **COLLSCAN**: create an index on the filtered fields.
+- **Connection failed**: check the URI, `authSource` and firewall.

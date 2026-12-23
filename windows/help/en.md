@@ -1,0 +1,45 @@
+## What this module is for
+**Windows** monitors Windows servers and workstations without an agent, over WinRM HTTPS (with JEA) or OpenSSH.
+
+## Getting started
+1. Generate the WinRM HTTPS + JEA preparation script and run it on the host.
+2. Allow port 5986 in the firewall.
+3. Add an instance, then **Test connection**.
+
+## Features
+### Windows services
+Filter, start, restart, stop (protected services excluded).
+
+### Event Viewer
+Critical errors of the last 24 h.
+
+### Performance & processes
+CPU and RAM history, top processes.
+
+### Windows updates
+Check, install, reboot.
+
+### Widget
+CPU, RAM, disks, stopped services, updates and reboot required.
+
+Installing and rebooting interrupt the host's services.
+
+## Configuration
+| Field | Purpose |
+| --- | --- |
+| Host, transport | `winrm` (default) or `ssh`. |
+| WinRM port, HTTPS, certificate | 5986; fingerprint recommended. |
+| WinRM authentication | `negotiate` or `ntlm` (no Kerberos yet). |
+| PowerShell endpoint (JEA) | `OlogicOS-Monitoring`. |
+| SSH port, fingerprint | SSH transport. |
+| User, password or private key | Account. |
+| Critical services, automatic services alert | Monitoring. |
+| Polling (s), update check (h) | 60 and 6 (0 = disabled). |
+
+## Troubleshooting
+| Message | What to do |
+| --- | --- |
+| Command refused by the host | Check the JEA configuration. |
+| Feature missing on the host | Run the preparation script again. |
+| Different fingerprint | Check the host. |
+| Unknown outcome | The install may have continued; check for updates again. |
