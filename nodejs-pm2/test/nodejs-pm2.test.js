@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { conformance } from '../../../core/backend/src/storage/conformance.js';
 import { makeHandle } from '../../../core/backend/src/storage/service.js';
+import { startOperation } from '../backend/ops.js';
 import { createDriver, CHUNK } from '../backend/files.js';
 import { templateFiles, TEMPLATE_IDS } from '../backend/templates.js';
 import { buildServer } from '../../../core/backend/src/server.js';
@@ -374,4 +375,12 @@ test('montage : opt-in par projet, visible par l’administrateur seul, retiré 
   assert.equal((await call('GET', '/overview', admin)).json().apps[0].mounted, true);
   await call('PUT', '/apps/web/mount', op, { enabled: false });
   assert.deepEqual(await storages(admin), []);
+});
+
+test('sortie des opérations : codes couleur retirés, même coupés entre deux blocs', async () => {
+  const op = startOperation({ db: {} }, { id: 'ansi' }, { kind: 'deploy', app: 'a' }, async ({ write }) => {
+    write('\u001b[33m[PM2][WARN] \u001b[39mdémarrage\n\u001b[1'); write('m│ online\u001b[22m\n');
+  });
+  await op.done;
+  assert.equal(op.log, '[PM2][WARN] démarrage\n│ online\n');
 });

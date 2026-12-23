@@ -1,6 +1,7 @@
 // Opérations longues (déploiement, script, installation) : état en mémoire (sortie comprise), résumé sans sortie persisté.
 // Un verrou par clé : une seule opération à la fois sur une application (ou sur l'hôte).
 import { randomUUID } from 'node:crypto';
+import { stripVTControlCharacters } from 'node:util';
 import { PmError } from './validate.js';
 
 const MAX_OPS = 100;
@@ -23,7 +24,13 @@ export function startOperation(ctx, instance, { kind, app = null, by = null }, f
   locks.set(key, op.id);
   ops.set(op.id, op);
   for (const [k, o] of ops) { if (ops.size <= MAX_OPS) break; if (o.status !== 'running') ops.delete(k); }
-  const write = (text) => { op.log = (op.log + text).slice(-MAX_LOG); };
+  // PM2 et npm colorent leur sortie : codes ANSI retirés. Une séquence coupée en fin de bloc attend la suite.
+  let partial = '';
+  const write = (text) => {
+    const raw = partial + text;
+    partial = /\u001b(\[[0-9;?]*)?$/.exec(raw)?.[0] ?? '';
+    op.log = (op.log + stripVTControlCharacters(raw.slice(0, raw.length - partial.length))).slice(-MAX_LOG);
+  };
   const step = (name) => { op.step = name; write(`\n── ${name} ──\n`); };
   op.done = (async () => {
     try {

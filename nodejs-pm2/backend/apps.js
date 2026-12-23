@@ -1,5 +1,6 @@
 // Actions sur les applications (déploiement, retour arrière, PM2, .env, scripts) : toutes passent par `run`.
 import { randomBytes } from 'node:crypto';
+import { stripVTControlCharacters } from 'node:util';
 import { PmError, FIRST_PORT, hostPortOf, normConfig, appName, procName, scriptName, releaseId } from './validate.js';
 import { run, runNode, q } from './runner.js';
 import { inspectZip } from './zip.js';
@@ -308,6 +309,6 @@ export async function logs(ctx, instance, name, lines = 200) {
   if (!r.found) throw new PmError('NOT_FOUND');
   let env = '';
   try { env = await readFile(ctx, instance, `${dirOf(instance, name)}/shared/.env`); } catch { /* processus externe */ }
-  const clean = (l) => l.map((x) => redactWith(x, env).slice(0, 4000));
+  const clean = (l) => l.map((x) => redactWith(stripVTControlCharacters(x), env).slice(0, 4000));
   return { out: clean(r.out), err: clean(r.err) };
 }
