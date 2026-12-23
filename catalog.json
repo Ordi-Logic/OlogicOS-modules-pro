@@ -45,7 +45,7 @@
         "fr": "Supervision et administration d'un contrôleur Wi-Fi Cisco Mobility Express (AireOS), de ses points d'accès, SSID et clients Wi-Fi",
         "en": "Monitoring and administration of a Cisco Mobility Express wireless controller (AireOS), its access points, SSIDs and Wi-Fi clients"
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "network",
       "minCoreVersion": null,
       "singleton": false,
@@ -132,7 +132,7 @@
         "fr": "Carte topologique interactive (L2/L3 et virtualisation) corrélée automatiquement depuis les autres modules.",
         "en": "Interactive topology map (L2/L3 and virtualization) automatically correlated from the other modules."
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "category": "network",
       "minCoreVersion": null,
       "singleton": true,
@@ -208,7 +208,7 @@
         "fr": "Rapports multi-modules archivés, imprimables et exportables (PDF, HTML, Markdown).",
         "en": "Archived multi-module reports, printable and exportable (PDF, HTML, Markdown)."
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "analytics",
       "minCoreVersion": null,
       "singleton": true,
@@ -227,7 +227,7 @@
         "fr": "Supervision matérielle, thermique et alimentation de serveurs physiques via leur BMC (Redfish et IPMI over LAN)",
         "en": "Hardware, thermal and power supervision of physical servers through their BMC (Redfish and IPMI over LAN)"
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "hardware",
       "minCoreVersion": null,
       "singleton": false,
@@ -346,7 +346,7 @@
         "fr": "Supervision sans agent de serveurs et postes Windows (WinRM HTTPS + JEA ou OpenSSH).",
         "en": "Agentless monitoring of Windows servers and workstations (WinRM HTTPS + JEA or OpenSSH)."
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "system",
       "minCoreVersion": null,
       "singleton": false,

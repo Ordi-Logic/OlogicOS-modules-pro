@@ -193,15 +193,15 @@ test('normalisation Redfish et SDR/SEL IPMI', () => {
   assert.equal(log[2].created, '2024-03-12T10:12:45');
 });
 
-test('manifeste valide, 4 outils MCP ; une clé lecture seule ne voit que les outils readOnly', async () => {
+test('manifeste valide, outils MCP ; une clé lecture seule ne voit que les outils readOnly', async () => {
   const { app, admin, client } = await setup();
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'server-oob');
   assert.equal(m?.status, 'loaded', m?.error);
   const names = (await (await client()).listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('server_oob_')).sort();
-  assert.deepEqual(names, ['server_oob_get_telemetry', 'server_oob_get_topology_facts', 'server_oob_power_action', 'server_oob_read_sel_logs', 'server_oob_set_fan_speed']);
+  assert.deepEqual(names, ['server_oob_get_telemetry', 'server_oob_power_action', 'server_oob_read_sel_logs', 'server_oob_set_fan_speed']);
   const ro = (await app.inject({ method: 'POST', url: '/api/mcp-keys', headers: admin, payload: { name: 'ro' } })).json().key;
   const roNames = (await (await client(ro)).listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('server_oob_')).sort();
-  assert.deepEqual(roNames, ['server_oob_get_telemetry', 'server_oob_get_topology_facts', 'server_oob_read_sel_logs']);
+  assert.deepEqual(roNames, ['server_oob_get_telemetry', 'server_oob_read_sel_logs']);
 });
 
 test('test-connection : modèle, service tag, firmware ; mauvais mot de passe ; secrets masqués réutilisés ; aucune fuite', async () => {

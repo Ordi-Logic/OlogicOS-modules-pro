@@ -390,7 +390,7 @@ async function setupServer() {
   return { app, admin: await login('admin@x.io'), viewer: await login('viewer@x.io'), url };
 }
 
-test('loader réel : manifeste valide, 5 outils MCP cisco_mobility_express_*, secrets masqués, RBAC des routes', async () => {
+test('loader réel : manifeste valide, outils MCP cisco_mobility_express_*, secrets masqués, RBAC des routes', async () => {
   const { app, admin, viewer, url } = await setupServer();
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'cisco-mobility-express');
   assert.equal(m?.status, 'loaded', m?.error);
@@ -398,7 +398,7 @@ test('loader réel : manifeste valide, 5 outils MCP cisco_mobility_express_*, se
   await c.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
   const names = (await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('cisco_mobility_express_')).sort();
-  assert.deepEqual(names, ['cisco_mobility_express_ap_action', 'cisco_mobility_express_find_client', 'cisco_mobility_express_get_controller_status', 'cisco_mobility_express_get_topology_facts', 'cisco_mobility_express_list_clients', 'cisco_mobility_express_toggle_wlan']);
+  assert.deepEqual(names, ['cisco_mobility_express_ap_action', 'cisco_mobility_express_find_client', 'cisco_mobility_express_get_controller_status', 'cisco_mobility_express_list_clients', 'cisco_mobility_express_toggle_wlan']);
   const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'cisco-mobility-express', name: 'ME-Home', config: { instanceName: 'ME-Home', host: '10.0.0.9', username: 'admin', password: 'SECRET-PW-1', snmpEnabled: true, snmpCommunity: 'SECRET-COMM-2' } } });
   assert.equal(mk.statusCode, 201, mk.body);
   const body = JSON.stringify((await app.inject({ url: '/api/instances', headers: admin })).json());

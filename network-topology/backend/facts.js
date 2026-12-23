@@ -1,6 +1,8 @@
 // Collecte des « facts » : découverte dynamique des outils `*_get_topology_facts` via ctx.mcp (aucun nom de module codé en dur).
 // Contrat (factsVersion 1) : { factsVersion, source:{moduleId,instanceId,label}, priority?, ts, devices[], ports[], neighbors[], arp[], guests[], clients[], tunnels[],
 //   hosts[] ({ deviceKey, mac, ip?, hostname?, vendor?, port, vlan?, speedMbps?, poeW?, dhcpType? }), dhcpConflicts[] ({ deviceKey, ip }) } — les deux derniers sont facultatifs.
+// Les sources déclarent l'outil `internal: true` (invisible du Co-Pilote et de /mcp), sauf s'il a aussi un appelant exécutable sur satellite
+// (la passerelle n'accorde jamais `internal`) : c'est le cas de `network_devices_get_topology_facts`, lu par network-scanner.
 const SUFFIX = '_get_topology_facts';
 const ARR = ['devices', 'ports', 'neighbors', 'arp', 'guests', 'clients', 'tunnels', 'hosts', 'dhcpConflicts']; // hosts : hôtes résolus port↔MAC↔IP↔hostname (facultatif)
 const MAX = 5000;
@@ -15,7 +17,7 @@ export function sanitizeFacts(doc, moduleId, instanceId, label) {
 }
 
 export async function collectFacts(ctx, { signal, previous = new Map() } = {}) {
-  const tools = (ctx.mcp.listTools({ actor: 'collector', readOnly: true }) ?? []).filter((t) => t.name.endsWith(SUFFIX) && t.moduleId);
+  const tools = (ctx.mcp.listTools({ actor: 'collector', readOnly: true, internal: true }) ?? []).filter((t) => t.name.endsWith(SUFFIX) && t.moduleId);
   const list = await ctx.mcp.callTool('ologicos_list_instances', {}, { actor: 'collector', readOnly: true, signal });
   const instances = list.found && !list.isError && Array.isArray(list.value) ? list.value.filter((i) => i.enabled !== false) : [];
   const jobs = [];
@@ -23,7 +25,7 @@ export async function collectFacts(ctx, { signal, previous = new Map() } = {}) {
   const results = await Promise.all(jobs.map(async ({ t, i }) => {
     const id = `${i.moduleId}:${i.instanceId}`;
     try {
-      const r = await ctx.mcp.callTool(t.name, { instanceId: i.instanceId }, { actor: 'collector', readOnly: true, signal });
+      const r = await ctx.mcp.callTool(t.name, { instanceId: i.instanceId }, { actor: 'collector', readOnly: true, internal: true, signal });
       const doc = r.found && !r.isError ? sanitizeFacts(r.value, i.moduleId, i.instanceId, i.name) : null;
       if (doc) return { id, facts: doc, ok: true };
       throw new Error('facts_unusable');
