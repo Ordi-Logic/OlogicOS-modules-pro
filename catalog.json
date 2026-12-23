@@ -208,7 +208,7 @@
         "fr": "Rapports multi-modules archivés, imprimables et exportables (PDF, HTML, Markdown).",
         "en": "Archived multi-module reports, printable and exportable (PDF, HTML, Markdown)."
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "analytics",
       "minCoreVersion": null,
       "singleton": true,
