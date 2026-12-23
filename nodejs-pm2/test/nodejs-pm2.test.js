@@ -2,6 +2,16 @@
 // faux connecteur SSH en mémoire (aucune commande n'est exécutée).
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { Readable } from 'node:stream';
+import { conformance } from '../../../core/backend/src/storage/conformance.js';
+import { makeHandle } from '../../../core/backend/src/storage/service.js';
+import { startOperation } from '../backend/ops.js';
+import { createDriver, CHUNK } from '../backend/files.js';
+import { templateFiles, TEMPLATE_IDS } from '../backend/templates.js';
 import { buildServer } from '../../../core/backend/src/server.js';
 import { loadConfig } from '../../../core/backend/src/config/env.js';
 import { createCrypto } from '../../../core/backend/src/crypto/index.js';
@@ -126,13 +136,32 @@ function fakeSsh() {
   };
 }
 
-async function setup() {
+/** Juste assez de MongoDB pour la collection `projects` : filtres par égalité et `$set`. */
+function fakeDb() {
+  const cols = new Map();
+  return { collection: (name) => {
+    if (!cols.has(name)) cols.set(name, []);
+    const rows = cols.get(name);
+    const match = (f = {}) => (r) => Object.entries(f).every(([k, v]) => r[k] === v);
+    return {
+      collectionName: name,
+      createIndex: async () => {},
+      find: (f) => ({ toArray: async () => rows.filter(match(f)).map((r) => ({ ...r })) }),
+      findOne: async (f) => rows.find(match(f)) ?? null,
+      insertOne: async (d) => { rows.push({ ...d }); },
+      updateOne: async (f, u) => { const r = rows.find(match(f)); if (r) Object.assign(r, u.$set); },
+      deleteOne: async (f) => { const i = rows.findIndex(match(f)); if (i >= 0) rows.splice(i, 1); },
+    };
+  } };
+}
+
+async function setup({ db } = {}) {
   const ssh = fakeSsh();
   const repos = memoryRepos();
   const pw = await hashPassword('correct-horse');
   for (const role of ['admin', 'operator', 'viewer']) await repos.users.create({ email: `${role}@x.io`, passwordHash: pw, role });
   const config = loadConfig({ JWT_SECRET: 'x'.repeat(40), LOG_LEVEL: 'silent', SCHEDULER_ENABLED: 'false' });
-  const app = await buildServer({ withDb: false, repos, config, crypto: createCrypto({ masterKey: 'e'.repeat(64) }), connectorOverrides: { ssh } });
+  const app = await buildServer({ withDb: false, repos, db, config, crypto: createCrypto({ masterKey: 'e'.repeat(64) }), connectorOverrides: { ssh } });
   cleanups.push(() => app.close());
   const login = async (role) => ({ authorization: `Bearer ${(await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: `${role}@x.io`, password: 'correct-horse' } })).json().accessToken}` });
   const [admin, op, viewer] = [await login('admin'), await login('operator'), await login('viewer')];
@@ -151,7 +180,7 @@ async function setup() {
     }
     throw new Error('opération trop longue');
   };
-  return { ssh, app, admin, op, viewer, call, wait, create, made, machine };
+  return { ssh, app, admin, op, viewer, call, wait, create, made, machine, id };
 }
 
 test('machine cible : un opérateur ne peut pas désigner un hôte privé qu’il ne voit pas, ni une instance non fédérée', async () => {
@@ -254,4 +283,104 @@ test('préparation automatique : installation lancée une seule fois, échec non
   assert.equal((await settle(again.operationId)).status, 'ok');
   assert.deepEqual((await ensure(op)).json(), { status: 'ready' });
   assert.equal(installs(), 2);
+});
+
+// ── Création sans archive et montage ────────────────────────────────────────────────────────
+test('modèles : package.json lançable, port lu dans PORT, identifiant inconnu refusé', () => {
+  for (const id of TEMPLATE_IDS) {
+    const files = Object.fromEntries(templateFiles(id, 'neuf'));
+    assert.equal(detectSettings(JSON.parse(files['package.json'])).entry, 'index.js');
+    new Function(files['index.js']); // syntaxe valide
+    if (id !== 'empty') assert.match(files['index.js'], /process\.env\.PORT/);
+  }
+  assert.throws(() => templateFiles('autre', 'a'), { code: 'invalid_template' });
+});
+
+/** Cible simulée qui exécute VRAIMENT le programme du pilote sur cette machine, dans un dossier temporaire. */
+async function localTarget(t) {
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'olo-pm-'));
+  // `t.after` et non `afterEach` : ce dernier s'exécute aussi après chaque sous-test de la suite de conformité.
+  t.after(() => fs.rm(baseDir, { recursive: true, force: true }));
+  const current = path.join(baseDir, 'web', 'releases', OLD);
+  await fs.mkdir(current, { recursive: true });
+  await fs.symlink(`releases/${OLD}`, path.join(baseDir, 'web', 'current'));
+  const exec = (_t, command, { stdin } = {}) => new Promise((resolve) => {
+    const child = spawn('bash', ['-c', command.replace(/^bash -lc/, 'bash -c')]);
+    let stdout = ''; let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
+    child.stdin.end(stdin);
+  });
+  const ctx = { connectors: { ssh: { exec } }, federation: { resolve: async () => ({ osType: 'linux', host: 'h', port: 22, username: 'u', password: 'p' }) } };
+  const instance = { id: 'i', config: { hostRef: 'h1', baseDir } };
+  const handle = (access = 'write') => makeHandle({ ref: 'mount:x', access }, createDriver(ctx, instance, 'web'));
+  return { baseDir, current, handle };
+}
+
+test('pilote du projet monté : suite de conformité du gestionnaire de fichiers', async (t) => {
+  const { handle } = await localTarget(t);
+  await conformance(t, async () => handle());
+});
+
+test('pilote : .env et node_modules cachés, liens jamais suivis, binaire de plusieurs blocs intact', async (t) => {
+  const { baseDir, current, handle } = await localTarget(t);
+  await fs.writeFile(path.join(baseDir, 'secret.txt'), 'dehors');
+  await fs.writeFile(path.join(baseDir, 'web', '.env.shared'), 'S=1');
+  await fs.symlink('../../.env.shared', path.join(current, '.env'));
+  await fs.symlink(baseDir, path.join(current, 'sortie'));
+  await fs.mkdir(path.join(current, 'node_modules'));
+  await fs.writeFile(path.join(current, 'run.sh'), 'x', { mode: 0o755 });
+  const h = handle();
+  assert.deepEqual((await h.listAll('')).map((e) => [e.name, e.type]), [['run.sh', 'file'], ['sortie', 'link']]);
+  for (const p of ['.env', 'node_modules', 'sortie/secret.txt']) await assert.rejects(h.stat(p), (e) => ['NOT_FOUND', 'NOT_DIR'].includes(e.code), p);
+  await assert.rejects(h.write('.env', Readable.from([Buffer.from('X=1')]), { overwrite: true }), { code: 'FORBIDDEN' });
+  await assert.rejects(h.read('sortie'), { code: 'FORBIDDEN' });
+  const data = Buffer.alloc(2 * CHUNK + 123, 0).map((_, i) => i % 251);
+  await h.write('gros.bin', Readable.from([data.subarray(0, 700_000), data.subarray(700_000)]));
+  const chunks = [];
+  for await (const c of (await h.read('gros.bin')).stream) chunks.push(c);
+  assert.ok(Buffer.concat(chunks).equals(data));
+  await h.write('run.sh', Readable.from([Buffer.from('y')]), { overwrite: true });
+  assert.equal((await fs.stat(path.join(current, 'run.sh'))).mode & 0o777, 0o755, 'droits conservés');
+  await h.remove('sortie');
+  assert.equal(await fs.readFile(path.join(baseDir, 'secret.txt'), 'utf8'), 'dehors');
+});
+
+test('création par modèle : nom pris refusé, fichiers écrits sans archive, échec sans trace', async () => {
+  const { ssh, op, viewer, call, wait } = await setup();
+  assert.equal((await call('POST', '/apps', viewer, { app: 'neuf', template: 'http' })).statusCode, 403);
+  assert.equal((await call('POST', '/apps', op, { app: 'web', template: 'http' })).statusCode, 409, 'processus existant');
+  assert.equal((await call('POST', '/apps', op, { app: 'neuf', template: 'autre' })).statusCode, 400);
+  // La fausse cible ne voit jamais « neuf » en ligne : le contrôle de santé échoue.
+  const r = await wait(await call('POST', '/apps', op, { app: 'neuf', template: 'http' }));
+  assert.deepEqual([r.kind, r.status, r.code], ['create', 'failed', 'UNHEALTHY'], r.log);
+  const written = ssh.w.calls.filter((c) => c.stdin).map((c) => String(c.stdin));
+  assert.ok(written.some((x) => x.includes('"name": "neuf"')) && written.some((x) => x.includes('createServer')));
+  assert.ok(!ssh.w.calls.some((c) => c.command.includes('unzip -q')));
+  assert.ok(ssh.w.calls.at(-1).command.includes('rm -rf') && ssh.w.calls.at(-1).command.includes('/srv/ologicos-apps/neuf'));
+});
+
+test('montage : opt-in par projet, visible par l’administrateur seul, retiré au démontage', async () => {
+  const { app, admin, op, viewer, call } = await setup({ db: fakeDb() });
+  const storages = async (headers) => (await app.inject({ url: '/api/modules/file-manager/storages', headers })).json().storages.filter((s) => s.kind === 'mount');
+  assert.deepEqual(await storages(admin), []);
+  assert.equal((await call('PUT', '/apps/web/mount', viewer, { enabled: true })).statusCode, 403);
+  const r = await call('PUT', '/apps/web/mount', op, { enabled: true });
+  assert.equal(r.statusCode, 200, r.body);
+  const [mounted] = await storages(admin);
+  assert.deepEqual([mounted.name, mounted.type, mounted.access], ['web · Node', 'project', 'write']);
+  assert.match(mounted.ref, /^mount:nodejs-pm2:[^:]+:[a-f0-9]{6}$/);
+  assert.deepEqual(await storages(op), [], 'fermé aux opérateurs par défaut');
+  assert.equal((await call('GET', '/overview', admin)).json().apps[0].mounted, true);
+  await call('PUT', '/apps/web/mount', op, { enabled: false });
+  assert.deepEqual(await storages(admin), []);
+});
+
+test('sortie des opérations : codes couleur retirés, même coupés entre deux blocs', async () => {
+  const op = startOperation({ db: {} }, { id: 'ansi' }, { kind: 'deploy', app: 'a' }, async ({ write }) => {
+    write('\u001b[33m[PM2][WARN] \u001b[39mdémarrage\n\u001b[1'); write('m│ online\u001b[22m\n');
+  });
+  await op.done;
+  assert.equal(op.log, '[PM2][WARN] démarrage\n│ online\n');
 });

@@ -21,6 +21,18 @@ export async function syncProjects(ctx, instance, apps) {
   } catch { /* base indisponible : l'exposition suivra au prochain relevé */ }
 }
 
+/** Le projet quitte la liste (et le gestionnaire de fichiers) dès sa suppression, sans attendre le prochain relevé. */
+export async function removeProject(ctx, instance, app) {
+  try { await col(ctx, instance).deleteOne({ app }); } catch { /* le prochain relevé s'en chargera */ }
+}
+export async function setMounted(ctx, instance, app, mounted) {
+  await col(ctx, instance).updateOne({ app }, { $set: { mounted: !!mounted } });
+}
+/** Projets montés : lecture en base seule (appelée à chaque accès au gestionnaire de fichiers). */
+export async function mountedProjects(ctx, instanceId) {
+  return (await col(ctx, { id: instanceId }).find({}).toArray()).filter((p) => p.mounted === true);
+}
+
 export const exposeId = (p) => `${p.app.slice(0, 30)}-${p.uid}`;
 
 /** Hook `register().exposures`. */

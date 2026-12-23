@@ -72,7 +72,19 @@
     "releases": "Kept releases",
     "current": "live",
     "rollback": "Roll back",
-    "confirmRollback": "Put release {{release}} back into service?"
+    "confirmRollback": "Put release {{release}} back into service?",
+    "source": {
+      "zip": "Upload a ZIP",
+      "template": "From a template"
+    },
+    "template": "Template",
+    "templates": {
+      "http": "HTTP server (no dependency)",
+      "express": "Express",
+      "empty": "Empty project"
+    },
+    "create": "Create project",
+    "templateHint": "The project is created on the machine, its dependencies are installed and it is started."
   },
   "op": {
     "running": "Running",
@@ -246,7 +258,10 @@
     "confirmation_required": "Confirmation required",
     "port_in_use": "Another project on this machine already uses this port.",
     "HOST_NOT_FOUND": "The selected machine is missing or was deleted.",
-    "CONTAINER_NOT_MANAGED": "A container with the same name exists and is not managed by this module."
+    "CONTAINER_NOT_MANAGED": "A container with the same name exists and is not managed by this module.",
+    "app_exists": "A project or process already has this name.",
+    "invalid_template": "Unknown template",
+    "mount_unsupported": "Mounting is not available for a machine managed by a satellite."
   },
   "eventDetails": {},
   "eventActions": {},
@@ -273,5 +288,11 @@
     "failed": "Machine preparation failed.",
     "unreachable": "Unable to check the machine.",
     "retry": "Retry"
+  },
+  "files": {
+    "title": "Files",
+    "mount": "Mount as storage",
+    "install": "Reinstall dependencies",
+    "hint": "The project shows up in the file manager (administrators only until access is opened). Restart after a change; a ZIP redeploy replaces the files."
   }
 }

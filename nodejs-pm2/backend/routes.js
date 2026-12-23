@@ -1,6 +1,7 @@
 // Routes /api/modules/nodejs-pm2 : lecture pour tous, mutations admin/operator (le cœur refuse déjà les écritures `viewer`).
 import { PmError, MASK, MAX_ZIP_BYTES, normConfig, appName } from './validate.js';
-import { exposures } from './expose.js';
+import { exposures, mountedProjects } from './expose.js';
+import { TEMPLATE_IDS } from './templates.js';
 import * as A from './apps.js';
 import { detect } from './provision.js';
 import { ensureHost, startInstall } from './setup.js';
@@ -13,10 +14,10 @@ const str = (max = 255) => ({ type: 'string', maxLength: max });
 const body = (required, properties) => ({ schema: { body: { type: 'object', additionalProperties: false, required, properties } } });
 
 const NOT_FOUND = ['NOT_FOUND', 'HOST_NOT_FOUND'];
-const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING'];
+const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING', 'app_exists'];
 const BAD = ['invalid_input', 'invalid_target', 'invalid_auth', 'invalid_container', 'invalid_port', 'invalid_base_dir', 'invalid_app', 'invalid_process', 'invalid_script', 'invalid_release',
   'invalid_env_key', 'invalid_env_value', 'duplicate_env_key', 'masked_value_unknown', 'invalid_path', 'invalid_entry', 'invalid_persistent', 'invalid_settings', 'invalid_action',
-  'secret_in_env', 'cluster_needs_script', 'invalid_zip', 'unsafe_zip', 'zip_too_big', 'no_package_json', 'confirmation_required', 'INVALID_TARGET'];
+  'secret_in_env', 'cluster_needs_script', 'invalid_template', 'mount_unsupported', 'invalid_zip', 'unsafe_zip', 'zip_too_big', 'no_package_json', 'confirmation_required', 'INVALID_TARGET'];
 /** Un code, jamais la sortie distante ni un secret. */
 export function toHttp(e) {
   if (!e?.code || typeof e.code !== 'string') throw e;
@@ -51,7 +52,8 @@ export async function createRoutes(ctx) {
     const o = await A.overview(ctx, instance);
     const state = stateOf(instance.id);
     state.snapshot = o;
-    return { ...o, runtime: normConfig(instance.config).runtime, history: state.history };
+    const mounted = new Set((await mountedProjects(ctx, instance.id).catch(() => [])).map((p) => p.app));
+    return { ...o, apps: o.apps.map((a) => ({ ...a, mounted: mounted.has(a.name) })), mountSupported: !!ctx.storageMounts, runtime: normConfig(instance.config).runtime, history: state.history };
   }));
   // Identifiants d'exposition des projets (l'activation passe par l'API du cœur `/api/exposure`).
   router.get('/:instanceId/exposures', async (req) => wrap(async () => ({ projects: (await exposures(ctx, await inst(req))).map(({ id, app, port }) => ({ id, app, port })) })));
@@ -74,6 +76,23 @@ export async function createRoutes(ctx) {
     if (!op) throw new PmError('NOT_FOUND');
     return op;
   }));
+
+  // Nouveau projet sans archive, à partir d'un modèle.
+  router.post('/:instanceId/apps', { ...act, ...body(['app', 'template'], { app: str(40), template: { enum: TEMPLATE_IDS } }) }, async (req, reply) => wrap(async () => {
+    const instance = await inst(req);
+    const app = appName(req.body.app);
+    await A.assertNewApp(ctx, instance, app);
+    const op = startOperation(ctx, instance, { kind: 'create', app, by: userOf(req) }, (io) => A.createApp(ctx, instance, app, req.body.template, io));
+    return reply.code(202).send({ operationId: op.id });
+  }));
+  router.post('/:instanceId/apps/:app/install', act, async (req, reply) => wrap(async () => {
+    const instance = await inst(req);
+    const app = appName(req.params.app);
+    const op = startOperation(ctx, instance, { kind: 'install', app, by: userOf(req) }, (io) => A.installDeps(ctx, instance, app, io));
+    return reply.code(202).send({ operationId: op.id });
+  }));
+  router.put('/:instanceId/apps/:app/mount', { ...act, ...body(['enabled'], { enabled: { type: 'boolean' } }) },
+    async (req) => wrap(async () => A.mount(ctx, await inst(req), req.params.app, req.body.enabled)));
 
   router.post('/:instanceId/apps/:app/deploy', act, async (req, reply) => wrap(async () => {
     const instance = await inst(req);

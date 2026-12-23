@@ -43,3 +43,6 @@ export const setEnv = (args, ctx) => guard(async () => {
   await A.writeEnv(ctx, ctx.instance, args.app, applyEntries(current, entries));
   return { instanceId: ctx.instance.id, app: args.app, key: args.key, ok: true, restartRequired: true };
 });
+export const createApp = (args, ctx) => guard(() => operation(ctx, 'create', args.app, (io) => A.createApp(ctx, ctx.instance, args.app, args.template, io)));
+export const installApp = (args, ctx) => guard(() => operation(ctx, 'install', args.app, (io) => A.installDeps(ctx, ctx.instance, args.app, io)));
+export const mountApp = (args, ctx) => guard(async () => ({ instanceId: ctx.instance.id, ...(await A.mount(ctx, ctx.instance, args.app, args.enabled)) }));

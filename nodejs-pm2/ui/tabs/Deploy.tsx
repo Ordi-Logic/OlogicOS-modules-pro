@@ -1,20 +1,29 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, apiUpload, Button, inputClass } from '@ologicos/sdk';
-import { appBase, errCode, errText, useOperation, type App } from '../api';
+import { appBase, base, errCode, errText, useOperation, type App } from '../api';
 import OpOutput from '../OpOutput';
 
 const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const TEMPLATES = ['http', 'express', 'empty'] as const;
 
 export default function Deploy({ instanceId, app, canAct, onChanged }: { instanceId: string; app: App | null; canAct: boolean; onChanged: () => void }) {
   const { t } = useTranslation('mod:nodejs-pm2');
   const [name, setName] = useState(app?.name ?? '');
   const [file, setFile] = useState<File | null>(null);
+  const [source, setSource] = useState<'zip' | 'template'>('zip');
+  const [template, setTemplate] = useState<string>(TEMPLATES[0]);
   const [pct, setPct] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const { op, start, running } = useOperation(instanceId, onChanged);
   const busy = running || pct !== null;
 
+  const fromTemplate = !app && source === 'template';
+  const create = async () => {
+    setErr(null);
+    try { start((await apiFetch<{ operationId: string }>(`${base(instanceId)}/apps`, { method: 'POST', json: { app: name, template } })).operationId); }
+    catch (e) { setErr(errCode(e)); }
+  };
   const send = async () => {
     if (!file) return;
     setErr(null); setPct(0);
@@ -33,14 +42,25 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-hud-muted">{t('deploy.hint')}</p>
+      {!app && (
+        <div className="flex flex-wrap gap-4 text-sm">{(['zip', 'template'] as const).map((s) => (
+          <label key={s} className="flex items-center gap-2"><input type="radio" name="pm-source" checked={source === s} disabled={busy} data-testid={`pm-source-${s}`} onChange={() => setSource(s)} />{t(`deploy.source.${s}`)}</label>))}</div>)}
+      <p className="text-xs text-hud-muted">{t(fromTemplate ? 'deploy.templateHint' : 'deploy.hint')}</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.name')}</span>
           <input className={inputClass} value={name} disabled={!!app || busy} data-testid="pm-deploy-name" onChange={(e) => setName(e.target.value)} />
           {name && !NAME.test(name) && <span className="text-xs text-hud-danger">{t('errors.invalid_app')}</span>}</label>
-        <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.file')}</span>
-          <input type="file" accept=".zip,application/zip" className="text-sm" data-testid="pm-deploy-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-        <Button variant="primary" data-testid="pm-deploy-send" disabled={!canAct || busy || !file || !NAME.test(name)} onClick={() => void send()}>{pct !== null ? t('deploy.uploading', { pct }) : t('deploy.send')}</Button>
+        {fromTemplate ? (<>
+          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.template')}</span>
+            <select className={inputClass} value={template} disabled={busy} data-testid="pm-deploy-template" onChange={(e) => setTemplate(e.target.value)}>
+              {TEMPLATES.map((k) => <option key={k} value={k}>{t(`deploy.templates.${k}`)}</option>)}
+            </select></label>
+          <Button variant="primary" data-testid="pm-deploy-create" disabled={!canAct || busy || !NAME.test(name)} onClick={() => void create()}>{t('deploy.create')}</Button>
+        </>) : (<>
+          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.file')}</span>
+            <input type="file" accept=".zip,application/zip" className="text-sm" data-testid="pm-deploy-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+          <Button variant="primary" data-testid="pm-deploy-send" disabled={!canAct || busy || !file || !NAME.test(name)} onClick={() => void send()}>{pct !== null ? t('deploy.uploading', { pct }) : t('deploy.send')}</Button>
+        </>)}
       </div>
       {err && <p role="alert" className="text-sm text-hud-danger">{errText(t, err)}</p>}
       <OpOutput op={op} />
