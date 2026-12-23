@@ -72,7 +72,19 @@
     "releases": "Versions conservées",
     "current": "en service",
     "rollback": "Remettre en service",
-    "confirmRollback": "Remettre la version {{release}} en service ?"
+    "confirmRollback": "Remettre la version {{release}} en service ?",
+    "source": {
+      "zip": "Envoyer un ZIP",
+      "template": "À partir d’un modèle"
+    },
+    "template": "Modèle",
+    "templates": {
+      "http": "Serveur HTTP (sans dépendance)",
+      "express": "Express",
+      "empty": "Projet vide"
+    },
+    "create": "Créer le projet",
+    "templateHint": "Le projet est créé sur la machine, ses dépendances sont installées et il est lancé."
   },
   "op": {
     "running": "En cours",
@@ -246,7 +258,10 @@
     "confirmation_required": "Confirmation requise",
     "port_in_use": "Un autre projet de cette machine utilise déjà ce port.",
     "HOST_NOT_FOUND": "La machine choisie est introuvable ou supprimée.",
-    "CONTAINER_NOT_MANAGED": "Un conteneur du même nom existe et n’appartient pas au module."
+    "CONTAINER_NOT_MANAGED": "Un conteneur du même nom existe et n’appartient pas au module.",
+    "app_exists": "Un projet ou un processus porte déjà ce nom.",
+    "invalid_template": "Modèle inconnu",
+    "mount_unsupported": "Montage indisponible pour une machine gérée par un satellite."
   },
   "eventDetails": {},
   "eventActions": {},
@@ -273,5 +288,11 @@
     "failed": "La préparation de la machine a échoué.",
     "unreachable": "Impossible de vérifier la machine.",
     "retry": "Réessayer"
+  },
+  "files": {
+    "title": "Fichiers",
+    "mount": "Monter comme stockage",
+    "install": "Réinstaller les dépendances",
+    "hint": "Le projet apparaît dans le gestionnaire de fichiers (administrateur seul tant que l’accès n’est pas ouvert). Redémarrez après une modification ; un redéploiement ZIP remplace les fichiers."
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "nodejs-pm2",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
@@ -181,6 +181,76 @@
   ],
   "mcp": {
     "tools": [
+      {
+        "name": "nodejs_pm2_create_app",
+        "description": "Crée et lance un nouveau projet à partir d'un modèle (http, express, empty), sans archive.",
+        "handler": "createApp",
+        "destructive": false,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "app": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "template": {
+              "type": "string",
+              "enum": [
+                "http",
+                "express",
+                "empty"
+              ]
+            }
+          },
+          "required": [
+            "app",
+            "template"
+          ]
+        }
+      },
+      {
+        "name": "nodejs_pm2_install_app",
+        "description": "Exécute npm install dans la version en service puis redémarre (après modification de package.json).",
+        "handler": "installApp",
+        "destructive": false,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "app": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "app"
+          ]
+        }
+      },
+      {
+        "name": "nodejs_pm2_mount_app",
+        "description": "Monte (enabled: true) ou démonte la version en service d'un projet comme stockage du gestionnaire de fichiers. Accès administrateur seul tant qu'il n'est pas ouvert.",
+        "handler": "mountApp",
+        "destructive": false,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "app": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "app",
+            "enabled"
+          ]
+        }
+      },
       {
         "name": "nodejs_pm2_get_status",
         "description": "État détaillé des processus PM2 d'un hôte : statut, mode, CPU, mémoire, redémarrages, port.",
@@ -397,6 +467,17 @@
   "copilot": {
     "recipes": [
       {
+        "id": "node-app-create",
+        "description": "Create a new Node.js project from a template and optionally mount it in the file manager",
+        "triggers": ["nouveau projet node", "créer une application node", "new node project", "create a node app", "monter le projet comme stockage"],
+        "tools": ["nodejs_pm2_list_apps", "nodejs_pm2_create_app", "nodejs_pm2_mount_app", "nodejs_pm2_install_app"],
+        "steps": [
+          "Pick the host (`ologicos_list_instances`, ask if several) and check the name is free with `nodejs_pm2_list_apps`.",
+          "Ask for the template (http, express, empty) and call `nodejs_pm2_create_app`.",
+          "If the user wants to edit files, call `nodejs_pm2_mount_app`; after changing package.json, call `nodejs_pm2_install_app`."
+        ]
+      },
+      {
         "id": "node-app-troubleshoot",
         "description": "Diagnose a Node.js application managed by PM2 that is down or restarting, then restart or roll back if the user agrees",
         "triggers": [
@@ -413,7 +494,10 @@
           "nodejs_pm2_list_apps",
           "nodejs_pm2_list_env_keys",
           "nodejs_pm2_control_app",
-          "nodejs_pm2_rollback"
+          "nodejs_pm2_rollback",
+          "nodejs_pm2_create_app",
+          "nodejs_pm2_install_app",
+          "nodejs_pm2_mount_app"
         ],
         "steps": [
           "Pick the host (`ologicos_list_instances`, ask if several) and call `nodejs_pm2_get_status`.",
@@ -435,7 +519,8 @@
   },
   "permissions": [
     "ssh:federate",
-    "docker:federate"
+    "docker:federate",
+    "storage:mount"
   ],
   "targetKey": "hostRef",
   "exposes": [

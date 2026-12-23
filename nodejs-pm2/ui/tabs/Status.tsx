@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, Button, Sparkline } from '@ologicos/sdk';
+import Mounts from './Mounts';
 import { base, errCode, errText, fmtBytes, fmtUptime, type Overview } from '../api';
 
 const TONE: Record<string, string> = { online: 'text-hud-ok', errored: 'text-hud-danger', stopped: 'text-hud-warn' };
@@ -55,6 +56,7 @@ export default function Status({ instanceId, data, canAct, onChanged, onSelect }
               </tr>))}
           </tbody>
         </table>)}
+      {canAct && data.apps.length > 0 && <Mounts instanceId={instanceId} apps={data.apps} mountSupported={data.mountSupported === true} onChanged={onChanged} />}
       {canAct && data.apps.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm"><span className="hud-label">{t('status.deleteApp')}</span>
           {data.apps.map((a) => <Button key={a.name} variant="danger" className="px-2 py-0.5 text-xs" disabled={busy} onClick={() => remove(a.name)}>{a.name}</Button>)}</div>)}

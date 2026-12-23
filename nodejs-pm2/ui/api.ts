@@ -12,8 +12,8 @@ export interface LaunchSettings {
   type: 'script' | 'npm'; entry: string; port: number | null; execMode: 'fork' | 'cluster'; instances: number | 'max'; args: string[]; nodeArgs: string[]; maxMemoryRestart: string | null; autorestart: boolean;
   maxRestarts: number; restartDelay: number; cronRestart: string | null; env: Record<string, string>; loadDotenv: boolean; buildScript: string | null; persistent: string[]; healthDelaySec: number;
 }
-export interface App { reachable?: boolean; name: string; settings: LaunchSettings | null; current: string | null; releases: string[]; version: string | null; scripts: { name: string; command: string }[] }
-export interface Overview { node: string; pm2: string | null; processes: Proc[]; apps: App[]; error: string | null; runtime: 'native' | 'docker'; history: { ts: number; cpu: number; memory: number }[] }
+export interface App { mounted?: boolean; reachable?: boolean; name: string; settings: LaunchSettings | null; current: string | null; releases: string[]; version: string | null; scripts: { name: string; command: string }[] }
+export interface Overview { node: string; pm2: string | null; processes: Proc[]; apps: App[]; error: string | null; runtime: 'native' | 'docker'; mountSupported?: boolean; history: { ts: number; cpu: number; memory: number }[] }
 export interface Operation { id: string; kind: string; app: string | null; status: 'running' | 'ok' | 'failed'; step: string | null; code: string | null; startedAt: string; log: string }
 
 export const errCode = (e: unknown) => (e instanceof ApiError ? e.message : 'error');
