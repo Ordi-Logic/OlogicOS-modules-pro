@@ -1,0 +1,407 @@
+{
+  "module": {
+    "name": "VMware ESXi",
+    "description": "Monitor and manage VMware ESXi hosts and vCenter: VMs, storage, networking",
+    "fields": {
+      "instanceName": "Instance name",
+      "host": "ESXi host or vCenter (IP or FQDN)",
+      "port": "HTTPS port",
+      "username": "User",
+      "password": "Password",
+      "ignoreSslErrors": "Ignore certificate errors (self-signed)",
+      "pollingIntervalSec": "Polling interval (s)",
+      "usageWarnPct": "Usage alert threshold (%)",
+      "sshUsername": "SSH user",
+      "sshPort": "SSH port",
+      "sshPassword": "SSH password",
+      "sshPrivateKey": "SSH private key"
+    }
+  },
+  "title": "VMware",
+  "empty": "No instance configured.",
+  "refresh": "Refresh",
+  "lastCollect": "Last collection: {{time}}",
+  "never": "Never collected",
+  "loadError": "Could not load data.",
+  "loading": "Waiting for data…",
+  "none": "Nothing to show",
+  "cancel": "Cancel",
+  "save": "Save",
+  "close": "Close",
+  "actionError": "Action refused: {{code}}",
+  "taskState": {
+    "running": "Task running…",
+    "ok": "Task completed",
+    "error": "Task failed"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "vms": "Virtual machines",
+    "storage": "Storage and tasks",
+    "hosts": "Hosts"
+  },
+  "stats": {
+    "cpu": "CPU",
+    "mem": "Memory",
+    "uptime": "Uptime",
+    "license": "License:",
+    "maintenance": "Maintenance mode",
+    "vms_one": "{{count}} VM",
+    "vms_other": "{{count}} VMs",
+    "sensorsOk_one": "{{count}} sensor, no alert",
+    "sensorsOk_other": "{{count}} sensors, no alert"
+  },
+  "unit": {
+    "b": "B",
+    "kb": "KiB",
+    "mb": "MiB",
+    "gb": "GiB",
+    "tb": "TiB",
+    "pb": "PiB",
+    "day": "d",
+    "hour": "h",
+    "min": "min"
+  },
+  "widget": {
+    "hosts": "Hosts {{online}}/{{total}}",
+    "running": "running",
+    "stopped": "stopped",
+    "alerts_one": "{{count}} alert",
+    "alerts_other": "{{count}} alerts",
+    "summary": "Instances: {{count}} · unreachable: {{down}}"
+  },
+  "alerts": {
+    "host-disconnected": "Host {{name}} disconnected",
+    "host-memory": "Memory of {{name}} at {{pct}}%",
+    "hardware-health": "Hardware sensor alert on {{name}}",
+    "datastore-high": "Datastore {{name}} at {{pct}}%",
+    "datastore-inaccessible": "Datastore {{name}} inaccessible"
+  },
+  "connection": {
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "notResponding": "Not responding"
+  },
+  "status": {
+    "running": "Running",
+    "stopped": "Stopped",
+    "suspended": "Suspended",
+    "unknown": "Unknown"
+  },
+  "actions": {
+    "start": "Start",
+    "shutdown": "Shut down",
+    "reboot": "Restart",
+    "stop": "Power off",
+    "reset": "Reset",
+    "suspend": "Suspend"
+  },
+  "vm": {
+    "title": "Virtual machines ({{count}})",
+    "search": "Search VMs",
+    "allHosts": "All hosts",
+    "name": "Name",
+    "status": "Status",
+    "ip": "IP address",
+    "actions": "Actions"
+  },
+  "create": {
+    "open": "Create VM",
+    "title": "Create a virtual machine",
+    "name": "VM name",
+    "host": "Host",
+    "datastore": "Datastore",
+    "network": "Network (port group)",
+    "noNetwork": "No network adapter",
+    "guestId": "Guest OS",
+    "firmware": "Firmware",
+    "cpus": "vCPUs",
+    "memoryMiB": "Memory (MiB)",
+    "diskGiB": "Disk (GiB)",
+    "diskMode": "Disk provisioning",
+    "adapter": "Network adapter type",
+    "scsi": "SCSI controller",
+    "iso": "ISO image",
+    "noIso": "None",
+    "start": "Power on after creation",
+    "submit": "Create",
+    "done": "Virtual machine created"
+  },
+  "diskMode": {
+    "thin": "Thin",
+    "thick": "Thick, lazy zeroed",
+    "eagerThick": "Thick, eager zeroed"
+  },
+  "drawer": {
+    "settings": "Configuration",
+    "notes": "Notes",
+    "disks": "Disks",
+    "addDisk": "Add disk",
+    "grow": "Grow",
+    "newSize": "New size (GiB) of {{name}}",
+    "detach": "Detach",
+    "destroy": "Delete disk",
+    "nics": "Network adapters",
+    "addNic": "Add adapter",
+    "newNicNetwork": "Network of the new adapter",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "remove": "Remove",
+    "cdrom": "CD/DVD drive",
+    "isoPath": "ISO image path",
+    "insert": "Insert",
+    "eject": "Eject",
+    "snapshots": "Snapshots",
+    "snapshotName": "Snapshot name",
+    "takeSnapshot": "Take snapshot",
+    "revert": "Revert",
+    "delete": "Delete virtual machine"
+  },
+  "confirm": {
+    "type": "Type “{{name}}” to confirm",
+    "typeLabel": "Confirmation name",
+    "shutdown": {
+      "title": "Shut down VM",
+      "warning": "{{name}} will shut down."
+    },
+    "reboot": {
+      "title": "Restart VM",
+      "warning": "{{name}} will restart."
+    },
+    "stop": {
+      "title": "Power off",
+      "warning": "{{name}} will be powered off abruptly: unsaved data is lost."
+    },
+    "reset": {
+      "title": "Reset VM",
+      "warning": "{{name}} will be reset abruptly."
+    },
+    "suspend": {
+      "title": "Suspend VM",
+      "warning": "{{name}} will be suspended."
+    },
+    "detach": {
+      "title": "Detach disk",
+      "warning": "{{name}} will be removed from the VM; the file is kept."
+    },
+    "destroyDisk": {
+      "title": "Delete disk",
+      "warning": "{{name}} and its file will be permanently destroyed."
+    },
+    "removeNic": {
+      "title": "Remove network adapter",
+      "warning": "{{name}} will be removed from the VM."
+    },
+    "revert": {
+      "title": "Revert to snapshot",
+      "warning": "The current state is lost in favor of “{{name}}”."
+    },
+    "removeSnapshot": {
+      "title": "Delete snapshot",
+      "warning": "“{{name}}” will be deleted."
+    },
+    "delete": {
+      "title": "Delete virtual machine",
+      "warning": "{{name}} and its disks will be permanently destroyed."
+    },
+    "maintenance": {
+      "title": "Maintenance mode",
+      "enter": "{{name}} will enter maintenance mode. The task waits for running VMs to be powered off or moved.",
+      "exit": "{{name}} will exit maintenance mode."
+    },
+    "host_reboot": {
+      "title": "Reboot host",
+      "warning": "{{name}} will reboot and be unavailable."
+    },
+    "host_shutdown": {
+      "title": "Shut down host",
+      "warning": "{{name}} will power off. It must be powered on physically or through its management card."
+    },
+    "removeVswitch": {
+      "title": "Remove vSwitch",
+      "warning": "{{name}} will be removed."
+    },
+    "removePortgroup": {
+      "title": "Remove port group",
+      "warning": "{{name}} will be removed; VMs using it lose network access."
+    }
+  },
+  "host": {
+    "rescan": "Rescan storage",
+    "enterMaintenance": "Enter maintenance",
+    "exitMaintenance": "Exit maintenance",
+    "reboot": "Reboot host",
+    "shutdown": "Shut down host",
+    "network": "Networking",
+    "nics": "Physical adapters:",
+    "vswitchName": "vSwitch name",
+    "uplinks": "Uplinks",
+    "addVswitch": "Add vSwitch",
+    "portgroups": "Port groups",
+    "portgroupName": "Port group name",
+    "addPortgroup": "Add port group",
+    "management": "management",
+    "services": "Services and NTP",
+    "running": "Running",
+    "stopped": "Stopped",
+    "policy": {
+      "on": "starts with host",
+      "off": "manual",
+      "automatic": "automatic"
+    },
+    "enableAtBoot": "Enable at boot",
+    "disableAtBoot": "Disable at boot",
+    "ntp": "NTP servers",
+    "saveNtp": "Save NTP",
+    "autostart": "Autostart",
+    "autostartEnabled": "Enable VM autostart"
+  },
+  "storage": {
+    "title": "Datastores",
+    "inaccessible": "Inaccessible"
+  },
+  "iso": {
+    "title": "Upload an ISO image",
+    "file": "ISO file",
+    "upload": "Upload",
+    "progress": "Uploading: {{pct}}%",
+    "done": "Image uploaded: {{path}}"
+  },
+  "tasks": {
+    "title": "Recent tasks",
+    "op": "Operation",
+    "target": "Target",
+    "user": "User",
+    "state": "State",
+    "started": "Started",
+    "states": {
+      "queued": "Queued",
+      "running": "Running",
+      "success": "Succeeded",
+      "error": "Failed"
+    }
+  },
+  "settings": {
+    "required": "Required",
+    "range": "Value between {{min}} and {{max}}",
+    "secretUnchanged": "Unchanged",
+    "saveError": "Could not save",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "testOk": "Connected: {{version}} · hosts: {{hosts}} · VMs: {{vms}}",
+    "testFail": "Failed: {{reason}}",
+    "ssh": {
+      "title": "SSH access (free ESXi license)",
+      "hint": "Only needed when the license makes the API read-only: actions then go through SSH. The SSH service must be running on the host.",
+      "remove": "Remove SSH credentials"
+    }
+  },
+  "errors": {
+    "error": "Error",
+    "AUTH": "Credentials refused",
+    "FORBIDDEN": "Insufficient vSphere permissions",
+    "TLS": "Certificate refused",
+    "TIMEOUT": "Timed out",
+    "CONNECT": "Could not connect",
+    "PROTOCOL": "Unexpected server response",
+    "HOST_KEY": "The SSH host key changed",
+    "NOT_FOUND": "Object not found",
+    "NOT_AUTHENTICATED": "Session expired",
+    "NO_RESOURCES": "No host visible: check the account permissions",
+    "RESTRICTED": "The ESXi license forbids this action through the API",
+    "SSH_NOT_CONFIGURED": "Read-only license: add SSH access to the instance",
+    "invalid_input": "Invalid value",
+    "invalid_target": "Invalid address",
+    "invalid_request": "Request rejected by the server",
+    "invalid_power_state": "Not possible in the current power state",
+    "invalid_state": "Not possible in the current state",
+    "tools_unavailable": "VMware Tools unavailable",
+    "name_taken": "This name already exists",
+    "name_mismatch": "The confirmation name does not match",
+    "vm_running": "The VM must be powered off",
+    "disk_shrink": "A disk cannot be shrunk",
+    "no_free_slot": "No free slot on the controller",
+    "management_network": "The management network is protected",
+    "protected_service": "Protected service",
+    "not_in_maintenance": "The host must be in maintenance mode",
+    "in_use": "Resource in use",
+    "busy": "Another task is in progress",
+    "unsupported": "Not supported",
+    "no_space": "Not enough disk space",
+    "no_resources": "Not enough resources",
+    "host_config_failed": "The host rejected the configuration",
+    "command_failed": "The SSH command failed",
+    "fault": "vSphere error"
+  },
+  "events": {
+    "metrics": "Collection",
+    "host-disconnected": "Host disconnected",
+    "host-recovered": "Host reconnected",
+    "hardware-health": "Hardware alert",
+    "hardware-recovered": "Hardware recovered",
+    "vm-stopped-unexpectedly": "VM stopped unexpectedly",
+    "datastore-high-usage": "Datastore nearly full",
+    "datastore-recovered": "Datastore recovered",
+    "task-failed": "Task failed",
+    "down": "Server unreachable",
+    "recovered": "Server recovered",
+    "action": "Action performed"
+  },
+  "eventDetails": {
+    "down": "{{error}}",
+    "host-disconnected": "{{host}}",
+    "host-recovered": "{{host}}",
+    "hardware-health": "{{host}}",
+    "hardware-recovered": "{{host}}",
+    "vm-stopped-unexpectedly": "{{name}}",
+    "datastore-high-usage": [
+      "{{datastore}} at {{pct}}%",
+      "{{datastore}}"
+    ],
+    "datastore-recovered": "{{datastore}}",
+    "task-failed": [
+      "{{op}} on {{target}}: {{error}}",
+      "{{op}}: {{error}}"
+    ]
+  },
+  "eventActions": {
+    "vm.power": "Power action on {{target}}",
+    "vm.power:start": "Start of {{target}}",
+    "vm.power:stop": "Power off of {{target}}",
+    "vm.power:shutdown": "Shutdown of {{target}}",
+    "vm.power:reboot": "Restart of {{target}}",
+    "vm.power:reset": "Reset of {{target}}",
+    "vm.power:suspend": "Suspension of {{target}}",
+    "vm.create": "Creation of VM {{target}}",
+    "vm.update": "Update of {{target}}",
+    "vm.delete": "Deletion of {{target}}",
+    "snapshot.create": "Snapshot of {{target}}",
+    "snapshot.revert": "Snapshot revert on {{target}}",
+    "snapshot.remove": "Snapshot deletion on {{target}}",
+    "snapshot.manage": "Snapshot management on {{target}}",
+    "disk": "Disk change on {{target}}",
+    "disk.add": "Disk added to {{target}}",
+    "disk.grow": "Disk grown on {{target}}",
+    "disk.remove": "Disk removed from {{target}}",
+    "nic": "Network change on {{target}}",
+    "nic.add": "Adapter added to {{target}}",
+    "nic.update": "Adapter changed on {{target}}",
+    "nic.remove": "Adapter removed from {{target}}",
+    "cdrom.set": "CD change on {{target}}",
+    "host.maintenance": "Maintenance mode: {{target}}",
+    "host.power": "Host power: {{target}}",
+    "host.network": "Host network: {{target}}",
+    "host.ntp": "NTP change: {{target}}",
+    "host.autostart": "Autostart: {{target}}",
+    "vswitch.add": "vSwitch added: {{target}}",
+    "vswitch.update": "vSwitch changed: {{target}}",
+    "vswitch.remove": "vSwitch removed: {{target}}",
+    "portgroup.add": "Port group added: {{target}}",
+    "portgroup.update": "Port group changed: {{target}}",
+    "portgroup.remove": "Port group removed: {{target}}",
+    "storage.rescan": "Storage rescan: {{target}}",
+    "service": "Service: {{target}}",
+    "service.action": "Service: {{target}}",
+    "iso.upload": "ISO upload: {{target}}"
+  }
+}

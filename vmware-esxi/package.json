@@ -1,0 +1,8 @@
+{
+  "name": "@ologicos/module-vmware-esxi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "author": "Ordi-Logic",
+  "dependencies": { "fast-xml-parser": "^5.12.1" }
+}

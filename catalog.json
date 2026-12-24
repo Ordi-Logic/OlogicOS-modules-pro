@@ -339,6 +339,25 @@
       ]
     },
     {
+      "id": "vmware-esxi",
+      "name": {
+        "fr": "VMware ESXi",
+        "en": "VMware ESXi"
+      },
+      "description": {
+        "fr": "Supervision et administration d'hôtes VMware ESXi et de vCenter : VM, stockage, réseau",
+        "en": "Monitor and manage VMware ESXi hosts and vCenter: VMs, storage, networking"
+      },
+      "version": "1.0.0",
+      "category": "virtualization",
+      "minCoreVersion": null,
+      "singleton": false,
+      "interactions": [],
+      "dependencies": [
+        "fast-xml-parser"
+      ]
+    },
+    {
       "id": "windows",
       "name": {
         "fr": "Windows",
