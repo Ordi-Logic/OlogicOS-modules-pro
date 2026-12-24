@@ -16,6 +16,7 @@ import * as S from '../backend/sshTransport.js';
 import * as A from '../backend/actions.js';
 import * as M from '../backend/mcp.js';
 import * as U from '../backend/updates.js';
+import { createWindowsExecutor } from '../backend/executor.js';
 import { defineLine, FUNCTIONS } from '../backend/updateFunctions.js';
 import { checkUpdates as updatesJob } from '../backend/jobs.js';
 import { stateOf, forget } from '../backend/state.js';
@@ -643,4 +644,18 @@ test('MCP : une installation plus longue que le délai répond running et va au 
   await settle(t.id);
   assert.equal((await U.view(t.ctx, t.id)).lastInstall.installed, 2);
   assert.ok(t.events.some((e) => e.type === 'windows.action' && e.payload.action === 'updates.install' && e.payload.result === 'ok'));
+});
+
+test('déploiement d\'applications : script encodé, sortie rendue, jamais par le point de terminaison JEA', async () => {
+  const script = "'é' ; Write-Output 'mot de passe: \"x\"'";
+  const decode = (text) => Buffer.from(/FromBase64String\('+([A-Za-z0-9+/=]+)'+\)/.exec(text)[1], 'base64').toString('utf8');
+  let seen;
+  const base = { host: '10.0.0.9', username: 'adm', password: PW, winrmConfigurationName: 'OlogicOS-Monitoring' };
+  const winrm = createWindowsExecutor({ getInstance: async () => ({ config: base }), connectors: { winrm: { run: async (target, pipelines, o) => { seen = { target, pipelines, o }; return [{ output: ['OLOGICOS:', 'b2s=:0:0'], errors: [] }]; } } } });
+  assert.equal(await winrm.run('i', script, { timeoutMs: 1234 }), 'OLOGICOS:b2s=:0:0');
+  assert.ok(!seen.target.configurationName); assert.equal(seen.o.timeoutMs, 1234);
+  assert.equal(seen.pipelines[0][0].name, 'Invoke-Expression'); assert.equal(decode(seen.pipelines[0][0].params.Command), script);
+  let stdin;
+  const ssh = createWindowsExecutor({ getInstance: async () => ({ config: { ...base, transport: 'ssh', authType: 'password' } }), connectors: { ssh: { exec: async (_t, command, o) => { assert.equal(command, S.COMMAND); stdin = o.stdin; return { stdout: '@@ologicos:deploy:\nOLOGICOS:b2s=:0:0\n@@ologicos:end:\n', truncated: false }; } } } });
+  assert.match(await ssh.run('i', script), /OLOGICOS:b2s=:0:0/); assert.equal(decode(stdin), script);
 });

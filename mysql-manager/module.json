@@ -177,7 +177,36 @@
       }
     ]
   },
-  "deploy": {"docker": {"image": "mysql", "tag": "8.4", "ports": [{"container": 3306, "key": "port"}], "volumes": [{"name": "data", "path": "/var/lib/mysql"}], "env": {"MYSQL_ROOT_PASSWORD": "{{secret.password}}"}, "ready": {"type": "tcp", "portKey": "port", "timeoutSec": 180}}, "params": [{"key": "port", "type": "number", "label": {"fr": "Port publié sur l'hôte", "en": "Port published on the host"}, "default": 3306, "min": 1, "max": 65535}], "generated": [{"key": "password", "kind": "password", "length": 24}], "instanceMap": {"instanceName": "{{name}}", "host": "{{host}}", "port": "{{param.port}}", "username": "root", "password": "{{secret.password}}", "sslEnabled": false, "ignoreSslErrors": true}, "native": {"apt": {"packages": ["mariadb-server"]}, "dnf": {"packages": ["mariadb-server"]}, "detect": "mariadbd", "services": ["mariadb"], "setup": ["d=/etc/mysql/mariadb.conf.d; [ -d \"$d\" ] || d=/etc/my.cnf.d; printf '[mysqld]\\nbind-address=0.0.0.0\\nport=%s\\n' {{param.port}} > \"$d/99-ologicos.cnf\" && systemctl restart mariadb", "mysql -e \"CREATE USER IF NOT EXISTS 'ologicos'@'%' IDENTIFIED BY {{secret.password}}; GRANT ALL PRIVILEGES ON *.* TO 'ologicos'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;\""], "ready": {"type": "tcp", "portKey": "port", "timeoutSec": 120}, "instanceMap": {"username": "ologicos"}}},
+  "deploy": {
+    "windows": {
+      "installer": {
+        "url": "https://archive.mariadb.org/mariadb-11.8.10/winx64-packages/mariadb-11.8.10-winx64.msi",
+        "sha256": "a583ba9b017c68b366ca807adc2490269e8037c1b21f3520ae4001a0f7f105ff",
+        "type": "msi",
+        "args": [
+          "SERVICENAME=MariaDB",
+          "PORT={{param.port}}",
+          "PASSWORD={{secret.password}}",
+          "ALLOWREMOTEROOTACCESS=1",
+          "UTF8=1"
+        ]
+      },
+      "detect": [
+        "MariaDB",
+        "MySQL"
+      ],
+      "services": [
+        "MariaDB"
+      ],
+      "openPorts": [
+        "port"
+      ],
+      "ready": {
+        "type": "tcp",
+        "portKey": "port",
+        "timeoutSec": 120
+      }
+    },"docker": {"image": "mysql", "tag": "8.4", "ports": [{"container": 3306, "key": "port"}], "volumes": [{"name": "data", "path": "/var/lib/mysql"}], "env": {"MYSQL_ROOT_PASSWORD": "{{secret.password}}"}, "ready": {"type": "tcp", "portKey": "port", "timeoutSec": 180}}, "params": [{"key": "port", "type": "number", "label": {"fr": "Port publié sur l'hôte", "en": "Port published on the host"}, "default": 3306, "min": 1, "max": 65535}], "generated": [{"key": "password", "kind": "password", "length": 24}], "instanceMap": {"instanceName": "{{name}}", "host": "{{host}}", "port": "{{param.port}}", "username": "root", "password": "{{secret.password}}", "sslEnabled": false, "ignoreSslErrors": true}, "native": {"apt": {"packages": ["mariadb-server"]}, "dnf": {"packages": ["mariadb-server"]}, "detect": "mariadbd", "services": ["mariadb"], "setup": ["d=/etc/mysql/mariadb.conf.d; [ -d \"$d\" ] || d=/etc/my.cnf.d; printf '[mysqld]\\nbind-address=0.0.0.0\\nport=%s\\n' {{param.port}} > \"$d/99-ologicos.cnf\" && systemctl restart mariadb", "mysql -e \"CREATE USER IF NOT EXISTS 'ologicos'@'%' IDENTIFIED BY {{secret.password}}; GRANT ALL PRIVILEGES ON *.* TO 'ologicos'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;\""], "ready": {"type": "tcp", "portKey": "port", "timeoutSec": 120}, "instanceMap": {"username": "ologicos"}}},
   "jobs": [
     {
       "id": "collectMetrics",

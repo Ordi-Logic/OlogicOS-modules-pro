@@ -10,6 +10,7 @@
   "connectors": ["winrm", "ssh"],
   "targetKey": "host",
   "permissions": ["instances:read"],
+  "federation": { "windowsExec": true },
   "instanceConfig": {
     "autoGenerateFromSchema": false,
     "credentialSlots": [
