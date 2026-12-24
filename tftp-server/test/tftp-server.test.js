@@ -258,7 +258,9 @@ test('runtime : restrictions d\'adresses (refus silencieux), racine facultative,
   await rt.apply(rooted);
   assert.equal((await tftpGet(rooted.config.port, 'a.txt')).data.toString(), 'in-root');
   assert.equal((await tftpGet(rooted.config.port, 'b.txt')).error.code, 1);
-  assert.equal(rt.get('t1').stats.current().denied >= 1, true);
+  // compteurs par minute : le test peut chevaucher deux fenêtres (`current()` d'abord, c'est lui qui clôt la précédente)
+  const { stats } = rt.get('t1');
+  assert.ok([stats.current(), ...stats.pending()].reduce((n, w) => n + w.denied, 0) >= 1);
 });
 
 test('runtime : statut, santé (source injoignable), reconfiguration du port, arrêt', async () => {
