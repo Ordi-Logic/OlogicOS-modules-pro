@@ -13,6 +13,8 @@ Groupes, filtre, favoris et **Connexion rapide** (`utilisateur@hôte:port`).
 ### Terminal
 Onglets, disposition 1, 1×2 ou 2×2, recherche, reconnexion et **Diffusion** de la saisie vers plusieurs onglets.
 
+Sur téléphone, le répertoire des cibles recouvre le terminal (bouton « Cibles »), un seul terminal est affiché à la fois et le panneau des snippets est fermé par défaut.
+
 ### Snippets et historique
 Commandes prêtes par environnement (insérer ou exécuter) et transcripts des sessions.
 

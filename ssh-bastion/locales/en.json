@@ -79,6 +79,7 @@
     "network": "Network"
   },
   "terminal": {
+    "targets": "Targets",
     "title": "Terminal",
     "tabs": "Open sessions",
     "empty": "Double-click a machine to open a terminal.",

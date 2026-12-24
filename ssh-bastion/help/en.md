@@ -13,6 +13,8 @@ Groups, filter, favorites and **Quick connect** (`user@host:port`).
 ### Terminal
 Tabs, 1, 1×2 or 2×2 layout, search, reconnect and **Broadcast** of typing to several tabs.
 
+On a phone, the target directory covers the terminal (“Targets” button), one terminal is shown at a time and the snippet panel is closed by default.
+
 ### Snippets and history
 Ready commands by environment (insert or run) and session transcripts.
 
