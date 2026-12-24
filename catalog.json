@@ -81,7 +81,7 @@
       },
       "version": "1.0.1",
       "category": "database",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.28.0",
       "singleton": false,
       "interactions": [],
       "dependencies": [
@@ -100,7 +100,7 @@
       },
       "version": "1.0.1",
       "category": "database",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.28.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -369,7 +369,7 @@
       },
       "version": "1.0.2",
       "category": "system",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.28.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []

@@ -1,6 +1,7 @@
 {
   "id": "mysql-manager",
   "version": "1.0.1",
+  "minCoreVersion": "0.28.0",
   "apiVersion": 1,
   "collections": [
     {
