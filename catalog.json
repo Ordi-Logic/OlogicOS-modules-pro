@@ -329,7 +329,7 @@
         "fr": "Installer ou rattacher le reverse proxy Traefik, et publier automatiquement les services OlogicOS.",
         "en": "Install or attach the Traefik reverse proxy and automatically publish OlogicOS services."
       },
-      "version": "0.3.0",
+      "version": "0.4.0",
       "category": "network",
       "minCoreVersion": null,
       "singleton": false,

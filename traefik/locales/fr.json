@@ -116,6 +116,7 @@
     "middlewaresHint": "Règles appliquées avant d'atteindre le service. Cochez-en une ou plusieurs, ou aucune.",
     "middlewareNameHint": "Nom de votre choix, réutilisable dans les routes.",
     "addressMissing": "Adresse introuvable : saisissez l'IP ou le nom de la machine, sinon le service n'est pas publié.",
+    "addressPartial": "Certains nœuds n'ont pas d'adresse connue et sont exclus de la répartition. En Docker, renseignez OLOGICOS_ADVERTISE_HOST sur ces nœuds.",
     "domain": "Domaine",
     "domainHint": "Domaine sous lequel le service est publié. Les domaines se définissent dans les réglages de l'instance.",
     "domainDefault": "Domaine de base",

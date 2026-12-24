@@ -75,6 +75,18 @@ test('rendu : API protégée, mot de passe absent, exposition publiée en HTTPS 
   assert.ok(!JSON.stringify(out).includes(PASSWORD));
 });
 
+test('instance répliquée : un serveur par nœud, session collante et contrôle de santé', () => {
+  const cfg = normConfig(config());
+  const hosts = ['10.0.0.5', '10.0.0.6', '127.0.0.1'];
+  const { config: out } = renderDynamic(cfg, [], [exposure({ hosts, healthPath: '/h' })]);
+  const lb = out.http.services['ol-adguard-home-a1-ui'].loadBalancer;
+  assert.deepEqual(lb.servers, [{ url: 'http://10.0.0.5:3000' }, { url: 'http://10.0.0.6:3000' }]);
+  assert.deepEqual(lb.sticky, { cookie: { httpOnly: true, sameSite: 'lax', secure: true } });
+  assert.deepEqual(lb.healthCheck, { path: '/h', hostname: 'adguard-maison.home.lan', interval: '10s', timeout: '3s' });
+  const single = renderDynamic(cfg, [], [exposure({ hosts: ['10.0.0.5'], healthPath: '/h' })]).config.http.services['ol-adguard-home-a1-ui'];
+  assert.deepEqual(single, { loadBalancer: { servers: [{ url: 'http://10.0.0.5:3000' }] } });
+});
+
 test('rendu : un middleware disparu écarte la route au lieu de l\'ouvrir', () => {
   const cfg = normConfig(config());
   const objects = [normObject('service', { name: 's', urls: ['http://10.0.0.9:80'] }), normObject('router', { name: 'r', hosts: ['x.home.lan'], service: 's', middlewares: ['auth'] })];

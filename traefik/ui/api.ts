@@ -19,7 +19,7 @@ export interface Status {
 export interface Exposure {
   moduleId: string; instanceId: string; instanceName: string; exposeId: string; protocol: string;
   subdomain: string | null; domain: string | null; tls: boolean; middlewares: string[]; requested: boolean; canManage: boolean;
-  host: string | null; hostOverride: string | null; publicPort: number | null;
+  host: string | null; hosts?: string[]; nodeCount?: number; hostOverride: string | null; publicPort: number | null;
 }
 export interface Obj { kind: 'router' | 'service' | 'middleware'; name: string; spec: { hosts?: string[]; urls?: string[]; service?: string; type?: string; middlewares?: string[]; options?: Record<string, unknown> } }
 export interface CatalogPlugin { moduleName: string; displayName: string; summary: string; author: string; stars: number; latestVersion: string; versions: string[]; example: string; template: Record<string, unknown> | null }

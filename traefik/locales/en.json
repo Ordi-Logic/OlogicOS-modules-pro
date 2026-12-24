@@ -116,6 +116,7 @@
     "middlewaresHint": "Rules applied before reaching the service. Tick one or more, or none.",
     "middlewareNameHint": "Any name you like; you can reuse it in routes.",
     "addressMissing": "No address found: enter the machine IP or name, otherwise the service is not published.",
+    "addressPartial": "Some nodes have no known address and are left out of load balancing. With Docker, set OLOGICOS_ADVERTISE_HOST on those nodes.",
     "domain": "Domain",
     "domainHint": "Domain the service is published under. Domains are set in the instance settings.",
     "domainDefault": "Base domain",

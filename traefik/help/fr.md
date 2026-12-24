@@ -13,6 +13,8 @@ Santé, services publiés et non publiés avec la raison, certificats.
 ### Services exposés
 Cochez **Exposer**, avec sous-domaine et domaine.
 
+Un Serveur Web **répliqué** sur plusieurs nœuds est réparti entre eux : un visiteur reste sur le même nœud, et un nœud qui ne répond plus est écarté. En Docker, chaque nœud doit renseigner `OLOGICOS_ADVERTISE_HOST`. Une adresse amont saisie à la main désactive la répartition.
+
 ### Routes manuelles
 Routes vers des services hors OlogicOS et middlewares : authentification, HTTPS, liste d'IP, limite de débit, préfixe, en-têtes de sécurité.
 
