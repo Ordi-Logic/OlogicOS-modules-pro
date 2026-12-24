@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Button, IconButton, tm, useOpenWorkspace } from '@ologicos/sdk';
+import { Button, IconButton, tm, useOpenWorkspace, useIsPocket } from '@ologicos/sdk';
 import { fmtBps } from '../layout';
 import type { TopoEdge, TopoNode } from '../types';
 
@@ -19,11 +19,12 @@ function attachment(e: TopoEdge, nodes: TopoNode[], t: TFunction): string | null
 
 export function Inspector({ node, edge, nodes, edges = [], onClose, onImport }: { node?: TopoNode | null; edge?: TopoEdge | null; nodes: TopoNode[]; edges?: TopoEdge[]; onClose: () => void; onImport?: (key: string) => void | Promise<void> }) {
   const { t } = useTranslation('mod:network-topology');
+  const pocket = useIsPocket();
   const open = useOpenWorkspace();
   const name = (k: string) => nodes.find((n) => n.key === k)?.name ?? k;
   const nodeAttach = node ? edges.filter((e) => e.attach && (e.a.node === node.key || e.b.node === node.key)).map((e) => attachment(e, nodes, t)).filter(Boolean) : [];
   return (
-    <aside className="flex w-72 shrink-0 flex-col gap-2 overflow-auto border-l border-hud-border bg-hud-surface-strong p-3 text-hud-text" data-testid="topo-inspector" aria-label={t('inspector.title')}>
+    <aside className={`flex flex-col gap-2 overflow-auto border-hud-border bg-hud-surface-strong p-3 text-hud-text ${pocket ? 'absolute inset-x-0 bottom-0 z-20 max-h-[65%] border-t shadow-hud-glow' : 'w-72 shrink-0 border-l'}`} data-testid="topo-inspector" aria-label={t('inspector.title')}>
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-hud-primary">{node ? node.name : edge ? t('inspector.link') : t('inspector.title')}</h3>
         <IconButton label={t('inspector.close')} icon="x" onClick={onClose} />

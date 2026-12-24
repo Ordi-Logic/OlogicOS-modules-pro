@@ -144,7 +144,7 @@ function Canvas({ initialInstanceId }: WorkspaceProps) {
         </div>
       )}
       {graph?.failedSources && graph.failedSources.length > 0 && <div className="border-b border-hud-border px-3 py-1 text-xs text-hud-warn" role="status">{t('sources.failed', { count: graph.failedSources.length })}</div>}
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1" data-testid="topo-canvas">
           {error && <p className="absolute left-3 top-3 z-10 text-sm text-hud-danger" role="alert">{t('error.load')}</p>}
           {!loading && graph && graph.nodes.length === 0 && <p className="absolute inset-0 z-10 grid place-items-center text-sm text-hud-muted">{t('empty')}</p>}

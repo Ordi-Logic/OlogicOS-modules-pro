@@ -79,6 +79,7 @@
     "network": "Réseau"
   },
   "terminal": {
+    "targets": "Cibles",
     "title": "Terminal",
     "tabs": "Sessions ouvertes",
     "empty": "Double-cliquez sur une machine pour ouvrir un terminal.",
