@@ -17,7 +17,15 @@ export const AUTO_PREFIX = 'ol-';
 /** Fournisseurs DNS-01 à jeton unique : nom Traefik → variable d'environnement. */
 export const DNS_PROVIDERS = Object.freeze({ cloudflare: 'CF_DNS_API_TOKEN', digitalocean: 'DO_AUTH_TOKEN', hetzner: 'HETZNER_API_KEY', gandiv5: 'GANDIV5_PERSONAL_ACCESS_TOKEN', duckdns: 'DUCKDNS_TOKEN' });
 export const CHALLENGES = ['none', 'http', 'tls', 'dns'];
-export const MIDDLEWARE_TYPES = ['basicAuth', 'redirectHttps', 'ipAllowList', 'rateLimit', 'stripPrefix', 'securityHeaders'];
+export const MIDDLEWARE_TYPES = ['basicAuth', 'redirectHttps', 'ipAllowList', 'rateLimit', 'stripPrefix', 'securityHeaders', 'plugin'];
+
+export const MAX_PLUGINS = 20;
+/** Plugins : `abortOnPluginFailure` n'existe qu'à partir de Traefik 3.5. */
+export const supportsPlugins = (version) => Number(String(version).split('.')[1]) >= 5;
+const MODULE_RE = /^(?=.{3,200}$)[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(\/[A-Za-z0-9_][A-Za-z0-9._~-]*)+$/;
+const PLUGIN_VERSION_RE = /^v?\d{1,5}(\.\d{1,5}){1,2}([-+][0-9A-Za-z.+-]{1,60})?$/;
+export const isModuleName = (v) => typeof v === 'string' && MODULE_RE.test(v);
+export const isPluginVersion = (v) => typeof v === 'string' && PLUGIN_VERSION_RE.test(v);
 
 export const isHost = (h) => typeof h === 'string' && (HOST_RE.test(h) || (h.includes(':') && IPV6_RE.test(h)));
 const port = (v, field, def) => {
@@ -131,6 +139,62 @@ const list = (v, field, max, check) => {
 const CIDR_RE = /^((\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?|[0-9a-f:]{2,39}(\/\d{1,3})?)$/i;
 const int = (v, field, min, max) => { const n = Number(v); if (!Number.isInteger(n) || n < min || n > max) throw bad(field); return n; };
 
+/** Plugin à installer : alias (clé dans la configuration), module Go et version épinglée. */
+export function normPlugin(input = {}) {
+  if (!isModuleName(input.moduleName)) throw bad('moduleName');
+  if (!isPluginVersion(input.version)) throw bad('version');
+  return { alias: name(input.alias, 'alias'), moduleName: input.moduleName, version: input.version };
+}
+
+const KEY_RE = /^[A-Za-z0-9_.-]{1,64}$/;
+/** Options d'un middleware de plugin : arbre JSON borné (profondeur, taille), sans clé piégée. */
+function pluginConfig(v) {
+  const walk = (x, depth) => {
+    if (typeof x === 'string' || typeof x === 'boolean' || Number.isFinite(x)) return x;
+    if (!x || typeof x !== 'object' || depth > 6) throw bad('config');
+    if (Array.isArray(x)) return x.map((y) => walk(y, depth + 1));
+    return Object.fromEntries(Object.entries(x).map(([k, y]) => {
+      if (!KEY_RE.test(k) || k === '__proto__') throw bad('config');
+      return [k, walk(y, depth + 1)];
+    }));
+  };
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('config');
+  const out = walk(v, 0);
+  if (JSON.stringify(out).length > 16_384) throw bad('config');
+  return out;
+}
+
+export const MASK = '********';
+const SECRET_KEY = /pass|secret|token|key|credential|auth|cert|private/i;
+const TARGET_KEY = /url|host|endpoint|address|server|addr|dsn/i;
+
+/** Parcourt les valeurs simples d'un arbre de configuration ; `key` = dernière clé nommée (les index de liste en héritent). */
+const mapLeaves = (v, fn, key = '', path = []) => {
+  if (Array.isArray(v)) return v.map((x, i) => mapLeaves(x, fn, key, [...path, i]));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapLeaves(x, fn, k, [...path, k])]));
+  return fn(v, key, path);
+};
+/** Valeurs sensibles (d'après le nom de la clé ou un mot de passe dans une URL) masquées pour l'affichage. */
+export const maskConfig = (config) => mapLeaves(config, (v, key) => (typeof v === 'string' && v && (SECRET_KEY.test(key) || /\/\/[^/@\s]+:[^/@\s]+@/.test(v)) ? MASK : v));
+const destinations = (config) => {
+  const out = [];
+  mapLeaves(config, (v, key, path) => { if (v !== MASK && (TARGET_KEY.test(key) || String(v).includes('://'))) out.push(`${path.join('.')}=${v}`); return v; });
+  return JSON.stringify(out.sort());
+};
+/** Remet les valeurs masquées. Refusé si une destination change : un secret n'est jamais renvoyé ailleurs sans être ressaisi. */
+export function unmaskConfig(next, prev) {
+  let restored = false;
+  const out = mapLeaves(next, (v, key, path) => {
+    if (v !== MASK) return v;
+    const old = path.reduce((x, k) => x?.[k], prev);
+    if (typeof old !== 'string') throw new TraefikError('SECRET_REENTER');
+    restored = true;
+    return old;
+  });
+  if (restored && destinations(out) !== destinations(prev)) throw new TraefikError('SECRET_REENTER');
+  return out;
+}
+
 const MIDDLEWARE_SPECS = {
   basicAuth: (o, prev) => {
     const username = String(o.username ?? '');
@@ -145,6 +209,12 @@ const MIDDLEWARE_SPECS = {
   rateLimit: (o) => ({ average: int(o.average, 'average', 1, 100000), burst: int(o.burst ?? o.average, 'burst', 1, 100000) }),
   stripPrefix: (o) => ({ prefixes: list(o.prefixes, 'prefixes', 10, (x) => typeof x === 'string' && PATH_RE.test(x)) }),
   securityHeaders: () => ({}),
+  // Sans `config` à la modification : les options enregistrées (scellées) du même plugin sont conservées.
+  plugin: (o, prev) => {
+    const plugin = name(o.plugin, 'plugin');
+    if (o.config === undefined && prev?.plugin === plugin) return prev;
+    return { plugin, config: pluginConfig(o.config) };
+  },
 };
 
 /** Objet manuel (routeur, service, middleware) validé et réduit aux seules clés connues. `prev` : version enregistrée. */
@@ -172,7 +242,8 @@ export function normObject(kind, input = {}, prev = null) {
   throw bad('kind');
 }
 
-/** Ce qui peut être renvoyé au navigateur : jamais de hash. */
-export const publicObject = (o) => (o.spec.type === 'basicAuth'
-  ? { kind: o.kind, name: o.name, spec: { type: 'basicAuth', options: { username: o.spec.options.username } } }
-  : { kind: o.kind, name: o.name, spec: o.spec });
+/** Ce qui peut être renvoyé au navigateur : jamais de hash ni d'options de plugin (elles peuvent porter des secrets). */
+export const publicObject = (o) => {
+  const keep = { basicAuth: 'username', plugin: 'plugin' }[o.spec.type];
+  return { kind: o.kind, name: o.name, spec: keep ? { type: o.spec.type, options: { [keep]: o.spec.options[keep] } } : o.spec };
+};

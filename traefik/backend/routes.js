@@ -1,14 +1,14 @@
 // Routes montées sous /api/modules/traefik (JWT exigé par le cœur). Erreurs : un code, jamais un message brut.
 const BAD = ['invalid_input'];
-const CONFLICT = ['IN_USE', 'NOT_INSTALLED', 'PUBLISH_DISABLED', 'DIR_MISSING', 'DIR_NOT_WRITABLE', 'DIR_NOT_WATCHED', 'CONTAINER_NOT_FOUND', 'NO_LOGS'];
+const CONFLICT = ['IN_USE', 'NOT_INSTALLED', 'PUBLISH_DISABLED', 'DIR_MISSING', 'DIR_NOT_WRITABLE', 'DIR_NOT_WATCHED', 'CONTAINER_NOT_FOUND', 'NO_LOGS', 'PLUGIN_UNSUPPORTED', 'PLUGIN_VERSION', 'PLUGIN_CONFLICT', 'PLUGIN_LIMIT', 'PLUGIN_MISSING', 'SECRET_REENTER'];
 export function toHttp(e) {
   if (!e?.code || e.statusCode) throw e;
-  const statusCode = BAD.includes(e.code) ? 400 : e.code === 'NOT_FOUND' ? 404 : CONFLICT.includes(e.code) ? 409 : 502;
+  const statusCode = BAD.includes(e.code) ? 400 : e.code === 'NOT_FOUND' ? 404 : e.code === 'ADMIN_REQUIRED' ? 403 : CONFLICT.includes(e.code) ? 409 : 502;
   return Object.assign(new Error(e.field ? `${e.code}: ${e.field}` : e.code), { statusCode });
 }
 
 const str = { type: 'string', maxLength: 64 };
-const params = { type: 'object', required: ['id'], properties: { id: str, kind: { enum: ['router', 'service', 'middleware'] }, name: str } };
+const params = { type: 'object', required: ['id'], properties: { id: str, kind: { enum: ['router', 'service', 'middleware'] }, name: str, alias: str } };
 
 export async function createRoutes(ctx, service) {
   const { router, getInstance } = ctx;
@@ -27,12 +27,20 @@ export async function createRoutes(ctx, service) {
     ssh: (await ctx.federation.list()).filter((x) => x.osType === 'linux').map((x) => ({ id: String(x.sourceInstanceId), name: x.name, host: x.host })),
   }));
 
+  router.get('/catalog', { preHandler: router.requireRole('admin', 'operator') }, async (req) => {
+    try { return await service.catalog.search({ q: req.query?.q, page: req.query?.page }); } catch (e) { throw toHttp(e); }
+  });
+  router.get('/instances/:id/plugins', read, h((i) => service.listPlugins(i)));
+  router.post('/instances/:id/plugins', admin, h((i, req) => service.installPlugin(i, req.body)));
+  router.delete('/instances/:id/plugins/:alias', admin, h((i, req) => service.removePlugin(i, req.params.alias)));
+  router.get('/instances/:id/middlewares/:name/plugin-config', admin, h((i, req) => service.getPluginConfig(i, req.params.name)));
+  router.put('/instances/:id/middlewares/:name/plugin-config', admin, h((i, req) => service.savePluginConfig(i, req.params.name, req.body ?? {})));
   router.get('/instances/:id/status', read, h((i) => service.status(i)));
   router.get('/instances/:id/live', read, h((i) => service.live(i)));
   router.get('/instances/:id/objects', read, h(async (i) => ({ objects: await service.listObjects(i) })));
   router.get('/instances/:id/logs', act, h((i, req) => service.logs(i, { tail: req.query?.tail })));
   router.post('/instances/:id/apply', admin, h((i) => service.apply(i, { force: true })));
   router.post('/instances/:id/uninstall', admin, h((i) => service.uninstall(i)));
-  router.post('/instances/:id/objects/:kind', act, h((i, req) => service.saveObject(i, req.params.kind, req.body)));
+  router.post('/instances/:id/objects/:kind', act, h((i, req) => service.saveObject(i, req.params.kind, req.body, { admin: req.currentUser?.role === 'admin' })));
   router.delete('/instances/:id/objects/:kind/:name', act, h((i, req) => service.deleteObject(i, req.params.kind, req.params.name)));
 }

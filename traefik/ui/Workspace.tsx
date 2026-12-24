@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, ApiError, Button, IconButton, InstancePicker, inputClass, useAuthRole, useInstances, type WorkspaceProps } from '@ologicos/sdk';
-import { base, type Exposure, type Live, type Obj, type Status } from './api';
+import { base, type Exposure, type Live, type Obj, type PluginList, type PluginTarget, type Status } from './api';
+import PluginSettings from './PluginSettings';
+import Plugins from './Plugins';
 
-const TABS = ['overview', 'live', 'exposure', 'routes', 'logs'] as const;
+const TABS = ['overview', 'live', 'exposure', 'routes', 'plugins', 'logs'] as const;
 const MIDDLEWARE_TYPES = ['basicAuth', 'redirectHttps', 'ipAllowList', 'rateLimit', 'stripPrefix', 'securityHeaders'] as const;
 const csv = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
@@ -43,7 +45,10 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
   const [live, setLive] = useState<Live | null>(null);
   const [form, setForm] = useState({ name: '', host: '', url: '' });
   const [routeMws, setRouteMws] = useState<string[]>([]);
-  const [mw, setMw] = useState({ type: 'basicAuth', name: '', username: '', password: '', sourceRange: '', average: '50', prefixes: '' });
+  const [mw, setMw] = useState({ type: 'basicAuth', name: '', username: '', password: '', sourceRange: '', average: '50', prefixes: '', plugin: '', config: '' });
+  const [modules, setModules] = useState<Record<string, string>>({});
+  const aliases = Object.keys(modules);
+  const [pluginEdit, setPluginEdit] = useState<PluginTarget | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [panel, setPanel] = useState<'route' | 'middleware' | null>(null);
@@ -71,12 +76,13 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
     if (tab === 'live') setLive(await apiFetch<Live>(`${base(id)}/live`));
     if (tab === 'exposure') setExposures(await apiFetch<Exposure[]>('/api/exposure'));
     if (tab === 'routes' || tab === 'exposure') setObjects((await apiFetch<{ objects: Obj[] }>(`${base(id)}/objects`)).objects);
+    if (tab === 'routes' && isAdmin) setModules(Object.fromEntries((await apiFetch<PluginList>(`${base(id)}/plugins`)).plugins.map((p) => [p.alias, p.moduleName])));
     if (tab === 'logs' && canWrite) setLines((await apiFetch<{ lines: string[] }>(`${base(id)}/logs`)).lines);
-  }) : undefined), [id, tab, canWrite, run]);
+  }) : undefined), [id, tab, canWrite, isAdmin, run]);
   useEffect(() => { void load(); }, [load]);
 
   const external = status?.external === true;
-  const tabs = TABS.filter((x) => (x === 'live' ? external : x === 'logs' ? status?.logs !== false : x === 'overview' || status?.publishing !== false));
+  const tabs = TABS.filter((x) => (x === 'live' ? external : x === 'logs' ? status?.logs !== false : x === 'plugins' && external ? false : x === 'overview' || status?.publishing !== false));
   useEffect(() => { if (status && !tabs.includes(tab)) setTab('overview'); }, [status, tab, tabs]);
 
   const act = (fn: () => Promise<unknown>) => run(fn).then(load);
@@ -87,7 +93,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
   }));
   const closePanel = () => {
     setPanel(null); setEditing(null); setForm({ name: '', host: '', url: '' }); setRouteMws([]);
-    setMw({ type: 'basicAuth', name: '', username: '', password: '', sourceRange: '', average: '50', prefixes: '' });
+    setMw({ type: 'basicAuth', name: '', username: '', password: '', sourceRange: '', average: '50', prefixes: '', plugin: '', config: '' });
   };
   const togglePanel = (k: 'route' | 'middleware') => { const same = panel === k && !editing; closePanel(); if (!same) setPanel(k); };
   const editRoute = (o: Obj) => {
@@ -98,9 +104,12 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
   };
   const editMiddleware = (o: Obj) => {
     closePanel();
+    setPluginEdit(null);
+    // Les paramètres d'un plugin ont leur propre éditeur, prérempli.
+    if (o.spec.type === 'plugin') { const plugin = String(o.spec.options?.plugin ?? ''); setPluginEdit({ middleware: o.name, plugin, moduleName: modules[plugin] ?? '', exists: true }); return; }
     const op = (o.spec.options ?? {}) as Record<string, unknown>;
     const arr = (k: string) => (Array.isArray(op[k]) ? (op[k] as string[]).join(', ') : '');
-    setMw({ type: o.spec.type ?? 'basicAuth', name: o.name, username: String(op.username ?? ''), password: '', sourceRange: arr('sourceRange'), average: String(op.average ?? 50), prefixes: arr('prefixes') });
+    setMw({ type: o.spec.type ?? 'basicAuth', name: o.name, username: String(op.username ?? ''), password: '', sourceRange: arr('sourceRange'), average: String(op.average ?? 50), prefixes: arr('prefixes'), plugin: String(op.plugin ?? ''), config: '' });
     setEditing({ kind: 'middleware', name: o.name, username: typeof op.username === 'string' ? op.username : undefined }); setPanel('middleware');
   };
   const summary = (o: Obj) => {
@@ -111,6 +120,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
       case 'ipAllowList': return t('workspace.summary.ipAllowList', { list: list('sourceRange') });
       case 'rateLimit': return t('workspace.summary.rateLimit', { average: String(op.average ?? ''), burst: String(op.burst ?? op.average ?? '') });
       case 'stripPrefix': return t('workspace.summary.stripPrefix', { list: list('prefixes') });
+      case 'plugin': return t('workspace.summary.plugin', { plugin: String(op.plugin ?? '') });
       default: return t(`workspace.summary.${o.spec.type}`, { defaultValue: '—' });
     }
   };
@@ -126,8 +136,12 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
   const addMiddleware = (e: FormEvent) => {
     e.preventDefault();
     const options = { basicAuth: { username: mw.username, password: mw.password }, ipAllowList: { sourceRange: csv(mw.sourceRange) }, rateLimit: { average: Number(mw.average) }, stripPrefix: { prefixes: csv(mw.prefixes) } }[mw.type as 'basicAuth'] ?? {};
+    let config: unknown;
+    if (mw.type === 'plugin' && mw.config.trim()) {
+      try { config = JSON.parse(mw.config); } catch { setErr(t('errors.invalid_input', { field: t('workspace.config') })); return; }
+    }
     void act(async () => {
-      await apiFetch(`${base(id)}/objects/middleware`, { method: 'POST', json: { name: mw.name, type: mw.type, options } });
+      await apiFetch(`${base(id)}/objects/middleware`, { method: 'POST', json: { name: mw.name, type: mw.type, options: mw.type === 'plugin' ? { plugin: mw.plugin, config } : options } });
       closePanel();
       setNotice(t('workspace.middlewareSaved'));
     });
@@ -153,7 +167,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
     <div className="space-y-3 bg-hud-surface p-4 text-sm text-hud-primary">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-hud-primary">{t('workspace.title')}</h2>
-        <div className="w-60"><InstancePicker moduleId="traefik" value={id} onChange={(v) => { setStatus(null); setLive(null); setPicked(v ?? ''); }} /></div>
+        <div className="w-60"><InstancePicker moduleId="traefik" value={id} onChange={(v) => { setPluginEdit(null); setStatus(null); setLive(null); setPicked(v ?? ''); }} /></div>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b border-hud-border pb-1">
         <div role="tablist" className="flex gap-1">
@@ -290,6 +304,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
                 <Field className="min-w-[12rem] flex-1" label={t('workspace.type')}>
                   <select className={inputClass} value={mw.type} onChange={(e) => setMw({ ...mw, type: e.target.value })}>
                     {MIDDLEWARE_TYPES.map((x) => <option key={x} value={x}>{t(`middlewareTypes.${x}`)}</option>)}
+                    {isAdmin && (aliases.length > 0 || mw.type === 'plugin') && <option value="plugin">{t('middlewareTypes.plugin')}</option>}
                   </select>
                 </Field>
                 {mwField('name', 'text', `${t('workspace.middlewareNameHint')} ${t('workspace.middlewareNameFormat')}`)}
@@ -297,6 +312,17 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
                 {mw.type === 'ipAllowList' && mwField('sourceRange')}
                 {mw.type === 'rateLimit' && mwField('average', 'number')}
                 {mw.type === 'stripPrefix' && mwField('prefixes')}
+                {mw.type === 'plugin' && <>
+                  <Field className="min-w-[12rem] flex-1" label={t('workspace.plugin')}>
+                    <select className={inputClass} required value={mw.plugin} onChange={(e) => setMw({ ...mw, plugin: e.target.value })}>
+                      <option value="">—</option>
+                      {aliases.map((a) => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                  </Field>
+                  <Field className="w-full" label={t('workspace.config')} hint={t(editing ? 'workspace.configKeep' : 'workspace.configHint')}>
+                    <textarea className={`${inputClass} font-mono`} rows={5} required={!editing} placeholder="{}" value={mw.config} onChange={(e) => setMw({ ...mw, config: e.target.value })} />
+                  </Field>
+                </>}
               </div>
               <div className="flex gap-2"><Button type="submit" disabled={busy}>{t(editing ? 'workspace.save' : 'workspace.addMiddleware')}</Button><Button type="button" disabled={busy} onClick={closePanel}>{t('workspace.cancel')}</Button></div>
             </form>
@@ -334,6 +360,8 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
             )}
           </section>
 
+          {isAdmin && pluginEdit && <PluginSettings key={pluginEdit.middleware} id={id} target={pluginEdit} busy={busy} run={run} onClose={(saved) => { setPluginEdit(null); if (saved) void load(); }} />}
+
           <section className="space-y-3">
             <h3 className="font-semibold">{t('workspace.middlewaresTitle')}</h3>
             {middlewares.length ? (
@@ -349,7 +377,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
                       <td className="px-2 py-1">{t(`middlewareTypes.${o.spec.type}`, { defaultValue: o.spec.type })}</td>
                       <td className="break-all px-2 py-1 text-xs text-hud-muted">{summary(o)}</td>
                       {canWrite && <td className="px-2 py-1"><div className="flex items-center justify-end gap-1">
-                        <IconButton icon="edit" label={`${t('workspace.edit')} ${o.name}`} disabled={busy} onClick={() => editMiddleware(o)} />
+                        {(isAdmin || o.spec.type !== 'plugin') && <IconButton icon="edit" label={`${t('workspace.edit')} ${o.name}`} disabled={busy} onClick={() => editMiddleware(o)} />}
                         <IconButton icon="trash" label={`${t('workspace.delete')} ${o.name}`} disabled={busy} onClick={() => void removeRoute(o)} />
                       </div></td>}
                     </tr>
@@ -360,6 +388,8 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
           </section>
         </div>
       )}
+
+      {tab === 'plugins' && id && <Plugins key={id} id={id} isAdmin={isAdmin} busy={busy} run={run} />}
 
       {tab === 'logs' && <pre className="max-h-96 overflow-auto whitespace-pre-wrap text-xs">{lines.join('\n') || t('workspace.none')}</pre>}
     </div>

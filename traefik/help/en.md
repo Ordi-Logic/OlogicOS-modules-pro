@@ -16,6 +16,11 @@ Tick **Expose**, with subdomain and domain.
 ### Manual routes
 Routes to services outside OlogicOS and middlewares: authentication, HTTPS, IP list, rate limit, prefix, security headers.
 
+### Plugins
+Install or remove middleware plugins from the **Traefik catalog** (administrator, Docker and Linux binary modes, Traefik 3.5 or later, instance already installed). Traefik restarts on each change. Installing creates a middleware of the same name, offered in **Exposed services** and **Manual routes**. It **Needs configuration**: open **Settings** and fill in the form, derived from the plugin example (greyed values are not saved). **JSON mode** lets you add missing options. The form shows neither required options nor allowed values: see the plugin documentation. While the plugin rejects its configuration, the routes using it are disabled. Options are encrypted; sensitive values are masked "********" and kept if you leave them unchanged. Removing a plugin deletes its middlewares once they are unused.
+
+A plugin is third-party code: check its repository before installing it.
+
 ### Logs
 Traefik messages.
 
@@ -43,3 +48,5 @@ State, published routes and errors.
 | Host not reachable | Check the upstream address. |
 | Directory not watched | Check `providers.file.directory`. |
 | API authentication refused | Check user and password. |
+| Traefik does not answer after the change | Incompatible plugin or host without Internet: the previous configuration is restored. Check the **Logs**. |
+| Traefik no longer starts, with plugins | It downloads them at start: restore Internet access or remove them. |

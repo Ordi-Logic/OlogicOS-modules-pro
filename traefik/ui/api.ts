@@ -22,3 +22,7 @@ export interface Exposure {
   host: string | null; hostOverride: string | null; publicPort: number | null;
 }
 export interface Obj { kind: 'router' | 'service' | 'middleware'; name: string; spec: { hosts?: string[]; urls?: string[]; service?: string; type?: string; middlewares?: string[]; options?: Record<string, unknown> } }
+export interface CatalogPlugin { moduleName: string; displayName: string; summary: string; author: string; stars: number; latestVersion: string; versions: string[]; example: string; template: Record<string, unknown> | null }
+export interface CatalogPage { total: number; page: number; pageSize: number; plugins: CatalogPlugin[] }
+export interface PluginList { supported: boolean; reason: string | null; plugins: { alias: string; moduleName: string; version: string; middleware: string | null; configured: boolean }[] }
+export interface PluginTarget { middleware: string; plugin: string; moduleName: string; exists: boolean }

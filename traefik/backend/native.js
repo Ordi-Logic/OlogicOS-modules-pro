@@ -16,6 +16,7 @@ Wants=network-online.target
 
 [Service]
 EnvironmentFile=-${DIR}/env
+WorkingDirectory=${DIR}
 ExecStart=/usr/local/bin/ologicos-traefik --configFile=${DIR}/traefik.yml
 Restart=always
 NoNewPrivileges=true
