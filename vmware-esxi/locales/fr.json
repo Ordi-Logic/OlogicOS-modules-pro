@@ -1,0 +1,407 @@
+{
+  "module": {
+    "name": "VMware ESXi",
+    "description": "Supervision et administration d'hôtes VMware ESXi et de vCenter : VM, stockage, réseau",
+    "fields": {
+      "instanceName": "Nom de l'instance",
+      "host": "Hôte ESXi ou vCenter (IP ou FQDN)",
+      "port": "Port HTTPS",
+      "username": "Utilisateur",
+      "password": "Mot de passe",
+      "ignoreSslErrors": "Ignorer les erreurs de certificat (auto-signé)",
+      "pollingIntervalSec": "Intervalle de collecte (s)",
+      "usageWarnPct": "Seuil d'alerte d'utilisation (%)",
+      "sshUsername": "Utilisateur SSH",
+      "sshPort": "Port SSH",
+      "sshPassword": "Mot de passe SSH",
+      "sshPrivateKey": "Clé privée SSH"
+    }
+  },
+  "title": "VMware",
+  "empty": "Aucune instance configurée.",
+  "refresh": "Actualiser",
+  "lastCollect": "Dernière collecte : {{time}}",
+  "never": "Jamais collecté",
+  "loadError": "Impossible de charger les données.",
+  "loading": "En attente des données…",
+  "none": "Aucun élément",
+  "cancel": "Annuler",
+  "save": "Enregistrer",
+  "close": "Fermer",
+  "actionError": "Action refusée : {{code}}",
+  "taskState": {
+    "running": "Tâche en cours…",
+    "ok": "Tâche terminée",
+    "error": "Tâche en échec"
+  },
+  "tabs": {
+    "overview": "Vue d'ensemble",
+    "vms": "Machines virtuelles",
+    "storage": "Stockage et tâches",
+    "hosts": "Hôtes"
+  },
+  "stats": {
+    "cpu": "CPU",
+    "mem": "Mémoire",
+    "uptime": "Actif depuis",
+    "license": "Licence :",
+    "maintenance": "Mode maintenance",
+    "vms_one": "{{count}} VM",
+    "vms_other": "{{count}} VM",
+    "sensorsOk_one": "{{count}} capteur sans alerte",
+    "sensorsOk_other": "{{count}} capteurs sans alerte"
+  },
+  "unit": {
+    "b": "o",
+    "kb": "Kio",
+    "mb": "Mio",
+    "gb": "Gio",
+    "tb": "Tio",
+    "pb": "Pio",
+    "day": "j",
+    "hour": "h",
+    "min": "min"
+  },
+  "widget": {
+    "hosts": "Hôtes {{online}}/{{total}}",
+    "running": "démarrées",
+    "stopped": "arrêtées",
+    "alerts_one": "{{count}} alerte",
+    "alerts_other": "{{count}} alertes",
+    "summary": "Instances : {{count}} · injoignables : {{down}}"
+  },
+  "alerts": {
+    "host-disconnected": "Hôte {{name}} déconnecté",
+    "host-memory": "Mémoire de {{name}} à {{pct}} %",
+    "hardware-health": "Capteur matériel en alerte sur {{name}}",
+    "datastore-high": "Datastore {{name}} à {{pct}} %",
+    "datastore-inaccessible": "Datastore {{name}} inaccessible"
+  },
+  "connection": {
+    "connected": "Connecté",
+    "disconnected": "Déconnecté",
+    "notResponding": "Ne répond pas"
+  },
+  "status": {
+    "running": "Démarrée",
+    "stopped": "Arrêtée",
+    "suspended": "Suspendue",
+    "unknown": "Inconnu"
+  },
+  "actions": {
+    "start": "Démarrer",
+    "shutdown": "Éteindre",
+    "reboot": "Redémarrer",
+    "stop": "Forcer l'arrêt",
+    "reset": "Réinitialiser",
+    "suspend": "Suspendre"
+  },
+  "vm": {
+    "title": "Machines virtuelles ({{count}})",
+    "search": "Rechercher une VM",
+    "allHosts": "Tous les hôtes",
+    "name": "Nom",
+    "status": "État",
+    "ip": "Adresse IP",
+    "actions": "Actions"
+  },
+  "create": {
+    "open": "Créer une VM",
+    "title": "Créer une machine virtuelle",
+    "name": "Nom de la VM",
+    "host": "Hôte",
+    "datastore": "Datastore",
+    "network": "Réseau (port group)",
+    "noNetwork": "Aucune carte réseau",
+    "guestId": "Système invité",
+    "firmware": "Firmware",
+    "cpus": "vCPU",
+    "memoryMiB": "Mémoire (Mio)",
+    "diskGiB": "Disque (Gio)",
+    "diskMode": "Provisionnement du disque",
+    "adapter": "Carte réseau virtuelle",
+    "scsi": "Contrôleur SCSI",
+    "iso": "Image ISO",
+    "noIso": "Aucune",
+    "start": "Démarrer après la création",
+    "submit": "Créer",
+    "done": "Machine créée"
+  },
+  "diskMode": {
+    "thin": "Fin (thin)",
+    "thick": "Épais, mis à zéro à la demande",
+    "eagerThick": "Épais, mis à zéro d'avance"
+  },
+  "drawer": {
+    "settings": "Configuration",
+    "notes": "Notes",
+    "disks": "Disques",
+    "addDisk": "Ajouter un disque",
+    "grow": "Agrandir",
+    "newSize": "Nouvelle taille (Gio) de {{name}}",
+    "detach": "Détacher",
+    "destroy": "Supprimer le disque",
+    "nics": "Cartes réseau",
+    "addNic": "Ajouter une carte",
+    "newNicNetwork": "Réseau de la nouvelle carte",
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "remove": "Retirer",
+    "cdrom": "Lecteur CD/DVD",
+    "isoPath": "Chemin de l'image ISO",
+    "insert": "Insérer",
+    "eject": "Éjecter",
+    "snapshots": "Snapshots",
+    "snapshotName": "Nom du snapshot",
+    "takeSnapshot": "Créer un snapshot",
+    "revert": "Restaurer",
+    "delete": "Supprimer la machine"
+  },
+  "confirm": {
+    "type": "Retapez « {{name}} » pour confirmer",
+    "typeLabel": "Nom de confirmation",
+    "shutdown": {
+      "title": "Éteindre la VM",
+      "warning": "{{name}} va s'éteindre."
+    },
+    "reboot": {
+      "title": "Redémarrer la VM",
+      "warning": "{{name}} va redémarrer."
+    },
+    "stop": {
+      "title": "Forcer l'arrêt",
+      "warning": "{{name}} sera coupée brutalement : les données non écrites seront perdues."
+    },
+    "reset": {
+      "title": "Réinitialiser la VM",
+      "warning": "{{name}} sera réinitialisée brutalement."
+    },
+    "suspend": {
+      "title": "Suspendre la VM",
+      "warning": "{{name}} sera suspendue."
+    },
+    "detach": {
+      "title": "Détacher le disque",
+      "warning": "{{name}} sera retiré de la VM ; le fichier est conservé."
+    },
+    "destroyDisk": {
+      "title": "Supprimer le disque",
+      "warning": "{{name}} et son fichier seront détruits définitivement."
+    },
+    "removeNic": {
+      "title": "Retirer la carte réseau",
+      "warning": "{{name}} sera retirée de la VM."
+    },
+    "revert": {
+      "title": "Restaurer le snapshot",
+      "warning": "L'état actuel sera perdu au profit de « {{name}} »."
+    },
+    "removeSnapshot": {
+      "title": "Supprimer le snapshot",
+      "warning": "« {{name}} » sera supprimé."
+    },
+    "delete": {
+      "title": "Supprimer la machine",
+      "warning": "{{name}} et ses disques seront détruits définitivement."
+    },
+    "maintenance": {
+      "title": "Mode maintenance",
+      "enter": "{{name}} entrera en maintenance. La tâche attend l'arrêt ou le déplacement des VM démarrées.",
+      "exit": "{{name}} sortira du mode maintenance."
+    },
+    "host_reboot": {
+      "title": "Redémarrer l'hôte",
+      "warning": "{{name}} va redémarrer et sera indisponible."
+    },
+    "host_shutdown": {
+      "title": "Arrêter l'hôte",
+      "warning": "{{name}} va s'arrêter. Il faudra le rallumer physiquement ou par sa carte de gestion."
+    },
+    "removeVswitch": {
+      "title": "Supprimer le vSwitch",
+      "warning": "{{name}} sera supprimé."
+    },
+    "removePortgroup": {
+      "title": "Supprimer le port group",
+      "warning": "{{name}} sera supprimé ; les VM qui l'utilisent perdront le réseau."
+    }
+  },
+  "host": {
+    "rescan": "Détecter le stockage",
+    "enterMaintenance": "Entrer en maintenance",
+    "exitMaintenance": "Sortir de maintenance",
+    "reboot": "Redémarrer l'hôte",
+    "shutdown": "Arrêter l'hôte",
+    "network": "Réseau",
+    "nics": "Cartes physiques :",
+    "vswitchName": "Nom du vSwitch",
+    "uplinks": "Cartes physiques (uplinks)",
+    "addVswitch": "Ajouter un vSwitch",
+    "portgroups": "Port groups",
+    "portgroupName": "Nom du port group",
+    "addPortgroup": "Ajouter un port group",
+    "management": "gestion",
+    "services": "Services et NTP",
+    "running": "Actif",
+    "stopped": "Arrêté",
+    "policy": {
+      "on": "au démarrage",
+      "off": "manuel",
+      "automatic": "automatique"
+    },
+    "enableAtBoot": "Activer au démarrage",
+    "disableAtBoot": "Désactiver au démarrage",
+    "ntp": "Serveurs NTP",
+    "saveNtp": "Enregistrer NTP",
+    "autostart": "Démarrage automatique",
+    "autostartEnabled": "Activer le démarrage automatique des VM"
+  },
+  "storage": {
+    "title": "Datastores",
+    "inaccessible": "Inaccessible"
+  },
+  "iso": {
+    "title": "Envoyer une image ISO",
+    "file": "Fichier ISO",
+    "upload": "Envoyer",
+    "progress": "Envoi : {{pct}} %",
+    "done": "Image envoyée : {{path}}"
+  },
+  "tasks": {
+    "title": "Tâches récentes",
+    "op": "Opération",
+    "target": "Cible",
+    "user": "Utilisateur",
+    "state": "État",
+    "started": "Début",
+    "states": {
+      "queued": "En attente",
+      "running": "En cours",
+      "success": "Réussie",
+      "error": "En échec"
+    }
+  },
+  "settings": {
+    "required": "Champ obligatoire",
+    "range": "Valeur entre {{min}} et {{max}}",
+    "secretUnchanged": "Inchangé",
+    "saveError": "Enregistrement impossible",
+    "test": "Tester la connexion",
+    "testing": "Test en cours…",
+    "testOk": "Connecté : {{version}} · hôtes : {{hosts}} · VM : {{vms}}",
+    "testFail": "Échec : {{reason}}",
+    "ssh": {
+      "title": "Accès SSH (licence ESXi gratuite)",
+      "hint": "Utile uniquement si la licence met l'API en lecture seule : les actions passent alors par SSH. Le service SSH doit être démarré sur l'hôte.",
+      "remove": "Retirer les identifiants SSH"
+    }
+  },
+  "errors": {
+    "error": "Erreur",
+    "AUTH": "Identifiants refusés",
+    "FORBIDDEN": "Droits insuffisants sur vSphere",
+    "TLS": "Certificat refusé",
+    "TIMEOUT": "Délai dépassé",
+    "CONNECT": "Connexion impossible",
+    "PROTOCOL": "Réponse inattendue du serveur",
+    "HOST_KEY": "La clé d'hôte SSH a changé",
+    "NOT_FOUND": "Objet introuvable",
+    "NOT_AUTHENTICATED": "Session expirée",
+    "NO_RESOURCES": "Aucun hôte visible : vérifiez les droits du compte",
+    "RESTRICTED": "La licence ESXi interdit cette action par l'API",
+    "SSH_NOT_CONFIGURED": "Licence en lecture seule : ajoutez un accès SSH à l'instance",
+    "invalid_input": "Valeur invalide",
+    "invalid_target": "Adresse invalide",
+    "invalid_request": "Demande refusée par le serveur",
+    "invalid_power_state": "Impossible dans l'état d'alimentation actuel",
+    "invalid_state": "Impossible dans l'état actuel",
+    "tools_unavailable": "VMware Tools indisponibles",
+    "name_taken": "Ce nom existe déjà",
+    "name_mismatch": "Le nom de confirmation ne correspond pas",
+    "vm_running": "La VM doit être éteinte",
+    "disk_shrink": "Un disque ne peut pas être réduit",
+    "no_free_slot": "Aucun emplacement libre sur le contrôleur",
+    "management_network": "Réseau de gestion protégé",
+    "protected_service": "Service protégé",
+    "not_in_maintenance": "L'hôte doit être en maintenance",
+    "in_use": "Ressource utilisée",
+    "busy": "Une autre tâche est en cours",
+    "unsupported": "Non pris en charge",
+    "no_space": "Espace disque insuffisant",
+    "no_resources": "Ressources insuffisantes",
+    "host_config_failed": "L'hôte a refusé la configuration",
+    "command_failed": "La commande SSH a échoué",
+    "fault": "Erreur vSphere"
+  },
+  "events": {
+    "metrics": "Collecte",
+    "host-disconnected": "Hôte déconnecté",
+    "host-recovered": "Hôte reconnecté",
+    "hardware-health": "Alerte matérielle",
+    "hardware-recovered": "Matériel rétabli",
+    "vm-stopped-unexpectedly": "VM arrêtée de façon inattendue",
+    "datastore-high-usage": "Datastore presque plein",
+    "datastore-recovered": "Datastore rétabli",
+    "task-failed": "Tâche en échec",
+    "down": "Serveur injoignable",
+    "recovered": "Serveur rétabli",
+    "action": "Action effectuée"
+  },
+  "eventDetails": {
+    "down": "{{error}}",
+    "host-disconnected": "{{host}}",
+    "host-recovered": "{{host}}",
+    "hardware-health": "{{host}}",
+    "hardware-recovered": "{{host}}",
+    "vm-stopped-unexpectedly": "{{name}}",
+    "datastore-high-usage": [
+      "{{datastore}} à {{pct}} %",
+      "{{datastore}}"
+    ],
+    "datastore-recovered": "{{datastore}}",
+    "task-failed": [
+      "{{op}} sur {{target}} : {{error}}",
+      "{{op}} : {{error}}"
+    ]
+  },
+  "eventActions": {
+    "vm.power": "Alimentation de {{target}}",
+    "vm.power:start": "Démarrage de {{target}}",
+    "vm.power:stop": "Arrêt forcé de {{target}}",
+    "vm.power:shutdown": "Extinction de {{target}}",
+    "vm.power:reboot": "Redémarrage de {{target}}",
+    "vm.power:reset": "Réinitialisation de {{target}}",
+    "vm.power:suspend": "Suspension de {{target}}",
+    "vm.create": "Création de la VM {{target}}",
+    "vm.update": "Modification de {{target}}",
+    "vm.delete": "Suppression de {{target}}",
+    "snapshot.create": "Création d'un snapshot de {{target}}",
+    "snapshot.revert": "Restauration d'un snapshot de {{target}}",
+    "snapshot.remove": "Suppression d'un snapshot de {{target}}",
+    "snapshot.manage": "Gestion d'un snapshot de {{target}}",
+    "disk": "Modification des disques de {{target}}",
+    "disk.add": "Ajout d'un disque à {{target}}",
+    "disk.grow": "Agrandissement d'un disque de {{target}}",
+    "disk.remove": "Retrait d'un disque de {{target}}",
+    "nic": "Modification réseau de {{target}}",
+    "nic.add": "Ajout d'une carte à {{target}}",
+    "nic.update": "Modification d'une carte de {{target}}",
+    "nic.remove": "Retrait d'une carte de {{target}}",
+    "cdrom.set": "Changement du CD de {{target}}",
+    "host.maintenance": "Mode maintenance : {{target}}",
+    "host.power": "Alimentation de l'hôte : {{target}}",
+    "host.network": "Réseau de l'hôte : {{target}}",
+    "host.ntp": "Réglage NTP : {{target}}",
+    "host.autostart": "Démarrage automatique : {{target}}",
+    "vswitch.add": "Ajout d'un vSwitch : {{target}}",
+    "vswitch.update": "Modification d'un vSwitch : {{target}}",
+    "vswitch.remove": "Suppression d'un vSwitch : {{target}}",
+    "portgroup.add": "Ajout d'un port group : {{target}}",
+    "portgroup.update": "Modification d'un port group : {{target}}",
+    "portgroup.remove": "Suppression d'un port group : {{target}}",
+    "storage.rescan": "Détection du stockage : {{target}}",
+    "service": "Service : {{target}}",
+    "service.action": "Service : {{target}}",
+    "iso.upload": "Envoi d'une ISO : {{target}}"
+  }
+}
