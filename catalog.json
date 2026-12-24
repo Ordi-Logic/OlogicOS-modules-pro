@@ -278,7 +278,7 @@
         "fr": "Supervision, performance (DMV), sauvegardes, index, activité et SQL Server Agent d'instances Microsoft SQL Server",
         "en": "Monitoring, performance (DMVs), backups, indexes, activity and SQL Server Agent for Microsoft SQL Server instances"
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "database",
       "minCoreVersion": null,
       "singleton": false,
