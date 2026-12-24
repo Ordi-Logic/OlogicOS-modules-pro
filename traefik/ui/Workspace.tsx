@@ -252,9 +252,10 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
                       </>
                     )}
                     <Field label={t('workspace.address')} hint={t('workspace.addressHint')}>
-                      <input className={inputClass} placeholder={x.host ?? ''} defaultValue={x.hostOverride ?? ''} disabled={disabled}
+                      <input className={inputClass} placeholder={x.hosts?.join(', ') ?? x.host ?? ''} defaultValue={x.hostOverride ?? ''} disabled={disabled}
                         onBlur={(e) => { if (e.target.value !== (x.hostOverride ?? '')) void setExposure(x, { host: e.target.value }); }} />
                       {x.requested && !x.host && <span role="alert" className="text-hud-warn">{t('workspace.addressMissing')}</span>}
+                      {x.requested && x.host && (x.hosts?.length ?? 1) < (x.nodeCount ?? 1) && <span role="alert" className="text-hud-warn">{t('workspace.addressPartial')}</span>}
                     </Field>
                   </div>}
                 </li>

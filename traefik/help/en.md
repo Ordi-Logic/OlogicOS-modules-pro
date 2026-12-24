@@ -13,6 +13,8 @@ Health, published and unpublished services with the reason, certificates.
 ### Exposed services
 Tick **Expose**, with subdomain and domain.
 
+A Web Server **replicated** on several nodes is load balanced across them: a visitor stays on the same node, and a node that stops answering is dropped. With Docker, set `OLOGICOS_ADVERTISE_HOST` on each node. An upstream address typed by hand disables load balancing.
+
 ### Manual routes
 Routes to services outside OlogicOS and middlewares: authentication, HTTPS, IP list, rate limit, prefix, security headers.
 

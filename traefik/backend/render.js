@@ -109,9 +109,11 @@ export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
     for (const x of [...exposures].sort((a, b) => `${a.moduleId}${a.instanceId}${a.exposeId}`.localeCompare(`${b.moduleId}${b.instanceId}${b.exposeId}`))) {
       const key = `${AUTO_PREFIX}${slug(x.moduleId)}-${slug(x.instanceId)}-${slug(x.exposeId)}`;
       const skip = (reason) => skipped.push({ name: `${x.instanceName} (${x.label && typeof x.label === 'string' ? x.label : x.exposeId})`, reason });
-      if (!x.host) { skip('missing_host'); continue; }
-      if (!isHost(x.host) || ['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(x.host)) { skip('unreachable_host'); continue; }
-      const address = x.host.includes(':') ? `[${x.host}]` : x.host;
+      // Instance répliquée : une adresse par nœud (`hosts`).
+      const hosts = x.hosts?.length ? x.hosts : [x.host].filter(Boolean);
+      if (!hosts.length) { skip('missing_host'); continue; }
+      const addresses = hosts.filter((h) => isHost(h) && !['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(h)).map((h) => (h.includes(':') ? `[${h}]` : h));
+      if (!addresses.length) { skip('unreachable_host'); continue; }
       const source = { moduleId: x.moduleId, instanceId: x.instanceId, exposeId: x.exposeId, name: x.instanceName };
       if (x.protocol === 'tcp' || x.protocol === 'udp') {
         // Un port d'écoute dédié par service : pas de routage par nom sur un flux brut.
@@ -122,7 +124,7 @@ export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
         taken.add(entry);
         ports.push({ proto: x.protocol, port });
         stream[x.protocol].routers[key] = { entryPoints: [entry], service: key, ...(x.protocol === 'tcp' ? { rule: 'HostSNI(`*`)' } : {}) };
-        stream[x.protocol].services[key] = { loadBalancer: { servers: [{ address: `${address}:${x.port}` }] } };
+        stream[x.protocol].services[key] = { loadBalancer: { servers: addresses.map((address) => ({ address: `${address}:${x.port}` })) } };
         published.push({ ...source, url: `${x.protocol}://:${port}` });
         continue;
       }
@@ -135,7 +137,12 @@ export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
       const mws = (x.middlewares ?? []).map(own);
       if (!mws.every((m) => Object.hasOwn(middlewares, m))) { skip('missing_middleware'); continue; }
       usedHosts.add(host);
-      const lb = { servers: [{ url: `${x.protocol}://${address}:${x.port}` }] };
+      const lb = { servers: addresses.map((address) => ({ url: `${x.protocol}://${address}:${x.port}` })) };
+      if (addresses.length > 1) {
+        // Les sessions d'un site sont propres à chaque nœud : un client reste sur le sien tant qu'il répond.
+        lb.sticky = { cookie: { httpOnly: true, sameSite: 'lax', secure: x.tls !== false } };
+        if (x.healthPath) lb.healthCheck = { path: x.healthPath, hostname: host, interval: '10s', timeout: '3s' };
+      }
       if (x.protocol === 'https' && cfg.insecureUpstream) { serversTransports['ol-insecure'] = { insecureSkipVerify: true }; lb.serversTransport = 'ol-insecure'; }
       services[key] = { loadBalancer: lb };
       addRouter(key, { rule: hostRule([host]), service: key, tls: x.tls !== false, mws });
