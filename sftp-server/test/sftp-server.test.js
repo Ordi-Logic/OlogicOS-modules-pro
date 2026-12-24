@@ -11,6 +11,7 @@ import { createStorageService } from '../../../core/backend/src/storage/service.
 import { createMemoryAccessRepo } from '../../../core/backend/src/storage/access.js';
 import { createScopedDb } from '../../../core/backend/src/module-loader/scoped-db.js';
 import { createSshServerService, generateHostKey, fingerprint, parsePublicKey, publicKeyMatches } from '../../../core/backend/src/ssh-server/index.js';
+import { ed25519KeyPair as keyPair } from '../../../core/backend/src/test-ssh-keys.js';
 import { createRuntime } from '../backend/runtime.js';
 import { readConfig, parseAccountKeys } from '../backend/config.js';
 
@@ -78,7 +79,6 @@ function connect(port, opts) {
   });
 }
 const names = (l) => l.map((e) => e.filename).sort();
-const keyPair = () => utils.generateKeyPairSync('ed25519');
 
 // --- unitaires -----------------------------------------------------------------------------------------------------------
 
@@ -137,7 +137,8 @@ test('mot de passe : lecture/écriture, arbre racine + sous-montage, plafond de 
   await assert.rejects(c.readFile('/../../etc/passwd'), '`..` borné à la racine : /etc/passwd n\'existe pas dans l\'arbre');
   await assert.rejects(new Promise((res, rej) => c.conn.exec('id', (e, s) => (e ? rej(e) : s.on('close', res)))), 'exec refusé');
   await assert.rejects(new Promise((res, rej) => c.conn.shell((e, s) => (e ? rej(e) : res(s)))), 'shell refusé');
-  assert.equal(st.stats.current().authOk, 1);
+  // Fenêtres d'une minute : l'authentification peut être dans la précédente si le test chevauche un changement de minute.
+  assert.equal([st.stats.current(), ...st.stats.pending()].reduce((n, w) => n + w.authOk, 0), 1);
 });
 
 test('gros fichier : écriture par blocs, relecture, reprise après saut d\'offset, plafond maxFileMb', async () => {
@@ -242,7 +243,7 @@ test('clé d\'hôte : générée une fois et conservée, régénérable (événe
   const st2 = await rt.regenerateHostKey(inst);
   assert.notEqual(st2.hostKey.fingerprint, fp);
   assert.ok(events.some((e) => e.type === 'sftp-server.hostkey_changed'));
-  const own = utils.generateKeyPairSync('ed25519');
+  const own = keyPair();
   const st3 = await rt.apply({ ...inst, config: { ...inst.config, hostKeySource: 'vault', hostKeyPem: own.private } });
   assert.deepEqual(st3.errors, []); assert.equal(st3.hostKey.fingerprint, fingerprint(own.private));
   const st4 = await rt.apply({ ...inst, config: { ...inst.config, hostKeySource: 'vault', hostKeyPem: 'pas une clé' } });
@@ -272,6 +273,16 @@ test('réplication : la clé d\'hôte générée vit dans la config de l\'instan
   assert.equal(st3.hostKey.fingerprint, st2.hostKey.fingerprint);
 });
 function await_fp(key) { return fingerprint(`ssh-ed25519 ${key.toString('base64')}`)?.slice(7) ?? ''; }
+
+test("clé d'hôte enregistrée illisible : remplacée au démarrage, sans intervention", async () => {
+  const stored = { hostKeyPem: '-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----\n' };
+  const api = { update: async (_id, { config }) => { Object.assign(stored, config); } };
+  const S = await setup({ a: { files: {}, shareAccess: 'write' } }, { instancesApi: api });
+  const st = await S.rt.apply(await S.instance({ accounts: 'alice:motdepasse1', mounts: mountsJson({ name: '', source: 'file-manager:a', access: 'read' }), hostKeyPem: stored.hostKeyPem }));
+  assert.ok(!st.errors?.includes('HOSTKEY_INVALID'));
+  assert.ok(st.hostKey.fingerprint);
+  assert.equal(fingerprint(stored.hostKeyPem), st.hostKey.fingerprint);
+});
 
 test('configuration invalide : « down », jamais d\'exception ; port occupé = bind_failed ; désactivation ferme tout', async () => {
   const { rt, instance, events } = await setup({ a: { files: {}, shareAccess: 'write' } });
