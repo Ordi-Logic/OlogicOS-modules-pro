@@ -17,3 +17,7 @@ export const deleteRouter = (args, ctx) => run(ctx, async (s, i) => {
   await s.deleteObject(i, 'router', args.name);
   return s.apply(i, { onlyIfChanged: true });
 });
+export const searchPlugins = (args, ctx) => run(ctx, (s) => s.catalog.search({ q: args.query, page: args.page }));
+export const listPlugins = (args, ctx) => run(ctx, (s, i) => s.listPlugins(i));
+export const installPlugin = (args, ctx) => run(ctx, (s, i) => s.installPlugin(i, args));
+export const removePlugin = (args, ctx) => run(ctx, (s, i) => s.removePlugin(i, args.alias));

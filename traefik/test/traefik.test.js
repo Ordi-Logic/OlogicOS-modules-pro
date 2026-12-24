@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import Ajv from 'ajv';
-import { normConfig, normObject } from '../backend/validate.js';
+import { normConfig, normObject, normPlugin } from '../backend/validate.js';
 import { renderDynamic, renderStatic } from '../backend/render.js';
 import { installScript } from '../backend/native.js';
+import { exampleTemplate } from '../backend/catalog.js';
 import { createService } from '../backend/service.js';
 
 const PASSWORD = 'api-password-123456';
@@ -51,7 +52,10 @@ test('validation : entrées hostiles refusées', () => {
   assert.throws(() => normObject('router', { name: 'ol-api', hosts: ['a.lan'], service: 's' }), { field: 'name' });
   assert.throws(() => normObject('router', { name: 'r', hosts: ['a`)'], service: 's' }), { field: 'hosts' });
   assert.throws(() => normObject('service', { name: 's', urls: ['http://u:p@host'] }), { field: 'urls' });
-  assert.throws(() => normObject('middleware', { name: 'm', type: 'plugin' }), { field: 'type' });
+  assert.throws(() => normObject('middleware', { name: 'm', type: 'inconnu' }), { field: 'type' });
+  assert.throws(() => normObject('middleware', { name: 'm', type: 'plugin', options: { plugin: 'p', config: JSON.parse('{"__proto__":{"a":1}}') } }), { field: 'config' });
+  assert.throws(() => normPlugin({ alias: 'p', moduleName: 'github.com/a/../b; rm', version: 'v1.0.0' }), { field: 'moduleName' });
+  assert.throws(() => normPlugin({ alias: 'p', moduleName: 'github.com/a/b', version: 'latest' }), { field: 'version' });
 });
 
 test('rendu : API protégée, mot de passe absent, exposition publiée en HTTPS avec redirection', () => {
@@ -244,4 +248,90 @@ test('domaines multiples : choix par exposition, domaine inconnu écarté', () =
   assert.deepEqual(published.map((p) => p.url).sort(), ['https://autre.lab.example.org', 'https://plex.home.lan']);
   assert.deepEqual(skipped.map((s) => s.reason), ['unknown_domain']);
   assert.throws(() => normConfig(config({ extraDomains: 'a`b' })), { field: 'extraDomains' });
+});
+
+test('catalogue : structure du formulaire tirée de l\'exemple', () => {
+  const yaml = 'http:\n  middlewares:\n    x:\n      plugin:\n        demo:\n          url: http://a\n          on: true\n          list: [1, 2]\n';
+  assert.deepEqual(exampleTemplate(yaml), { url: 'http://a', on: true, list: [1, 2] });
+  assert.equal(exampleTemplate(':::'), null);
+  assert.equal(exampleTemplate(''), null);
+});
+
+const MODULE = 'github.com/example/demo';
+const PLUGIN = { alias: 'demo', moduleName: MODULE, version: 'v1.0.0' };
+function pluginSetup() {
+  let ok = true;
+  const calls = [];
+  const target = { DIR: '/etc/traefik', address: async () => '10.0.0.2', apply: async (_c, _i, _cfg, files, o) => calls.push({ files, ...o }), uninstall: async () => {} };
+  const rest = {
+    request: async ({ url }) => {
+      if (url.includes('plugins.traefik.io')) return { ok: true, status: 200, body: [{ type: 'middleware', name: MODULE, versions: ['v1.0.0'], latestVersion: 'v1.0.0', readme: 'x' }, { type: 'provider', name: 'github.com/example/prov', versions: ['v1.0.0'] }] };
+      return ok ? { ok: true, status: 200, body: {} } : { ok: false, status: 500 };
+    },
+  };
+  const crypto = { encrypt: (v) => ({ ct: Buffer.from(v).toString('base64') }), decrypt: (p) => Buffer.from(p.ct, 'base64').toString() };
+  const db = memoryDb();
+  const ctx = { db, crypto, events: { emit: () => {} }, connectors: { rest } };
+  const service = createService(ctx, { targets: { docker: target }, sleep: async () => {} });
+  return { service, calls, db, health: (v) => { ok = v; } };
+}
+
+test('plugins : installation, rendu, options scellées, retrait', async () => {
+  const { service, calls, db } = pluginSetup();
+  await assert.rejects(service.installPlugin(inst(), PLUGIN), { code: 'NOT_INSTALLED' });
+  await service.apply(inst(), { force: true });
+  assert.ok(!JSON.parse(calls[0].files.static.content).experimental);
+  assert.equal((await service.catalog.search()).total, 1);
+  await assert.rejects(service.installPlugin(inst(), { ...PLUGIN, version: 'v9.9.9' }), { code: 'NOT_FOUND' });
+  await service.installPlugin(inst(), PLUGIN);
+  const stat = JSON.parse(calls.at(-1).files.static.content);
+  assert.deepEqual(stat.experimental, { abortOnPluginFailure: true, plugins: { demo: { moduleName: MODULE, version: 'v1.0.0' } } });
+  assert.equal(calls.at(-2).recreate, true); // puis le middleware est écrit sans recréation
+
+  const mw = { name: 'm', type: 'plugin', options: { plugin: 'demo', config: { apiKey: 'tres-secret' } } };
+  // L'installation crée le middleware, visible aussitôt et à configurer.
+  assert.deepEqual((await service.listObjects(inst())).map((o) => o.name), ['demo']);
+  assert.equal((await service.listPlugins(inst())).plugins[0].configured, false);
+  await assert.rejects(service.saveObject(inst(), 'middleware', mw), { code: 'ADMIN_REQUIRED' });
+  const saved = await service.saveObject(inst(), 'middleware', mw, { admin: true });
+  assert.deepEqual(saved.spec.options, { plugin: 'demo' });
+  await assert.rejects(service.saveObject(inst(), 'middleware', { name: 'm', type: 'securityHeaders' }), { code: 'ADMIN_REQUIRED' });
+  await service.apply(inst(), { onlyIfChanged: true });
+  assert.match(calls.at(-1).files.dynamic.content, /tres-secret/);
+  const rows = await Promise.all(['objects', 'state'].map((n) => db.forInstance('i1').collection(n).find({}).toArray()));
+  assert.ok(!JSON.stringify(rows).includes('tres-secret'));
+
+  await service.saveObject(inst(), 'service', { name: 's', urls: ['http://10.0.0.9'] });
+  await service.saveObject(inst(), 'router', { name: 'r', hosts: ['x.lan'], service: 's', middlewares: ['m'] });
+  await assert.rejects(service.removePlugin(inst(), 'demo'), { code: 'IN_USE' });
+  await service.deleteObject(inst(), 'router', 'r');
+  await service.deleteObject(inst(), 'service', 's');
+  await service.savePluginConfig(inst(), 'demo', { plugin: 'demo', config: { token: 'jeton-secret', url: 'http://a.lan', n: 1 } });
+  assert.deepEqual((await service.getPluginConfig(inst(), 'demo')).config, { token: '********', url: 'http://a.lan', n: 1 });
+  await service.savePluginConfig(inst(), 'demo', { plugin: 'demo', config: { token: '********', url: 'http://a.lan', n: 2 } });
+  assert.match(calls.at(-1).files.dynamic.content, /jeton-secret/);
+  await assert.rejects(service.savePluginConfig(inst(), 'demo', { plugin: 'demo', config: { token: '********', url: 'http://pirate.example' } }), { code: 'SECRET_REENTER' });
+  await assert.rejects(service.savePluginConfig(inst(), 'neuf', { plugin: 'demo', config: { token: '********' } }), { code: 'SECRET_REENTER' });
+  await service.removePlugin(inst(), 'demo');
+  assert.deepEqual(await service.listObjects(inst()), []);
+  assert.deepEqual((await service.listPlugins(inst())).plugins, []);
+  assert.ok(!JSON.parse(calls.at(-1).files.static.content).experimental);
+});
+
+test('plugins : échec au démarrage → liste et configuration remises en état', async () => {
+  const { service, calls, health } = pluginSetup();
+  await service.apply(inst(), { force: true });
+  const good = calls[0].files.static.content;
+  health(false);
+  await assert.rejects(service.installPlugin(inst(), PLUGIN), { code: 'API_UNREACHABLE' });
+  assert.deepEqual((await service.listPlugins(inst())).plugins, []);
+  assert.equal(calls.at(-1).files.static.content, good);
+});
+
+test('plugins : refusés avant Traefik 3.5 et sur un Traefik existant ; plugin absent → route écartée', async () => {
+  const { service } = pluginSetup();
+  await assert.rejects(service.installPlugin(inst({ version: '3.4.0' }), PLUGIN), { code: 'PLUGIN_VERSION' });
+  await assert.rejects(service.installPlugin({ id: 'i1', config: ext() }, PLUGIN), { code: 'PLUGIN_UNSUPPORTED' });
+  const objects = [normObject('service', { name: 's', urls: ['http://10.0.0.9'] }), normObject('router', { name: 'r', hosts: ['x.lan'], service: 's', middlewares: ['m'] }), normObject('middleware', { name: 'm', type: 'plugin', options: { plugin: 'demo', config: {} } })];
+  assert.deepEqual(renderDynamic(normConfig(config()), objects).skipped.map((x) => x.reason), ['missing_middleware']);
 });

@@ -58,7 +58,8 @@
       "exposure": "Services exposés",
       "routes": "Routes manuelles",
       "logs": "Journaux",
-      "live": "En direct"
+      "live": "En direct",
+      "plugins": "Plugins"
     },
     "apply": "Installer / appliquer",
     "uninstall": "Désinstaller",
@@ -144,9 +145,13 @@
       "rateLimit": "{{average}} requêtes/s (rafale {{burst}})",
       "stripPrefix": "Préfixes retirés : {{list}}",
       "redirectHttps": "Redirige HTTP vers HTTPS",
-      "securityHeaders": "HSTS 1 an, anti-framing, nosniff, filtre XSS"
+      "securityHeaders": "HSTS 1 an, anti-framing, nosniff, filtre XSS",
+      "plugin": "Plugin {{plugin}}"
     },
-    "dashboard": "Tableau de bord Traefik"
+    "dashboard": "Tableau de bord Traefik",
+    "plugin": "Plugin",
+    "configHint": "Objet JSON des options du plugin (voir son exemple dans le catalogue). Chiffré et jamais réaffiché.",
+    "configKeep": "Laisser vide pour conserver les options enregistrées."
   },
   "settings": {
     "name": "Nom",
@@ -190,7 +195,8 @@
     "ipAllowList": "Liste d'IP autorisées",
     "rateLimit": "Limite de débit",
     "stripPrefix": "Retirer un préfixe",
-    "securityHeaders": "En-têtes de sécurité"
+    "securityHeaders": "En-têtes de sécurité",
+    "plugin": "Plugin"
   },
   "errors": {
     "API_AUTH": "Authentification refusée par l'API Traefik.",
@@ -201,6 +207,46 @@
     "DIR_NOT_WATCHED": "Traefik ne lit pas ce dossier : vérifiez providers.file.directory.",
     "CONTAINER_NOT_FOUND": "Conteneur introuvable sur cet hôte.",
     "NOT_INSTALLED": "Rien n'est encore installé ou publié.",
-    "invalid_input": "Valeur invalide : {{field}}."
+    "invalid_input": "Valeur invalide : {{field}}.",
+    "CATALOG_UNAVAILABLE": "Catalogue des plugins Traefik injoignable.",
+    "PLUGIN_UNSUPPORTED": "Les plugins ne sont pas gérés sur un Traefik existant : sa configuration statique ne nous appartient pas.",
+    "PLUGIN_VERSION": "Les plugins exigent Traefik 3.5 ou plus.",
+    "PLUGIN_CONFLICT": "Cet alias ou ce plugin est déjà utilisé.",
+    "PLUGIN_LIMIT": "Nombre maximal de plugins atteint.",
+    "PLUGIN_MISSING": "Ce plugin n'est pas installé.",
+    "ADMIN_REQUIRED": "Réservé aux administrateurs.",
+    "API_UNREACHABLE": "Traefik ne répond pas après le changement : la configuration précédente a été remise.",
+    "SECRET_REENTER": "Ressaisissez les valeurs masquées « ******** » (nouvelle valeur, ou adresse de destination modifiée)."
+  },
+  "plugins": {
+    "warning": "Un plugin est du code tiers exécuté dans Traefik. Chaque installation ou retrait redémarre le proxy, et l'hôte doit avoir accès à Internet à chaque démarrage.",
+    "installed": "Plugins installés",
+    "catalog": "Catalogue Traefik",
+    "search": "Rechercher un plugin",
+    "searchButton": "Rechercher",
+    "version": "Version",
+    "install": "Installer",
+    "changeVersion": "Changer de version",
+    "isInstalled": "Installé",
+    "example": "Exemple de configuration",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "confirmInstall": "Installer {{name}} {{version}} ? Ce code tiers s'exécutera dans Traefik, qui va redémarrer.",
+    "confirmRemove": "Retirer le plugin {{name}} ? Traefik va redémarrer.",
+    "module": "Module",
+    "state": "État",
+    "configured": "Configuré",
+    "toConfigure": "À configurer",
+    "settings": "Paramètres",
+    "settingsTitle": "Paramètres du middleware {{name}}",
+    "settingsHint": "Les valeurs sensibles sont masquées « ******** » et conservées si vous ne les changez pas.",
+    "description": "Description",
+    "formMode": "Formulaire",
+    "jsonMode": "Mode JSON",
+    "formHint": "Champs déduits de l'exemple du plugin : les valeurs en grisé sont des exemples et ne sont pas enregistrées. Un champ vide est omis. Pour ajouter une option absente, utilisez le mode JSON.",
+    "listHint": "Une valeur par ligne.",
+    "yes": "Oui",
+    "no": "Non",
+    "loading": "Chargement…"
   }
 }

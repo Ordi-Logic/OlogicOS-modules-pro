@@ -16,6 +16,11 @@ Cochez **Exposer**, avec sous-domaine et domaine.
 ### Routes manuelles
 Routes vers des services hors OlogicOS et middlewares : authentification, HTTPS, liste d'IP, limite de débit, préfixe, en-têtes de sécurité.
 
+### Plugins
+Installez ou retirez les plugins middleware du **Catalogue Traefik** (administrateur, modes Docker et binaire Linux, Traefik 3.5 ou plus, instance déjà installée). Traefik redémarre à chaque changement. L'installation crée un middleware du même nom, proposé dans les **Services exposés** et les **Routes manuelles**. Il est **À configurer** : ouvrez **Paramètres** et remplissez le formulaire, déduit de l'exemple du plugin (les valeurs en grisé ne sont pas enregistrées). Le **Mode JSON** permet d'ajouter les options absentes. Ce formulaire n'indique ni les options obligatoires ni les valeurs permises : voir la documentation du plugin. Tant que le plugin refuse sa configuration, les routes qui l'utilisent sont désactivées. Les options sont chiffrées ; les valeurs sensibles sont masquées « ******** » et conservées si vous ne les changez pas. Retirer un plugin supprime ses middlewares s'ils ne sont plus utilisés.
+
+Un plugin est du code tiers : vérifiez son dépôt avant de l'installer.
+
 ### Journaux
 Messages de Traefik.
 
@@ -43,3 +48,5 @@ Routeurs et services actifs.
 | Hôte non joignable | Vérifiez l'adresse amont. |
 | Dossier non surveillé | Vérifiez `providers.file.directory`. |
 | Authentification refusée par l'API | Vérifiez utilisateur et mot de passe. |
+| Traefik ne répond pas après le changement | Plugin incompatible ou hôte sans Internet : la configuration précédente est remise. Consultez les **Journaux**. |
+| Traefik ne démarre plus, avec des plugins | Il les télécharge au démarrage : rétablissez l'accès Internet ou retirez-les. |

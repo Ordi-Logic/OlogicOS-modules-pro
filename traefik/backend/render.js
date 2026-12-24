@@ -4,7 +4,7 @@ import { AUTO_PREFIX, DNS_PROVIDERS, htpasswdSha, isHost } from './validate.js';
 export const API_USER = 'ologicos';
 const ENTRY = { http: 'web', https: 'websecure', api: 'ologicos' };
 
-export function renderStatic(cfg, dir, ports = []) {
+export function renderStatic(cfg, dir, ports = [], plugins = []) {
   const out = {
     entryPoints: {
       [ENTRY.http]: { address: `:${cfg.httpPort}` },
@@ -23,6 +23,13 @@ export function renderStatic(cfg, dir, ports = []) {
     else acme.dnsChallenge = { provider: cfg.acme.provider };
     out.certificatesResolvers = { le: { acme } };
   }
+  // Un plugin en échec les désactiverait tous en silence : Traefik refuse alors de démarrer, et l'application revient en arrière.
+  if (plugins.length) {
+    out.experimental = {
+      abortOnPluginFailure: true,
+      plugins: Object.fromEntries([...plugins].sort((a, b) => a.alias.localeCompare(b.alias)).map((p) => [p.alias, { moduleName: p.moduleName, version: p.version }])),
+    };
+  }
   return out;
 }
 
@@ -36,6 +43,7 @@ const hostRule = (hosts, pathPrefix) => {
   return pathPrefix ? `(${h}) && PathPrefix(\`${pathPrefix}\`)` : h;
 };
 const middlewareBody = ({ type, options }) => {
+  if (type === 'plugin') return { plugin: { [options.plugin]: options.config } };
   if (type === 'basicAuth') return { basicAuth: { users: [options.hash] } };
   if (type === 'redirectHttps') return { redirectScheme: { scheme: 'https', permanent: true } };
   if (type === 'ipAllowList') return { ipAllowList: { sourceRange: options.sourceRange } };
@@ -48,7 +56,7 @@ const middlewareBody = ({ type, options }) => {
  * renderDynamic(cfg, objets manuels, expositions) → { config, published, skipped, ports (TCP/UDP), tlsHosts }.
  * Les objets auto-gérés sont préfixés `ol-` (interdit aux objets manuels) ; le fichier est entièrement reconstruit à chaque fois.
  */
-export function renderDynamic(cfg, objects = [], exposures = []) {
+export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
   const routers = {};
   const services = {};
   // Traefik existant : fichier ajouté à côté d'autres, d'où les noms préfixés et l'absence de routeur d'API.
@@ -75,7 +83,12 @@ export function renderDynamic(cfg, objects = [], exposures = []) {
     if (tls && entry.http) routers[`${key}-redirect`] = { rule, service, entryPoints: [entry.http], middlewares: [redirect] };
   };
 
-  for (const o of objects.filter((x) => x.kind === 'middleware')) middlewares[own(o.name)] = middlewareBody(o.spec);
+  // Plugin non installé : le middleware est omis, donc les routes qui l'utilisent sont écartées (jamais ouvertes).
+  const installed = new Set(external ? [] : plugins.map((p) => p.alias));
+  for (const o of objects.filter((x) => x.kind === 'middleware')) {
+    if (o.spec.type === 'plugin' && !installed.has(o.spec.options.plugin)) continue;
+    middlewares[own(o.name)] = middlewareBody(o.spec);
+  }
   for (const o of objects.filter((x) => x.kind === 'service')) services[own(o.name)] = { loadBalancer: { servers: o.spec.urls.map((url) => ({ url })), passHostHeader: o.spec.passHostHeader } };
   const skipped = [];
   const usedHosts = new Set();

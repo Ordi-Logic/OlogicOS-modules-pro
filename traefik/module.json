@@ -1,6 +1,6 @@
 {
   "id": "traefik",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
@@ -366,6 +366,91 @@
           },
           "required": [
             "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "traefik_search_plugins",
+        "description": "Searches the public Traefik plugin catalog (middleware plugins).",
+        "handler": "searchPlugins",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "traefik_list_plugins",
+        "description": "Lists the plugins installed on a Traefik instance.",
+        "handler": "listPlugins",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "traefik_install_plugin",
+        "description": "Installs (or changes the version of) a third-party catalog plugin on an installed Traefik. Restarts the proxy.",
+        "handler": "installPlugin",
+        "destructive": true,
+        "adminOnly": true,
+        "timeoutSec": 600,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "moduleName": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "alias": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,50}$"
+            }
+          },
+          "required": [
+            "moduleName",
+            "version",
+            "alias"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "traefik_remove_plugin",
+        "description": "Removes a plugin from a Traefik instance. Restarts the proxy.",
+        "handler": "removePlugin",
+        "destructive": true,
+        "adminOnly": true,
+        "timeoutSec": 600,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "alias": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,50}$"
+            }
+          },
+          "required": [
+            "alias"
           ],
           "additionalProperties": false
         }

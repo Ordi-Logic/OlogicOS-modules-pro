@@ -58,7 +58,8 @@
       "exposure": "Exposed services",
       "routes": "Manual routes",
       "logs": "Logs",
-      "live": "Live"
+      "live": "Live",
+      "plugins": "Plugins"
     },
     "apply": "Install / apply",
     "uninstall": "Uninstall",
@@ -144,9 +145,13 @@
       "rateLimit": "{{average}} requests/s (burst {{burst}})",
       "stripPrefix": "Stripped prefixes: {{list}}",
       "redirectHttps": "Redirects HTTP to HTTPS",
-      "securityHeaders": "HSTS 1 year, frame deny, nosniff, XSS filter"
+      "securityHeaders": "HSTS 1 year, frame deny, nosniff, XSS filter",
+      "plugin": "Plugin {{plugin}}"
     },
-    "dashboard": "Traefik dashboard"
+    "dashboard": "Traefik dashboard",
+    "plugin": "Plugin",
+    "configHint": "JSON object with the plugin options (see its example in the catalog). Encrypted and never shown again.",
+    "configKeep": "Leave empty to keep the saved options."
   },
   "settings": {
     "name": "Name",
@@ -190,7 +195,8 @@
     "ipAllowList": "IP allow list",
     "rateLimit": "Rate limit",
     "stripPrefix": "Strip prefix",
-    "securityHeaders": "Security headers"
+    "securityHeaders": "Security headers",
+    "plugin": "Plugin"
   },
   "errors": {
     "API_AUTH": "The Traefik API rejected the credentials.",
@@ -201,6 +207,46 @@
     "DIR_NOT_WATCHED": "Traefik does not read this directory: check providers.file.directory.",
     "CONTAINER_NOT_FOUND": "Container not found on this host.",
     "NOT_INSTALLED": "Nothing is installed or published yet.",
-    "invalid_input": "Invalid value: {{field}}."
+    "invalid_input": "Invalid value: {{field}}.",
+    "CATALOG_UNAVAILABLE": "The Traefik plugin catalog is unreachable.",
+    "PLUGIN_UNSUPPORTED": "Plugins are not managed on an existing Traefik: its static configuration is not ours.",
+    "PLUGIN_VERSION": "Plugins require Traefik 3.5 or later.",
+    "PLUGIN_CONFLICT": "This alias or plugin is already in use.",
+    "PLUGIN_LIMIT": "Maximum number of plugins reached.",
+    "PLUGIN_MISSING": "This plugin is not installed.",
+    "ADMIN_REQUIRED": "Administrators only.",
+    "API_UNREACHABLE": "Traefik did not answer after the change: the previous configuration was restored.",
+    "SECRET_REENTER": "Type the masked \"********\" values again (new value, or destination address changed)."
+  },
+  "plugins": {
+    "warning": "A plugin is third-party code running inside Traefik. Each install or removal restarts the proxy, and the host needs Internet access at every start.",
+    "installed": "Installed plugins",
+    "catalog": "Traefik catalog",
+    "search": "Search a plugin",
+    "searchButton": "Search",
+    "version": "Version",
+    "install": "Install",
+    "changeVersion": "Change version",
+    "isInstalled": "Installed",
+    "example": "Configuration example",
+    "previous": "Previous",
+    "next": "Next",
+    "confirmInstall": "Install {{name}} {{version}}? This third-party code will run inside Traefik, which will restart.",
+    "confirmRemove": "Remove plugin {{name}}? Traefik will restart.",
+    "module": "Module",
+    "state": "State",
+    "configured": "Configured",
+    "toConfigure": "Needs configuration",
+    "settings": "Settings",
+    "settingsTitle": "Settings of middleware {{name}}",
+    "settingsHint": "Sensitive values are masked \"********\" and kept if you leave them unchanged.",
+    "description": "Description",
+    "formMode": "Form",
+    "jsonMode": "JSON mode",
+    "formHint": "Fields derived from the plugin example: greyed values are examples and are not saved. An empty field is left out. To add a missing option, use JSON mode.",
+    "listHint": "One value per line.",
+    "yes": "Yes",
+    "no": "No",
+    "loading": "Loading…"
   }
 }
