@@ -72,7 +72,8 @@
     "performance": "Performance & processes",
     "updates": "Windows updates",
     "tasks": "Scheduled tasks",
-    "security": "Security"
+    "security": "Security",
+    "processes": "Processes and sessions"
   },
   "services": {
     "filter": "Filter services",
@@ -191,7 +192,10 @@
     "REBOOT_FAILED": "Windows refused the reboot",
     "HOST_SCRIPT_OUTDATED": "Function missing on the host: run the WinRM HTTPS + JEA setup script again",
     "PROTECTED_TASK": "Microsoft tasks are protected",
-    "TASK_ACTION_FAILED": "Windows refused the action on this task"
+    "TASK_ACTION_FAILED": "Windows refused the action on this task",
+    "PROTECTED_PROCESS": "This process is protected",
+    "PROCESS_ACTION_FAILED": "Windows refused to stop this process",
+    "SESSION_ACTION_FAILED": "Windows refused the action on this session"
   },
   "events": {
     "metrics": "Windows metrics",
@@ -329,7 +333,10 @@
     "task.run": "Start of task {{target}}",
     "task.stop": "Stop of task {{target}}",
     "task.enable": "Enabling of task {{target}}",
-    "task.disable": "Disabling of task {{target}}"
+    "task.disable": "Disabling of task {{target}}",
+    "process.stop": "Stop of process {{target}}",
+    "session.disconnect": "Disconnection of session {{target}}",
+    "session.logoff": "Logoff of session {{target}}"
   },
   "tasks": {
     "name": "Task",
@@ -381,5 +388,29 @@
     "capped": "at least {{total}}",
     "accounts": "Targeted accounts",
     "addresses": "Source addresses"
+  },
+  "procs": {
+    "title": "Processes",
+    "sessions": "Open sessions",
+    "name": "Process",
+    "pid": "PID",
+    "user": "Account",
+    "cpu": "CPU (%)",
+    "memory": "Memory (MB)",
+    "stop": "Stop",
+    "protected": "Protected",
+    "search": "Search…",
+    "noSession": "No interactive session.",
+    "remote": "Remote Desktop",
+    "console": "Console",
+    "session": "Session",
+    "since": "Since",
+    "disconnect": "Disconnect",
+    "logoff": "Log off",
+    "confirmStop": "Stop “{{name}}” (PID {{pid}})",
+    "stopWarn": "The process is killed immediately: unsaved work is lost.",
+    "confirmSession": "{{action}}: {{user}}",
+    "disconnectWarn": "The session is disconnected; its programs keep running.",
+    "logoffWarn": "The session is closed: unsaved work is lost."
   }
 }

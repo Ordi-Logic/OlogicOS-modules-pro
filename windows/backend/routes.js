@@ -2,6 +2,7 @@ import * as A from './actions.js';
 import * as U from './updates.js';
 import * as I from './inventory.js';
 import * as Tasks from './domains/tasks.js';
+import * as P from './domains/processes.js';
 import { collect } from './collector.js';
 import { loadLatest, loadHistory, audit } from './state.js';
 import { MASK, normConfig, SERVICE_ACTIONS } from './validate.js';
@@ -10,7 +11,7 @@ const str = (max = 255) => ({ type: 'string', maxLength: max });
 const port = { type: 'integer', minimum: 1, maximum: 65535 };
 const params = { type: 'object', required: ['id'], properties: { id: str(64) } };
 
-const STATUS = { invalid_input: 400, invalid_target: 400, invalid_auth: 400, invalid_service: 400, invalid_action: 400, AUTH_UNSUPPORTED: 400, PROTECTED_SERVICE: 403, PROTECTED_TASK: 403, NOT_FOUND: 404, UPDATE_IN_PROGRESS: 409, HOST_SCRIPT_OUTDATED: 422 };
+const STATUS = { invalid_input: 400, invalid_target: 400, invalid_auth: 400, invalid_service: 400, invalid_action: 400, AUTH_UNSUPPORTED: 400, PROTECTED_SERVICE: 403, PROTECTED_TASK: 403, PROTECTED_PROCESS: 403, NOT_FOUND: 404, UPDATE_IN_PROGRESS: 409, HOST_SCRIPT_OUTDATED: 422 };
 /** Traduit une erreur en réponse HTTP : un code, jamais le message brut ni un secret. */
 export function toHttp(e) {
   if (!e?.code) throw e;
@@ -128,6 +129,32 @@ export async function createRoutes(ctx) {
     const r = await audited(req, inst, `task.${action}`, `${path}${name}`, () => Tasks.act(ctx, normConfig(inst.config), req.body));
     await I.refresh(ctx, inst, 'tasks').catch(() => {}); // l'action a réussi ; l'échec de relecture est gardé dans le cache
     return r;
+  });
+
+  // ── Processus et sessions (lecture en direct ; actions admin / operator) ───────────────────
+  router.get('/:instanceId/processes', { schema: { params: iparams } }, async (req) => {
+    const inst = await getInstance(req.params.instanceId);
+    return { instanceId: inst.id, processes: await wrap(() => P.listProcesses(ctx, normConfig(inst.config))) };
+  });
+  router.get('/:instanceId/sessions', { schema: { params: iparams } }, async (req) => {
+    const inst = await getInstance(req.params.instanceId);
+    return { instanceId: inst.id, sessions: await wrap(() => P.listSessions(ctx, normConfig(inst.config))) };
+  });
+  router.post('/:instanceId/processes/:pid/stop', {
+    ...act,
+    schema: { params: { type: 'object', required: ['instanceId', 'pid'], properties: { instanceId: str(64), pid: { type: 'integer', minimum: 5, maximum: 2147483647 } } }, body: { type: 'object', additionalProperties: false, required: ['name'], properties: { name: str(128) } } },
+  }, async (req) => {
+    const inst = await getInstance(req.params.instanceId);
+    const { pid } = req.params; const { name } = req.body;
+    return audited(req, inst, 'process.stop', `${name} (${pid})`, () => P.stopProcess(ctx, normConfig(inst.config), pid, name));
+  });
+  router.post('/:instanceId/sessions/:sessionId/:action', {
+    ...act,
+    schema: { params: { type: 'object', required: ['instanceId', 'sessionId', 'action'], properties: { instanceId: str(64), sessionId: { type: 'integer', minimum: 1, maximum: 65535 }, action: { enum: P.SESSION_ACTIONS } } } },
+  }, async (req) => {
+    const inst = await getInstance(req.params.instanceId);
+    const { sessionId, action } = req.params;
+    return audited(req, inst, `session.${action}`, String(sessionId), () => P.sessionAction(ctx, normConfig(inst.config), sessionId, action));
   });
 
   // ── Test de connexion (formulaire non enregistré) : admin uniquement ─────────────────────

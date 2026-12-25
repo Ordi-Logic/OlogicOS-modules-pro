@@ -2,6 +2,12 @@
 // l'hôte pour WinRM, et le transport SSH les définit à la volée (defineLine). Constantes : rien de variable n'y entre,
 // les paramètres sont passés par le pipeline et bornés par le bloc `param` de la fonction.
 // Importé par le navigateur : aucune dépendance Node hors du corps de defineLine.
+/** Processus dont l'arrêt couperait l'hôte, la session de supervision ou la sécurité. Appliqué sur l'hôte et côté backend. */
+export const PROTECTED_PROCESSES = [
+  'System', 'Idle', 'Registry', 'smss', 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'svchost', 'fontdrvhost', 'dwm',
+  'WmiPrvSE', 'wsmprovhost', 'sshd', 'MsMpEng', 'MemoryCompression', 'vmms', 'vmcompute',
+];
+
 export const FUNCTIONS = {
   'Get-OlogicWindowsUpdates': `
 $session = New-Object -ComObject Microsoft.Update.Session
@@ -110,6 +116,52 @@ try {
     $logons = @{ Total = $found.Count; Capped = ($found.Count -ge 1000); Accounts = (& $top 5); Addresses = (& $top 19) }
 } catch { }
 ConvertTo-Json -InputObject @{ Defender = $defender; Firewall = $firewall; BitLocker = $bitlocker; Admins = $admins; Logons = $logons } -Compress -Depth 4
+`,
+  'Get-OlogicProcesses': String.raw`
+$cpu = @{}
+try { Get-CimInstance -ClassName Win32_PerfFormattedData_PerfProc_Process -ErrorAction Stop | ForEach-Object { $cpu[[int]$_.IDProcess] = $_.PercentProcessorTime } } catch { }
+$items = @(Get-Process -IncludeUserName -ErrorAction Stop | Where-Object { $_.Id -ne 0 } | ForEach-Object {
+    @{ Id = $_.Id; Name = $_.ProcessName; User = $_.UserName; SessionId = $_.SessionId
+       MemoryMb = [math]::Round($_.WorkingSet64 / 1MB); Cpu = [math]::Round($cpu[[int]$_.Id] / [Environment]::ProcessorCount, 1) }
+})
+ConvertTo-Json -InputObject @{ items = $items } -Compress -Depth 3
+`,
+  // Le nom est revérifié avec le PID : un PID réattribué entre l'affichage et l'arrêt ne tue pas un autre processus.
+  'Stop-OlogicProcess': String.raw`
+param(
+    [Parameter(Mandatory)][ValidateRange(5, 2147483647)][int]$ProcessId,
+    [Parameter(Mandatory)][ValidatePattern('^[^*?\[\]]{1,128}$')][string]$Name
+)
+$protected = ${PROTECTED_PROCESSES.map((p) => `'${p}'`).join(', ')}
+$process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+$reason = $null
+if (-not $process -or $process.ProcessName -ne $Name) { $reason = 'NOT_FOUND' }
+elseif ($protected -contains $process.ProcessName) { $reason = 'PROTECTED_PROCESS' }
+else { try { Stop-Process -Id $ProcessId -Force -ErrorAction Stop } catch { $reason = 'PROCESS_ACTION_FAILED' } }
+ConvertTo-Json -InputObject @{ ok = ($null -eq $reason); reason = $reason } -Compress
+`,
+  // Sans quser (sortie traduite) : les sessions interactives sont celles qui portent un bureau ou un interpréteur.
+  'Get-OlogicSessions': String.raw`
+$all = @(Get-Process -IncludeUserName -ErrorAction Stop | Where-Object { $_.SessionId -gt 0 })
+$items = @($all | Where-Object { @('explorer', 'sihost', 'taskhostw', 'rdpclip', 'cmd') -contains $_.ProcessName -and $_.UserName } |
+    Microsoft.PowerShell.Utility\Group-Object SessionId | ForEach-Object {
+        $id = [int]$_.Name
+        $start = $_.Group | ForEach-Object { try { $_.StartTime } catch { } } | Microsoft.PowerShell.Utility\Sort-Object | Microsoft.PowerShell.Utility\Select-Object -First 1
+        @{ Id = $id; User = $_.Group[0].UserName
+           Remote = [bool]($all | Where-Object { $_.SessionId -eq $id -and $_.ProcessName -eq 'rdpclip' })
+           Since = if ($start) { $start.ToUniversalTime().ToString('o') } else { $null }
+           Processes = @($all | Where-Object { $_.SessionId -eq $id }).Count }
+    })
+ConvertTo-Json -InputObject @{ items = $items } -Compress -Depth 3
+`,
+  'Invoke-OlogicSessionAction': String.raw`
+param(
+    [Parameter(Mandatory)][ValidateSet('disconnect', 'logoff')][string]$Action,
+    [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$SessionId
+)
+$tool = if ($Action -eq 'logoff') { 'logoff.exe' } else { 'tsdiscon.exe' }
+& "$env:SystemRoot\System32\$tool" $SessionId
+ConvertTo-Json -InputObject @{ ok = ($LASTEXITCODE -eq 0) } -Compress
 `,
 };
 

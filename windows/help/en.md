@@ -16,6 +16,9 @@ State, last result and next run of the tasks (Microsoft tasks excluded). Run, st
 ### Security
 Defender, firewall, BitLocker, local administrators and failed logons over 24 h (read only). Alerts when Defender is off, its signatures are older than 7 days or a firewall profile is disabled. Collected hourly.
 
+### Processes and sessions
+All processes (force stop, system processes protected) and open sessions, console or Remote Desktop: disconnect or log off. Read on demand. A session with neither desktop nor shell is not listed.
+
 ### Event Viewer
 Critical errors of the last 24 h.
 

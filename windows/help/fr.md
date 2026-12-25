@@ -16,6 +16,9 @@ Filtrer, démarrer, redémarrer, arrêter (services protégés exclus).
 ### Sécurité
 Defender, pare-feu, BitLocker, administrateurs locaux et échecs de connexion sur 24 h (lecture seule). Alerte si Defender est inactif, ses signatures ont plus de 7 jours ou un profil de pare-feu est désactivé. Relevé toutes les heures.
 
+### Processus et sessions
+Tous les processus (arrêt forcé, processus système protégés) et les sessions ouvertes, console ou Bureau à distance : déconnecter ou fermer. Lecture à la demande. Une session sans bureau ni interpréteur de commandes n'est pas listée.
+
 ### Observateur d'événements
 Erreurs critiques des dernières 24 h.
 
