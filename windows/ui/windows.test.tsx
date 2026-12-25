@@ -48,6 +48,10 @@ beforeEach(() => {
   UPDATES = { checkedAt: '2026-12-16T10:00:00Z', error: null, stale: false, lastInstall: null, running: null, updates: [pending('Cumulative update', '5034441', 'Critical'), pending('.NET update', '5034439', 'Important'), pending('Removal tool', '890830', 'Moderate')] };
   apiFetch.mockImplementation(async (url: string) => {
     if (url.endsWith('/a/updates')) return UPDATES;
+    if (url.endsWith('/a/tasks')) return { checkedAt: '2026-12-16T10:00:00Z', error: null, refreshing: false, data: { tasks: [
+      { path: '\\', name: 'backup', state: 'Ready', lastRun: '2026-12-16T02:00:00Z', nextRun: null, lastResult: 1, failed: true },
+      { path: '\\Ops\\', name: 'purge', state: 'Disabled', lastRun: null, nextRun: null, lastResult: null, failed: false },
+    ] } };
     if (url.endsWith('/reboot')) return { scheduled: true, delaySec: 15 };
     if (url.endsWith('/latest')) return { snapshot: SNAP };
     if (url.includes('/history')) return { samples: [{ ts: 't1', cpu: 10, memory: 50 }, { ts: 't2', cpu: 20, memory: 51 }] };
@@ -130,8 +134,8 @@ describe('script JEA', () => {
     for (const ok of ['Spooler', 'W3SVC', 'MSSQL$SQLEXPRESS', 'WinRMHelper']) expect(re.test(ok), ok).toBe(true);
     for (const bad of ['WinRM', 'windefend', 'EventLog', '*', 'Win*', 'a;b']) expect(re.test(bad), bad).toBe(false);
   });
-  it('trois fonctions JEA visibles, et ni New-Object ni Restart-Computer parmi les cmdlets visibles', () => {
-    expect(script).toContain("-VisibleFunctions @('Get-OlogicWindowsUpdates', 'Install-OlogicWindowsUpdates', 'Restart-OlogicComputer')");
+  it('seules les fonctions dédiées sont ajoutées ; ni ni New-Object ni Restart-Computer parmi les cmdlets visibles', () => {
+    expect(script).toContain(`-VisibleFunctions @(${Object.keys(FUNCTIONS).map((n) => `'${n}'`).join(', ')})`);
     expect(script).toContain('-FunctionDefinitions $jeaFunctions');
     const cmdlets = /-VisibleCmdlets @\(([\s\S]*?)\n    \) `/.exec(script)![1]!;
     expect(cmdlets).toContain('Get-CimInstance');
@@ -189,7 +193,7 @@ describe('Workspace', () => {
     await open();
     expect(screen.getByTestId('win-reboot-banner')).toHaveTextContent('Redémarrage Windows requis');
     expect(screen.getAllByRole('meter')).toHaveLength(4);
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
     fireEvent.click(screen.getByRole('tab', { name: /Observateur/ }));
     expect(screen.getByTestId('win-events')).toHaveTextContent('Bad block');
     fireEvent.click(screen.getByRole('tab', { name: /Performance/ }));
@@ -212,6 +216,29 @@ describe('Workspace', () => {
     await waitFor(() => screen.getAllByTestId('win-svc-row'));
     for (const b of screen.getAllByTestId('win-svc-restart')) expect(b).toBeDisabled();
     expect(screen.getByTestId('win-refresh')).toBeDisabled();
+  });
+});
+
+describe('tâches planifiées', () => {
+  const open = async () => {
+    const { default: Workspace } = await import('./Workspace');
+    render(<Workspace initialInstanceId="a" />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Tâches planifiées' }));
+    await waitFor(() => expect(screen.getAllByTestId('win-task-row')).toHaveLength(2));
+  };
+  it('échec signalé ; rien n\'est lancé avant confirmation', async () => {
+    await open();
+    expect(screen.getAllByTestId('win-task-row')[0]).toHaveTextContent('Échec (1)');
+    fireEvent.click(screen.getByTestId('win-task-run'));
+    expect(apiFetch).not.toHaveBeenCalledWith('/api/modules/windows/a/tasks/action', expect.anything());
+    fireEvent.click(screen.getByTestId('win-confirm'));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/windows/a/tasks/action', { method: 'POST', json: { action: 'run', path: '\\', name: 'backup' } }));
+  });
+  it('viewer : actions désactivées', async () => {
+    CAN_ACT = false;
+    await open();
+    expect(screen.getByTestId('win-task-run')).toBeDisabled();
+    expect(screen.getByTestId('win-inventory-refresh')).toBeDisabled();
   });
 });
 

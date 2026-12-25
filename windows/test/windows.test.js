@@ -16,6 +16,8 @@ import * as S from '../backend/sshTransport.js';
 import * as A from '../backend/actions.js';
 import * as M from '../backend/mcp.js';
 import * as U from '../backend/updates.js';
+import * as I from '../backend/inventory.js';
+import * as Tasks from '../backend/domains/tasks.js';
 import { createWindowsExecutor } from '../backend/executor.js';
 import { defineLine, FUNCTIONS } from '../backend/functions.js';
 import { checkUpdates as updatesJob } from '../backend/jobs.js';
@@ -411,7 +413,7 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${app.server.address().port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
-  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_get_event_log', 'windows_get_host_status', 'windows_install_updates', 'windows_manage_service', 'windows_reboot_host']);
+  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_get_event_log', 'windows_get_host_status', 'windows_install_updates', 'windows_list_scheduled_tasks', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
 
   const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   assert.equal(mk.statusCode, 201, mk.body);
@@ -471,6 +473,20 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
   assert.deepEqual((await call('POST', `/${id}/reboot`, admin, {})).json(), { scheduled: true, delaySec: 15 });
   await new Promise((r) => setTimeout(r, 20));
   for (const action of ['windows.updates.install', 'windows.host.reboot']) assert.ok(JSON.stringify(repos.audit._all).includes(action), action);
+
+  // Tâches planifiées : lecture pour tous, action et actualisation par admin / operator, auditées.
+  w.fn['Get-OlogicScheduledTasks'] = { text: JSON.stringify({ items: [task('backup', 0)] }) };
+  w.fn['Invoke-OlogicScheduledTask'] = { text: '{"state":"Running"}' };
+  const body = { action: 'run', path: '\\', name: 'backup' };
+  assert.equal((await call('POST', `/${id}/tasks/action`, viewer, body)).statusCode, 403);
+  assert.equal((await call('POST', `/${id}/tasks/refresh`, viewer, {})).statusCode, 403);
+  assert.equal((await call('GET', '/inconnue/tasks', admin)).statusCode, 404);
+  assert.equal((await call('POST', `/${id}/tasks/refresh`, operator, {})).json().data.tasks.length, 1);
+  assert.equal((await call('GET', `/${id}/tasks`, viewer)).json().data.tasks[0].name, 'backup');
+  assert.equal((await call('POST', `/${id}/tasks/action`, operator, body)).statusCode, 200);
+  assert.equal((await call('POST', `/${id}/tasks/action`, admin, { ...body, path: '\\Microsoft\\' })).statusCode, 403);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(JSON.stringify(repos.audit._all).includes('windows.task.run'));
 
   // instanceId facultatif d'un outil noInstance : transmis au handler par le runtime du cœur.
   const tool = async (args) => JSON.parse((await c.callTool({ name: 'windows_check_updates', arguments: args })).content[0].text);
@@ -691,3 +707,51 @@ test('déploiement d\'applications : script encodé, sortie rendue, jamais par l
   const ssh = createWindowsExecutor({ getInstance: async () => ({ config: { ...base, transport: 'ssh', authType: 'password' } }), connectors: { ssh: { exec: async (_t, command, o) => { assert.equal(command, S.COMMAND); stdin = o.stdin; return { stdout: '@@ologicos:deploy:\nOLOGICOS:b2s=:0:0\n@@ologicos:end:\n', truncated: false }; } } } });
   assert.match(await ssh.run('i', script), /OLOGICOS:b2s=:0:0/); assert.equal(decode(stdin), script);
 });
+
+// ── Tâches planifiées ───────────────────────────────────────────────────────────────────────
+const task = (Name, LastResult, o = {}) => ({ Path: '\\', Name, State: 'Ready', LastRun: '2026-12-16T02:00:00.0000000Z', NextRun: null, LastResult, ...o });
+const tasksFound = (t, ...items) => { t.w.fn['Get-OlogicScheduledTasks'] = { text: JSON.stringify({ items }) }; };
+
+test('tâches : échecs distingués des codes normaux du planificateur', () => {
+  const { tasks } = Tasks.parse({ items: [task('ok', 0), task('jamais', 267011, { LastRun: null }), task('en cours', 267009), task('cassee', 2147942402), task('off', 1, { State: 'Disabled' })] });
+  assert.deepEqual(tasks.filter((t) => t.failed).map((t) => t.name), ['cassee']);
+  assert.equal(tasks[0].name, 'cassee');
+});
+
+test('tâches : alerte une seule fois, levée au succès, rien si la lecture échoue', async () => {
+  const t = setup();
+  tasksFound(t, task('backup', 1));
+  await I.refresh(t.ctx, t.instance(), 'tasks');
+  await I.refresh(t.ctx, t.instance(), 'tasks');
+  assert.deepEqual(t.alerts(), ['windows.task.failed']);
+  assert.deepEqual(t.events.find((e) => e.type === 'windows.task.failed').payload, { entity: { id: '\\backup' }, task: '\\backup', result: 1 });
+  t.w.fn['Get-OlogicScheduledTasks'] = { text: '', errors: ['UnauthorizedAccess'] };
+  await assert.rejects(I.refresh(t.ctx, t.instance(), 'tasks'), { code: 'COLLECT_DENIED' });
+  const view = await I.view(t.ctx, t.id, 'tasks');
+  assert.equal(view.error, 'COLLECT_DENIED');
+  assert.equal(view.data.tasks.length, 1);
+  assert.deepEqual(t.alerts(), ['windows.task.failed']);
+  tasksFound(t, task('backup', 0));
+  await I.refresh(t.ctx, t.instance(), 'tasks');
+  assert.deepEqual(t.alerts(), ['windows.task.failed', 'windows.task.recovered']);
+});
+
+test('tâches : script de l\'hôte trop ancien signalé', async () => {
+  const t = setup();
+  t.w.fn['Get-OlogicScheduledTasks'] = { errors: ['CommandNotFoundException'] };
+  await assert.rejects(I.refresh(t.ctx, t.instance(), 'tasks'), { code: 'HOST_SCRIPT_OUTDATED' });
+});
+
+test('tâches : noms avec joker, retour à la ligne ou tâche Microsoft refusés avant tout appel', async () => {
+  const t = setup();
+  const cfg = V.normConfig(t.instance().config);
+  for (const [path, name, code] of [['\\', '*', 'invalid_input'], ['\\', 'a\nStop-Computer', 'invalid_input'], ['x', 'a', 'invalid_input'], ['\\a\\..*\\', 'a', 'invalid_input'], ['\\MICROSOFT\\Windows\\', 'a', 'PROTECTED_TASK']]) {
+    await assert.rejects(Tasks.act(t.ctx, cfg, { action: 'run', path, name }), { code }, `${path}|${name}`);
+  }
+  await assert.rejects(Tasks.act(t.ctx, cfg, { action: 'delete', path: '\\', name: 'a' }), { code: 'invalid_action' });
+  assert.equal(t.w.calls.length, 0);
+  t.w.fn['Invoke-OlogicScheduledTask'] = { text: '{"state":"Running"}' };
+  assert.equal((await Tasks.act(t.ctx, cfg, { action: 'run', path: '\\Ops\\', name: "L'export (nuit)" })).state, 'Running');
+  assert.deepEqual(t.w.calls[0].pipelines[0], [{ name: 'Invoke-OlogicScheduledTask', params: { Action: 'run', TaskPath: '\\Ops\\', TaskName: "L'export (nuit)" } }]);
+});
+

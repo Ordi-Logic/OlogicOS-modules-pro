@@ -10,6 +10,9 @@
 ### Services Windows
 Filtrer, démarrer, redémarrer, arrêter (services protégés exclus).
 
+### Tâches planifiées
+État, dernier résultat et prochaine exécution des tâches (hors tâches Microsoft). Lancer, arrêter, activer, désactiver. Une tâche en échec déclenche une alerte. Relevé toutes les 15 minutes.
+
 ### Observateur d'événements
 Erreurs critiques des dernières 24 h.
 

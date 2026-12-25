@@ -70,7 +70,8 @@
     "services": "Services Windows",
     "events": "Observateur d'événements",
     "performance": "Performance & processus",
-    "updates": "Mises à jour Windows"
+    "updates": "Mises à jour Windows",
+    "tasks": "Tâches planifiées"
   },
   "services": {
     "filter": "Filtrer les services",
@@ -187,7 +188,9 @@
     "UPDATE_INSTALL_FAILED": "Windows a signalé une erreur pendant le téléchargement ou l'installation",
     "UPDATE_OUTCOME_UNKNOWN": "Résultat indéterminé (délai dépassé ou connexion coupée) : l'installation a pu continuer sur le serveur",
     "REBOOT_FAILED": "Windows a refusé le redémarrage",
-    "HOST_SCRIPT_OUTDATED": "Fonction absente sur l'hôte : réexécutez le script de préparation WinRM HTTPS + JEA"
+    "HOST_SCRIPT_OUTDATED": "Fonction absente sur l'hôte : réexécutez le script de préparation WinRM HTTPS + JEA",
+    "PROTECTED_TASK": "Les tâches Microsoft sont protégées",
+    "TASK_ACTION_FAILED": "Windows a refusé l'action sur cette tâche"
   },
   "events": {
     "metrics": "Métriques Windows",
@@ -222,6 +225,10 @@
     "updates": {
       "available": "Mises à jour Windows critiques ou importantes en attente",
       "cleared": "Plus de mise à jour Windows critique ou importante en attente"
+    },
+    "task": {
+      "failed": "Tâche planifiée Windows en échec",
+      "recovered": "Tâche planifiée Windows rétablie"
     }
   },
   "updates": {
@@ -301,7 +308,9 @@
     "updates.available": [
       "{{total}} dont {{critical}} critique(s)"
     ],
-    "updates.cleared": "{{total}}"
+    "updates.cleared": "{{total}}",
+    "task.failed": "{{task}}",
+    "task.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Action sur le service {{target}}",
@@ -309,6 +318,42 @@
     "service:stop": "Arrêt du service {{target}}",
     "service:restart": "Redémarrage du service {{target}}",
     "host.reboot": "Redémarrage de l'hôte",
-    "updates.install": "Installation des mises à jour Windows"
+    "updates.install": "Installation des mises à jour Windows",
+    "task.run": "Lancement de la tâche {{target}}",
+    "task.stop": "Arrêt de la tâche {{target}}",
+    "task.enable": "Activation de la tâche {{target}}",
+    "task.disable": "Désactivation de la tâche {{target}}"
+  },
+  "tasks": {
+    "name": "Tâche",
+    "state": "État",
+    "lastRun": "Dernière exécution",
+    "nextRun": "Prochaine exécution",
+    "result": "Résultat",
+    "ok": "Réussie",
+    "failed": "Échec ({{code}})",
+    "empty": "Aucune tâche planifiée hors Microsoft.",
+    "failedOnly": "En échec seulement",
+    "search": "Rechercher…",
+    "s": {
+      "Ready": "Prête",
+      "Running": "En cours",
+      "Disabled": "Désactivée",
+      "Queued": "En file"
+    },
+    "a": {
+      "run": "Lancer",
+      "stop": "Arrêter",
+      "enable": "Activer",
+      "disable": "Désactiver"
+    },
+    "confirmTitle": "{{action}} « {{name}} »",
+    "confirmWarn": "L'action est exécutée sur l'hôte Windows et journalisée. Une tâche lancée s'exécute avec son propre compte."
+  },
+  "inventory": {
+    "checkedAt": "Relevé du {{date}}",
+    "never": "Aucun relevé",
+    "refresh": "Actualiser",
+    "refreshing": "Relevé en cours…"
   }
 }

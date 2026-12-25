@@ -10,6 +10,9 @@
 ### Windows services
 Filter, start, restart, stop (protected services excluded).
 
+### Scheduled tasks
+State, last result and next run of the tasks (Microsoft tasks excluded). Run, stop, enable, disable. A failed task raises an alert. Collected every 15 minutes.
+
 ### Event Viewer
 Critical errors of the last 24 h.
 

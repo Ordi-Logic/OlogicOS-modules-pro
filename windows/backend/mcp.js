@@ -1,6 +1,8 @@
 // ctx.instance est résolu et autorisé par le cœur (secrets déchiffrés, jamais renvoyés). Erreurs exposées = codes.
 import * as A from './actions.js';
 import * as U from './updates.js';
+import * as I from './inventory.js';
+import * as Tasks from './domains/tasks.js';
 import { collect } from './collector.js';
 import { loadLatest, audit } from './state.js';
 import { normConfig } from './validate.js';
@@ -117,4 +119,28 @@ export const rebootHost = (_a, ctx) => guard(async () => {
     await audit(ctx, inst, 'host.reboot', '', 'ok', 'mcp');
     return { instanceId: inst.id, ...r };
   } catch (e) { await audit(ctx, inst, 'host.reboot', '', e.code ?? 'error', 'mcp'); throw e; }
+});
+
+// ── Inventaires ────────────────────────────────────────────────────────────────────────────
+/** Cache s'il est récent ; sinon interrogation de l'hôte, sans dépasser le délai d'un outil MCP. */
+async function inventory(ctx, domain) {
+  const inst = ctx.instance;
+  const c = await I.load(ctx, inst.id, domain);
+  if (!c.checkedAt || c.error || Date.now() - Date.parse(c.checkedAt) > I.DOMAINS[domain].everyMs) {
+    if (await within(ctx, I.refresh(ctx, inst, domain)) === PENDING) return { status: 'running', ...(await I.view(ctx, inst.id, domain)) };
+  }
+  return I.view(ctx, inst.id, domain);
+}
+
+export const listScheduledTasks = (_a, ctx) => guard(() => inventory(ctx, 'tasks'));
+
+export const manageScheduledTask = (args, ctx) => guard(async () => {
+  const inst = ctx.instance;
+  const target = `${args.path}${args.name}`;
+  try {
+    const r = await Tasks.act(ctx, normConfig(inst.config), args);
+    await audit(ctx, inst, `task.${args.action}`, target, 'ok', 'mcp');
+    void I.refresh(ctx, inst, 'tasks').catch(() => {});
+    return { instanceId: inst.id, ...r };
+  } catch (e) { await audit(ctx, inst, `task.${args.action}`, target, e.code ?? 'error', 'mcp'); throw e; }
 });

@@ -1,5 +1,6 @@
 import { collect } from './collector.js';
 import * as U from './updates.js';
+import * as I from './inventory.js';
 import { normConfig } from './validate.js';
 import { stateOf } from './state.js';
 
@@ -19,5 +20,13 @@ export async function checkUpdates(instance, ctx) {
   if (stateOf(instance.id).failures > 0 || U.runningOf(instance.id)) return undefined;
   if (!U.isDue(await U.loadUpdates(ctx, instance.id), cfg.updatesEveryMs)) return undefined;
   void U.scan(ctx, instance).catch((e) => ctx.logger?.warn?.({ code: e.code ?? 'error' }, 'windows: recherche des mises à jour en échec'));
+  return undefined;
+}
+
+/** Inventaires lents (tâches planifiées, …) : lancés sans être attendus, comme la recherche des mises à jour. */
+export async function inventory(instance, ctx) {
+  try { normConfig(instance.config); } catch { return undefined; }
+  if (stateOf(instance.id).failures > 0) return undefined;
+  void I.refreshDue(ctx, instance).catch((e) => ctx.logger?.warn?.({ code: e.code ?? 'error' }, 'windows: inventaire en échec'));
   return undefined;
 }

@@ -49,7 +49,43 @@ if ($AutoReboot -and $installResult.RebootRequired) {
 if ($LASTEXITCODE -ne 0) { throw 'OlogicRebootFailed' }
 @{ scheduled = $true; delaySec = 15 } | ConvertTo-Json -Compress
 `,
+  // Cmdlets qualifiées par leur module : en session restreinte, des fonctions mandataires masquent Select-Object et consorts.
+  // Toujours un objet en sortie : une requête en échec (-ErrorAction Stop) ne doit pas se lire « liste vide ».
+  'Get-OlogicScheduledTasks': String.raw`
+Import-Module ScheduledTasks -ErrorAction Stop
+$all = @(Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.TaskPath -notlike '\Microsoft\*' })
+$items = foreach ($task in ($all | Microsoft.PowerShell.Utility\Select-Object -First 500)) {
+    $info = $task | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue
+    [PSCustomObject]@{
+        Path       = $task.TaskPath
+        Name       = $task.TaskName
+        State      = [string]$task.State
+        LastRun    = if ($info.LastRunTime) { $info.LastRunTime.ToUniversalTime().ToString('o') } else { $null }
+        NextRun    = if ($info.NextRunTime) { $info.NextRunTime.ToUniversalTime().ToString('o') } else { $null }
+        LastResult = $info.LastTaskResult
+    }
+}
+ConvertTo-Json -InputObject @{ items = @($items) } -Compress -Depth 3
+`,
+  'Invoke-OlogicScheduledTask': String.raw`
+param(
+    [Parameter(Mandatory)][ValidateSet('run', 'stop', 'enable', 'disable')][string]$Action,
+    [Parameter(Mandatory)][ValidatePattern('^\\([^\\*?\[\]]+\\)*$')][string]$TaskPath,
+    [Parameter(Mandatory)][ValidatePattern('^[^\\*?\[\]]+$')][string]$TaskName
+)
+if ($TaskPath -like '\Microsoft\*') { throw 'OlogicProtectedTask' }
+Import-Module ScheduledTasks -ErrorAction Stop
+$target = @{ TaskPath = $TaskPath; TaskName = $TaskName; ErrorAction = 'Stop' }
+switch ($Action) {
+    'run'     { Start-ScheduledTask @target }
+    'stop'    { Stop-ScheduledTask @target }
+    'enable'  { $null = Enable-ScheduledTask @target }
+    'disable' { $null = Disable-ScheduledTask @target }
+}
+ConvertTo-Json -InputObject @{ state = [string](Get-ScheduledTask @target).State } -Compress
+`,
 };
+
 
 /** Une ligne (`powershell -Command -` lit stdin ligne à ligne) qui définit la fonction dans la session. Contenu constant. */
 export const defineLine = (name) => `. ([scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(`function ${name} {${FUNCTIONS[name]}}`, 'utf8').toString('base64')}'))))`;
