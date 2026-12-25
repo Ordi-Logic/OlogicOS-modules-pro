@@ -1,5 +1,7 @@
 import * as A from './actions.js';
 import * as U from './updates.js';
+import * as I from './inventory.js';
+import * as Tasks from './domains/tasks.js';
 import { collect } from './collector.js';
 import { loadLatest, loadHistory, audit } from './state.js';
 import { MASK, normConfig, SERVICE_ACTIONS } from './validate.js';
@@ -8,7 +10,7 @@ const str = (max = 255) => ({ type: 'string', maxLength: max });
 const port = { type: 'integer', minimum: 1, maximum: 65535 };
 const params = { type: 'object', required: ['id'], properties: { id: str(64) } };
 
-const STATUS = { invalid_input: 400, invalid_target: 400, invalid_auth: 400, invalid_service: 400, invalid_action: 400, AUTH_UNSUPPORTED: 400, PROTECTED_SERVICE: 403, NOT_FOUND: 404, UPDATE_IN_PROGRESS: 409, HOST_SCRIPT_OUTDATED: 422 };
+const STATUS = { invalid_input: 400, invalid_target: 400, invalid_auth: 400, invalid_service: 400, invalid_action: 400, AUTH_UNSUPPORTED: 400, PROTECTED_SERVICE: 403, PROTECTED_TASK: 403, NOT_FOUND: 404, UPDATE_IN_PROGRESS: 409, HOST_SCRIPT_OUTDATED: 422 };
 /** Traduit une erreur en réponse HTTP : un code, jamais le message brut ni un secret. */
 export function toHttp(e) {
   if (!e?.code) throw e;
@@ -103,6 +105,29 @@ export async function createRoutes(ctx) {
   router.post('/:instanceId/reboot', { ...admin, schema: { params: iparams } }, async (req) => {
     const inst = await getInstance(req.params.instanceId);
     return audited(req, inst, 'host.reboot', '', () => U.reboot(ctx, inst));
+  });
+
+  // ── Inventaires (lecture du cache ; actualisation et actions par admin / operator) ───────
+  for (const domain of Object.keys(I.DOMAINS)) {
+    router.get(`/:instanceId/${domain}`, { schema: { params: iparams } }, async (req) => {
+      const inst = await getInstance(req.params.instanceId);
+      return I.view(ctx, inst.id, domain);
+    });
+    router.post(`/:instanceId/${domain}/refresh`, { ...act, schema: { params: iparams } }, async (req) => {
+      const inst = await getInstance(req.params.instanceId);
+      await wrap(() => I.refresh(ctx, inst, domain));
+      return I.view(ctx, inst.id, domain);
+    });
+  }
+  router.post('/:instanceId/tasks/action', {
+    ...act,
+    schema: { params: iparams, body: { type: 'object', additionalProperties: false, required: ['action', 'path', 'name'], properties: { action: { enum: Tasks.ACTIONS }, path: str(512), name: str(256) } } },
+  }, async (req) => {
+    const inst = await getInstance(req.params.instanceId);
+    const { action, path, name } = req.body;
+    const r = await audited(req, inst, `task.${action}`, `${path}${name}`, () => Tasks.act(ctx, normConfig(inst.config), req.body));
+    await I.refresh(ctx, inst, 'tasks').catch(() => {}); // l'action a réussi ; l'échec de relecture est gardé dans le cache
+    return r;
   });
 
   // ── Test de connexion (formulaire non enregistré) : admin uniquement ─────────────────────

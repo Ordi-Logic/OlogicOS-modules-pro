@@ -21,6 +21,8 @@ export interface Snapshot {
 export interface Sample { ts: string; cpu: number | null; memory: number | null }
 export interface Svc { name: string; displayName: string | null; state: string | null; startMode: string | null; account: string | null; monitored: boolean }
 
+export interface Task { path: string; name: string; state: string | null; lastRun: string | null; nextRun: string | null; lastResult: number | null; failed: boolean }
+export interface Inventory<T> { checkedAt: string | null; error: string | null; data: T | null; refreshing: boolean }
 export interface PendingUpdate { title: string; kb: string[]; severity: string; sizeMb: number | null; downloaded: boolean; rebootRequired: boolean }
 export interface InstallResult { installed: number; resultCode: number; rebootRequired: boolean }
 export interface UpdatesState {
@@ -58,6 +60,26 @@ export function useWindowsUpdates(instanceId: string | undefined) {
     return () => clearInterval(timer);
   }, [busy, reload]);
   return { data, reload };
+}
+
+/** Cache d'un inventaire. Jamais relevé et droit d'agir : l'hôte est interrogé à l'ouverture de l'onglet. */
+export function useInventory<T>(instanceId: string, domain: string, canAct: boolean) {
+  const [view, setView] = useState<Inventory<T> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const url = `${API}/${instanceId}/${domain}`;
+  const reload = useCallback(() => apiFetch<Inventory<T>>(url).then((v) => { setView(v); setError(null); return v; }, (e: unknown) => { setError(e instanceof ApiError ? e.message : 'error'); return null; }), [url]);
+  const refresh = useCallback(async () => {
+    setBusy(true); setError(null);
+    try { setView(await post<Inventory<T>>(`${url}/refresh`)); } catch (e) { setError(e instanceof ApiError ? e.message : 'error'); } finally { setBusy(false); }
+  }, [url]);
+  const asked = useRef(false);
+  useEffect(() => { void reload().then((v) => { if (v && !v.checkedAt && canAct && !asked.current) { asked.current = true; void refresh(); } }); }, [reload, refresh, canAct]);
+  const last = useRef(0);
+  useModuleEvents(MODULE, instanceId, (e) => {
+    if (e.type === `${MODULE}.metrics` && Date.now() - last.current >= THROTTLE_MS) { last.current = Date.now(); void reload(); }
+  });
+  return { view, data: view?.data ?? null, error: error ?? view?.error ?? null, busy: busy || !!view?.refreshing, refresh, reload };
 }
 
 /** Dernier snapshot + historique, rechargés à chaque événement `windows.metrics`. */

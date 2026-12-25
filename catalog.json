@@ -367,7 +367,7 @@
         "fr": "Supervision sans agent de serveurs et postes Windows (WinRM HTTPS + JEA ou OpenSSH).",
         "en": "Agentless monitoring of Windows servers and workstations (WinRM HTTPS + JEA or OpenSSH)."
       },
-      "version": "1.0.3",
+      "version": "1.1.0",
       "category": "system",
       "minCoreVersion": "0.28.0",
       "singleton": false,

@@ -70,7 +70,8 @@
     "services": "Windows services",
     "events": "Event Viewer",
     "performance": "Performance & processes",
-    "updates": "Windows updates"
+    "updates": "Windows updates",
+    "tasks": "Scheduled tasks"
   },
   "services": {
     "filter": "Filter services",
@@ -187,7 +188,9 @@
     "UPDATE_INSTALL_FAILED": "Windows reported an error while downloading or installing",
     "UPDATE_OUTCOME_UNKNOWN": "Unknown outcome (timeout or dropped connection): the installation may have continued on the server",
     "REBOOT_FAILED": "Windows refused the reboot",
-    "HOST_SCRIPT_OUTDATED": "Function missing on the host: run the WinRM HTTPS + JEA setup script again"
+    "HOST_SCRIPT_OUTDATED": "Function missing on the host: run the WinRM HTTPS + JEA setup script again",
+    "PROTECTED_TASK": "Microsoft tasks are protected",
+    "TASK_ACTION_FAILED": "Windows refused the action on this task"
   },
   "events": {
     "metrics": "Windows metrics",
@@ -222,6 +225,10 @@
     "updates": {
       "available": "Critical or important Windows updates pending",
       "cleared": "No critical or important Windows update pending anymore"
+    },
+    "task": {
+      "failed": "Windows scheduled task failed",
+      "recovered": "Windows scheduled task recovered"
     }
   },
   "updates": {
@@ -301,7 +308,9 @@
     "updates.available": [
       "{{total}}, {{critical}} critical"
     ],
-    "updates.cleared": "{{total}}"
+    "updates.cleared": "{{total}}",
+    "task.failed": "{{task}}",
+    "task.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Service action {{target}}",
@@ -309,6 +318,42 @@
     "service:stop": "Stopped service {{target}}",
     "service:restart": "Restarted service {{target}}",
     "host.reboot": "Host reboot",
-    "updates.install": "Windows update installation"
+    "updates.install": "Windows update installation",
+    "task.run": "Start of task {{target}}",
+    "task.stop": "Stop of task {{target}}",
+    "task.enable": "Enabling of task {{target}}",
+    "task.disable": "Disabling of task {{target}}"
+  },
+  "tasks": {
+    "name": "Task",
+    "state": "State",
+    "lastRun": "Last run",
+    "nextRun": "Next run",
+    "result": "Result",
+    "ok": "Succeeded",
+    "failed": "Failed ({{code}})",
+    "empty": "No scheduled task outside Microsoft.",
+    "failedOnly": "Failed only",
+    "search": "Search…",
+    "s": {
+      "Ready": "Ready",
+      "Running": "Running",
+      "Disabled": "Disabled",
+      "Queued": "Queued"
+    },
+    "a": {
+      "run": "Run",
+      "stop": "Stop",
+      "enable": "Enable",
+      "disable": "Disable"
+    },
+    "confirmTitle": "{{action}} “{{name}}”",
+    "confirmWarn": "The action runs on the Windows host and is logged. A started task runs under its own account."
+  },
+  "inventory": {
+    "checkedAt": "Collected on {{date}}",
+    "never": "Never collected",
+    "refresh": "Refresh",
+    "refreshing": "Collecting…"
   }
 }
