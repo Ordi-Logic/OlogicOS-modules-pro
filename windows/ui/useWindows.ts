@@ -35,6 +35,8 @@ export interface Hardware {
   disks: { id: string | null; name: string | null; media: string | null; health: string | null; sizeGb: number | null; wearPct: number | null; temperatureC: number | null; readErrors: number | null; writeErrors: number | null }[] | null;
   certificates: { thumbprint: string; subject: string | null; issuer: string | null; notAfter: string }[] | null;
 }
+export interface Vm { id: string; name: string; state: string | null; cpuPct: number | null; memoryMb: number | null; uptimeSec: number | null; checkpoints: number }
+export interface VmList { available: boolean; vms: Vm[] }
 export interface Inventory<T> { checkedAt: string | null; error: string | null; data: T | null; refreshing: boolean }
 export interface PendingUpdate { title: string; kb: string[]; severity: string; sizeMb: number | null; downloaded: boolean; rebootRequired: boolean }
 export interface InstallResult { installed: number; resultCode: number; rebootRequired: boolean }

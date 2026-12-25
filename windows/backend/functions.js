@@ -182,6 +182,33 @@ try {
 } catch { }
 ConvertTo-Json -InputObject @{ Disks = $disks; Certificates = $certs } -Compress -Depth 3
 `,
+  // Rôle absent : `available: false`, et non une erreur. Les VM sont désignées par leur identifiant, jamais par leur nom.
+  'Get-OlogicVMs': String.raw`
+if (-not (Get-Module -ListAvailable -Name Hyper-V) -or -not (Get-Service -Name vmms -ErrorAction SilentlyContinue)) {
+    return (ConvertTo-Json -InputObject @{ available = $false; items = @() } -Compress)
+}
+Import-Module Hyper-V -ErrorAction Stop
+$items = @(Get-VM -ErrorAction Stop | ForEach-Object {
+    @{ Id = [string]$_.Id; Name = $_.Name; State = [string]$_.State; CpuUsage = $_.CPUUsage; MemoryMb = [math]::Round($_.MemoryAssigned / 1MB)
+       UptimeSec = [math]::Round($_.Uptime.TotalSeconds); Checkpoints = @(Get-VMSnapshot -VM $_ -ErrorAction SilentlyContinue).Count }
+})
+ConvertTo-Json -InputObject @{ available = $true; items = $items } -Compress -Depth 3
+`,
+  'Invoke-OlogicVMAction': String.raw`
+param(
+    [Parameter(Mandatory)][ValidateSet('start', 'shutdown', 'turnoff', 'checkpoint')][string]$Action,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$')][string]$VmId
+)
+Import-Module Hyper-V -ErrorAction Stop
+$vm = Get-VM -Id $VmId -ErrorAction Stop
+switch ($Action) {
+    'start'      { Start-VM -VM $vm -ErrorAction Stop }
+    'shutdown'   { Stop-VM -VM $vm -Force -ErrorAction Stop }
+    'turnoff'    { Stop-VM -VM $vm -TurnOff -Force -ErrorAction Stop }
+    'checkpoint' { Checkpoint-VM -VM $vm -SnapshotName ('OlogicOS ' + (Get-Date -Format 's')) -ErrorAction Stop }
+}
+ConvertTo-Json -InputObject @{ state = [string](Get-VM -Id $VmId -ErrorAction Stop).State } -Compress
+`,
 };
 
 

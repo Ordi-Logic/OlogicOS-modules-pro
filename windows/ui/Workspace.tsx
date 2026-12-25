@@ -5,15 +5,16 @@ import Services from './tabs/Services';
 import Events from './tabs/Events';
 import Performance from './tabs/Performance';
 import Updates from './tabs/Updates';
+import HyperV from './tabs/HyperV';
 import Tasks from './tabs/Tasks';
 import Health from './tabs/Health';
 import Processes from './tabs/Processes';
 import Security from './tabs/Security';
 import ConfirmDialog from './components/ConfirmDialog';
 import Offline from './components/Offline';
-import { API, base, errText, fmtUptime, post, useAction, useWindowsHost, useWindowsUpdates } from './useWindows';
+import { API, base, errText, fmtUptime, post, useAction, useInventory, useWindowsHost, useWindowsUpdates, type VmList } from './useWindows';
 
-type Tab = 'services' | 'tasks' | 'security' | 'processes' | 'health' | 'updates' | 'events' | 'performance';
+type Tab = 'services' | 'tasks' | 'security' | 'processes' | 'health' | 'updates' | 'events' | 'performance' | 'hyperv';
 const TABS: Tab[] = ['services', 'tasks', 'security', 'processes', 'health', 'updates', 'events', 'performance'];
 
 function Host({ instanceId, tab, setTab }: { instanceId: string; tab: Tab; setTab: (t: Tab) => void }) {
@@ -24,6 +25,9 @@ function Host({ instanceId, tab, setTab }: { instanceId: string; tab: Tab; setTa
   const { data: instances = [] } = useInstances('windows');
   const name = instances.find((i) => i.id === instanceId)?.name ?? s?.hostname ?? instanceId;
   const updates = useWindowsUpdates(instanceId);
+  // Lecture du cache seulement : l'onglet n'apparaît que si le rôle Hyper-V a été détecté.
+  const hyperv = useInventory<VmList>(instanceId, 'hyperv', false);
+  const tabs: Tab[] = hyperv.data?.available ? [...TABS, 'hyperv'] : TABS;
   const reboot = useAction();
   const [rebootAsk, setRebootAsk] = useState(false);
   const [rebootIn, setRebootIn] = useState<number | null>(null);
@@ -62,7 +66,7 @@ function Host({ instanceId, tab, setTab }: { instanceId: string; tab: Tab; setTa
               <Meter key={d.drive} label={d.label ? `${d.drive} ${d.label}` : d.drive} value={d.usedPct} display={t('meters.driveFree', { free: d.freeGb, size: d.sizeGb })} warn={85} />))}
           </div>}
           <div role="tablist" aria-label={t('title')} className="flex flex-wrap gap-1 border-b border-hud-border">
-            {TABS.map((k) => (
+            {tabs.map((k) => (
               <button key={k} role="tab" type="button" id={`win-tab-${k}`} aria-selected={tab === k} aria-controls="win-panel-main"
                 className={`px-3 py-1.5 text-sm ${tab === k ? 'border-b-2 border-hud-accent text-hud-primary' : 'text-hud-muted hover:text-hud-text'}`} onClick={() => setTab(k)}>
                 {t(`tabs.${k}`)}
@@ -77,6 +81,7 @@ function Host({ instanceId, tab, setTab }: { instanceId: string; tab: Tab; setTa
               : tab === 'security' ? <Security instanceId={instanceId} canAct={canAct} />
               : tab === 'processes' ? <Processes instanceId={instanceId} canAct={canAct} />
               : tab === 'health' ? <Health instanceId={instanceId} canAct={canAct} />
+              : tab === 'hyperv' && hyperv.data?.available ? <HyperV instanceId={instanceId} canAct={canAct} inv={hyperv} />
               : tab === 'updates' ? <Updates instanceId={instanceId} name={name} data={updates.data} reload={updates.reload} canAct={canAct} isAdmin={isAdmin} />
               : tab === 'events' ? <Events events={s.events} />
               : <Performance samples={samples} processes={s.processes} />}

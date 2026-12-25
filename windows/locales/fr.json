@@ -28,7 +28,8 @@
       "monitoredServices": "Services critiques à surveiller",
       "alertOnAllAutoServices": "Alerter sur tout service en démarrage automatique arrêté",
       "pollingIntervalSec": "Intervalle de collecte (s)",
-      "updatesCheckIntervalHours": "Recherche des mises à jour toutes les (h, 0 = désactivée)"
+      "updatesCheckIntervalHours": "Recherche des mises à jour toutes les (h, 0 = désactivée)",
+      "monitoredVms": "Machines virtuelles Hyper-V à surveiller"
     }
   },
   "transport": {
@@ -74,7 +75,8 @@
     "tasks": "Tâches planifiées",
     "security": "Sécurité",
     "processes": "Processus et sessions",
-    "health": "Santé et certificats"
+    "health": "Santé et certificats",
+    "hyperv": "Hyper-V"
   },
   "services": {
     "filter": "Filtrer les services",
@@ -146,7 +148,8 @@
     "testOk": "Connecté : {{host}} · {{os}} (build {{build}})",
     "testFail": "Échec : {{reason}}",
     "pin": "Épingler l'empreinte {{fp}}",
-    "testDetail": "Détail technique"
+    "testDetail": "Détail technique",
+    "vmsHint": "Noms exacts séparés par des virgules (hôte Hyper-V)."
   },
   "prepare": {
     "title": "Préparer l'hôte Windows (Configuration WinRM HTTPS + JEA sécurisée)",
@@ -196,7 +199,8 @@
     "TASK_ACTION_FAILED": "Windows a refusé l'action sur cette tâche",
     "PROTECTED_PROCESS": "Ce processus est protégé",
     "PROCESS_ACTION_FAILED": "Windows a refusé d'arrêter ce processus",
-    "SESSION_ACTION_FAILED": "Windows a refusé l'action sur cette session"
+    "SESSION_ACTION_FAILED": "Windows a refusé l'action sur cette session",
+    "VM_ACTION_FAILED": "Hyper-V a refusé l'action sur cette machine"
   },
   "events": {
     "metrics": "Métriques Windows",
@@ -247,6 +251,10 @@
     "certificate": {
       "expiring": "Certificat Windows proche de l'expiration",
       "recovered": "Certificat Windows renouvelé ou retiré"
+    },
+    "vm": {
+      "stopped": "Machine virtuelle Hyper-V arrêtée",
+      "recovered": "Machine virtuelle Hyper-V de nouveau en cours"
     }
   },
   "updates": {
@@ -334,7 +342,9 @@
     "physicaldisk.unhealthy": "{{disk}} ({{health}})",
     "physicaldisk.recovered": "{{entity.id}}",
     "certificate.expiring": "{{commonName}} ({{days}} j)",
-    "certificate.recovered": "{{entity.id}}"
+    "certificate.recovered": "{{entity.id}}",
+    "vm.stopped": "{{vm}} ({{state}})",
+    "vm.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Action sur le service {{target}}",
@@ -349,7 +359,11 @@
     "task.disable": "Désactivation de la tâche {{target}}",
     "process.stop": "Arrêt du processus {{target}}",
     "session.disconnect": "Déconnexion de la session {{target}}",
-    "session.logoff": "Fermeture de la session {{target}}"
+    "session.logoff": "Fermeture de la session {{target}}",
+    "vm.start": "Démarrage de la VM {{target}}",
+    "vm.shutdown": "Arrêt de la VM {{target}}",
+    "vm.turnoff": "Coupure de la VM {{target}}",
+    "vm.checkpoint": "Point de contrôle de la VM {{target}}"
   },
   "tasks": {
     "name": "Tâche",
@@ -447,5 +461,30 @@
       "Warning": "Avertissement",
       "Unhealthy": "Défaillant"
     }
+  },
+  "vm": {
+    "name": "Machine virtuelle",
+    "state": "État",
+    "cpu": "CPU (%)",
+    "memory": "Mémoire (Mo)",
+    "uptime": "Actif depuis",
+    "checkpoints": "Points de contrôle",
+    "empty": "Aucune machine virtuelle.",
+    "s": {
+      "Running": "En cours",
+      "Off": "Arrêtée",
+      "Saved": "Enregistrée",
+      "Paused": "En pause",
+      "Missing": "Introuvable"
+    },
+    "a": {
+      "start": "Démarrer",
+      "shutdown": "Arrêter",
+      "turnoff": "Couper",
+      "checkpoint": "Point de contrôle"
+    },
+    "confirmTitle": "{{action}} « {{name}} »",
+    "confirmWarn": "L'action est exécutée sur l'hôte Hyper-V et journalisée.",
+    "turnoffWarn": "Couper équivaut à débrancher la machine : le travail non enregistré est perdu."
   }
 }

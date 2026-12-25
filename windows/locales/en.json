@@ -28,7 +28,8 @@
       "monitoredServices": "Critical services to watch",
       "alertOnAllAutoServices": "Alert on any stopped automatic-start service",
       "pollingIntervalSec": "Polling interval (s)",
-      "updatesCheckIntervalHours": "Check for updates every (h, 0 = disabled)"
+      "updatesCheckIntervalHours": "Check for updates every (h, 0 = disabled)",
+      "monitoredVms": "Hyper-V virtual machines to monitor"
     }
   },
   "transport": {
@@ -74,7 +75,8 @@
     "tasks": "Scheduled tasks",
     "security": "Security",
     "processes": "Processes and sessions",
-    "health": "Health and certificates"
+    "health": "Health and certificates",
+    "hyperv": "Hyper-V"
   },
   "services": {
     "filter": "Filter services",
@@ -146,7 +148,8 @@
     "testOk": "Connected: {{host}} · {{os}} (build {{build}})",
     "testFail": "Failed: {{reason}}",
     "pin": "Pin fingerprint {{fp}}",
-    "testDetail": "Technical details"
+    "testDetail": "Technical details",
+    "vmsHint": "Exact names separated by commas (Hyper-V host)."
   },
   "prepare": {
     "title": "Prepare the Windows host (hardened WinRM HTTPS + JEA setup)",
@@ -196,7 +199,8 @@
     "TASK_ACTION_FAILED": "Windows refused the action on this task",
     "PROTECTED_PROCESS": "This process is protected",
     "PROCESS_ACTION_FAILED": "Windows refused to stop this process",
-    "SESSION_ACTION_FAILED": "Windows refused the action on this session"
+    "SESSION_ACTION_FAILED": "Windows refused the action on this session",
+    "VM_ACTION_FAILED": "Hyper-V refused the action on this machine"
   },
   "events": {
     "metrics": "Windows metrics",
@@ -247,6 +251,10 @@
     "certificate": {
       "expiring": "Windows certificate expiring",
       "recovered": "Windows certificate renewed or removed"
+    },
+    "vm": {
+      "stopped": "Hyper-V virtual machine stopped",
+      "recovered": "Hyper-V virtual machine running again"
     }
   },
   "updates": {
@@ -334,7 +342,9 @@
     "physicaldisk.unhealthy": "{{disk}} ({{health}})",
     "physicaldisk.recovered": "{{entity.id}}",
     "certificate.expiring": "{{commonName}} ({{days}} d)",
-    "certificate.recovered": "{{entity.id}}"
+    "certificate.recovered": "{{entity.id}}",
+    "vm.stopped": "{{vm}} ({{state}})",
+    "vm.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Service action {{target}}",
@@ -349,7 +359,11 @@
     "task.disable": "Disabling of task {{target}}",
     "process.stop": "Stop of process {{target}}",
     "session.disconnect": "Disconnection of session {{target}}",
-    "session.logoff": "Logoff of session {{target}}"
+    "session.logoff": "Logoff of session {{target}}",
+    "vm.start": "Start of VM {{target}}",
+    "vm.shutdown": "Shutdown of VM {{target}}",
+    "vm.turnoff": "Turn off of VM {{target}}",
+    "vm.checkpoint": "Checkpoint of VM {{target}}"
   },
   "tasks": {
     "name": "Task",
@@ -447,5 +461,30 @@
       "Warning": "Warning",
       "Unhealthy": "Unhealthy"
     }
+  },
+  "vm": {
+    "name": "Virtual machine",
+    "state": "State",
+    "cpu": "CPU (%)",
+    "memory": "Memory (MB)",
+    "uptime": "Uptime",
+    "checkpoints": "Checkpoints",
+    "empty": "No virtual machine.",
+    "s": {
+      "Running": "Running",
+      "Off": "Off",
+      "Saved": "Saved",
+      "Paused": "Paused",
+      "Missing": "Missing"
+    },
+    "a": {
+      "start": "Start",
+      "shutdown": "Shut down",
+      "turnoff": "Turn off",
+      "checkpoint": "Checkpoint"
+    },
+    "confirmTitle": "{{action}} “{{name}}”",
+    "confirmWarn": "The action runs on the Hyper-V host and is logged.",
+    "turnoffWarn": "Turning off is like pulling the plug: unsaved work is lost."
   }
 }

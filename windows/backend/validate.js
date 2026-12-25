@@ -26,6 +26,10 @@ export function parseServiceList(v) {
   return [...new Set(str(v).split(',').map((s) => s.trim()).filter((s) => SERVICE.test(s)))].slice(0, 100);
 }
 
+export function parseVmList(v) {
+  return [...new Set(str(v).split(',').map((s) => s.trim()).filter((s) => s && s.length <= 100 && !/[\u0000-\u001f\u007f]/.test(s)))].slice(0, 100);
+}
+
 /** Normalise la configuration d'instance. Lève `invalid_target` / `invalid_auth` / `AUTH_UNSUPPORTED`. */
 export function normConfig(cfg = {}) {
   const host = str(cfg.host);
@@ -53,6 +57,7 @@ export function normConfig(cfg = {}) {
     },
     ssh: { port: num(cfg.sshPort, 22, 1, 65535), hostKeySha256: pin(cfg.sshHostKeySha256) },
     monitoredServices: parseServiceList(cfg.monitoredServices),
+    monitoredVms: parseVmList(cfg.monitoredVms),
     alertOnAllAutoServices: bool(cfg.alertOnAllAutoServices, true),
     pollMs: num(cfg.pollingIntervalSec, 60, 15, 3600) * 1000,
     updatesEveryMs: num(cfg.updatesCheckIntervalHours, 6, 0, 168) * 3_600_000,
