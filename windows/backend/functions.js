@@ -84,6 +84,33 @@ switch ($Action) {
 }
 ConvertTo-Json -InputObject @{ state = [string](Get-ScheduledTask @target).State } -Compress
 `,
+  // Chaque contrôle est indépendant : un module absent donne null, jamais un échec de l'ensemble.
+  // Le journal Security n'est pas exposé : seuls des totaux sortent de la fonction.
+  'Get-OlogicSecurityPosture': String.raw`
+$utc = { param($d) if ($d) { $d.ToUniversalTime().ToString('o') } else { $null } }
+$defender = $null
+try {
+    $s = Get-MpComputerStatus -ErrorAction Stop
+    $defender = @{ Enabled = [bool]$s.AntivirusEnabled; RealTime = [bool]$s.RealTimeProtectionEnabled; SignatureAgeDays = $s.AntivirusSignatureAge
+        LastQuickScan = (& $utc $s.QuickScanEndTime); LastFullScan = (& $utc $s.FullScanEndTime) }
+} catch { }
+$firewall = $null
+try { $firewall = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop | ForEach-Object { @{ Name = [string]$_.Name; Enabled = ([string]$_.Enabled -eq 'True') } }) } catch { }
+$bitlocker = $null
+try { $bitlocker = @(Get-BitLockerVolume -ErrorAction Stop | ForEach-Object { @{ Mount = [string]$_.MountPoint; Type = [string]$_.VolumeType; Protection = [string]$_.ProtectionStatus } }) } catch { }
+$admins = $null
+try { $admins = @(Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction Stop | ForEach-Object { @{ Name = [string]$_.Name; Source = [string]$_.PrincipalSource; Class = [string]$_.ObjectClass } }) } catch { }
+$logons = $null
+try {
+    $found = @()
+    try { $found = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625; StartTime = (Get-Date).AddDays(-1) } -MaxEvents 1000 -ErrorAction Stop) }
+    catch { if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw } }
+    $top = { param($index) @($found | ForEach-Object { [string]$_.Properties[$index].Value } | Microsoft.PowerShell.Utility\Group-Object |
+        Microsoft.PowerShell.Utility\Sort-Object Count -Descending | Microsoft.PowerShell.Utility\Select-Object -First 5 | ForEach-Object { @{ Name = $_.Name; Count = $_.Count } }) }
+    $logons = @{ Total = $found.Count; Capped = ($found.Count -ge 1000); Accounts = (& $top 5); Addresses = (& $top 19) }
+} catch { }
+ConvertTo-Json -InputObject @{ Defender = $defender; Firewall = $firewall; BitLocker = $bitlocker; Admins = $admins; Logons = $logons } -Compress -Depth 4
+`,
 };
 
 

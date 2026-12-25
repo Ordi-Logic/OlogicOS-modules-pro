@@ -13,6 +13,9 @@ Filtrer, démarrer, redémarrer, arrêter (services protégés exclus).
 ### Tâches planifiées
 État, dernier résultat et prochaine exécution des tâches (hors tâches Microsoft). Lancer, arrêter, activer, désactiver. Une tâche en échec déclenche une alerte. Relevé toutes les 15 minutes.
 
+### Sécurité
+Defender, pare-feu, BitLocker, administrateurs locaux et échecs de connexion sur 24 h (lecture seule). Alerte si Defender est inactif, ses signatures ont plus de 7 jours ou un profil de pare-feu est désactivé. Relevé toutes les heures.
+
 ### Observateur d'événements
 Erreurs critiques des dernières 24 h.
 

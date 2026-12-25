@@ -71,7 +71,8 @@
     "events": "Observateur d'événements",
     "performance": "Performance & processus",
     "updates": "Mises à jour Windows",
-    "tasks": "Tâches planifiées"
+    "tasks": "Tâches planifiées",
+    "security": "Sécurité"
   },
   "services": {
     "filter": "Filtrer les services",
@@ -229,6 +230,10 @@
     "task": {
       "failed": "Tâche planifiée Windows en échec",
       "recovered": "Tâche planifiée Windows rétablie"
+    },
+    "security": {
+      "degraded": "Protection Windows désactivée ou périmée",
+      "recovered": "Protection Windows rétablie"
     }
   },
   "updates": {
@@ -310,7 +315,9 @@
     ],
     "updates.cleared": "{{total}}",
     "task.failed": "{{task}}",
-    "task.recovered": "{{entity.id}}"
+    "task.recovered": "{{entity.id}}",
+    "security.degraded": "{{check}}",
+    "security.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Action sur le service {{target}}",
@@ -355,5 +362,24 @@
     "never": "Aucun relevé",
     "refresh": "Actualiser",
     "refreshing": "Relevé en cours…"
+  },
+  "security": {
+    "defender": "Microsoft Defender",
+    "realTime": "Protection en temps réel",
+    "on": "Activé",
+    "off": "Désactivé",
+    "unknown": "Non lisible sur cet hôte",
+    "signatures": "Signatures : {{days}} j",
+    "quickScan": "Dernier scan rapide : {{date}}",
+    "fullScan": "Dernier scan complet : {{date}}",
+    "firewall": "Pare-feu",
+    "bitlocker": "BitLocker",
+    "protected": "Protégé",
+    "unprotected": "Non protégé",
+    "admins": "Administrateurs locaux",
+    "logons": "Échecs de connexion (24 h)",
+    "capped": "au moins {{total}}",
+    "accounts": "Comptes visés",
+    "addresses": "Adresses sources"
   }
 }

@@ -413,7 +413,7 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${app.server.address().port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
-  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_get_event_log', 'windows_get_host_status', 'windows_install_updates', 'windows_list_scheduled_tasks', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
+  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_get_event_log', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_list_scheduled_tasks', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
 
   const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   assert.equal(mk.statusCode, 201, mk.body);
@@ -755,3 +755,28 @@ test('tâches : noms avec joker, retour à la ligne ou tâche Microsoft refusés
   assert.deepEqual(t.w.calls[0].pipelines[0], [{ name: 'Invoke-OlogicScheduledTask', params: { Action: 'run', TaskPath: '\\Ops\\', TaskName: "L'export (nuit)" } }]);
 });
 
+// ── Posture de sécurité ─────────────────────────────────────────────────────────────────────
+test('sécurité : alertes par contrôle ; un contrôle illisible ne lève rien', async () => {
+  const t = setup();
+  const found = (o) => { t.w.fn['Get-OlogicSecurityPosture'] = { text: JSON.stringify(o) }; };
+  const healthy = { Defender: { Enabled: true, RealTime: true, SignatureAgeDays: 1 }, Firewall: [{ Name: 'Public', Enabled: true }] };
+  found({ Defender: { Enabled: true, RealTime: false, SignatureAgeDays: 30 }, Firewall: [{ Name: 'Public', Enabled: false }], Logons: { Total: 3, Accounts: { Name: 'admin', Count: 3 } } });
+  await I.refresh(t.ctx, t.instance(), 'security');
+  assert.deepEqual(t.events.filter((e) => e.type === 'windows.security.degraded').map((e) => e.payload.check), ['defender', 'defender-signatures', 'firewall-Public']);
+  const view = await I.view(t.ctx, t.id, 'security');
+  assert.equal(view.data.bitlocker, null);
+  assert.deepEqual(view.data.failedLogons.accounts, [{ name: 'admin', count: 3 }]);
+  found({ Defender: null, Firewall: null });
+  await I.refresh(t.ctx, t.instance(), 'security');
+  assert.equal(t.alerts().filter((a) => a === 'windows.security.recovered').length, 0);
+  found(healthy);
+  await I.refresh(t.ctx, t.instance(), 'security');
+  assert.equal(t.alerts().filter((a) => a === 'windows.security.recovered').length, 3);
+});
+
+test('sécurité : une erreur interne rattrapée ne passe pas pour un script périmé', async () => {
+  const t = setup();
+  t.w.fn['Get-OlogicSecurityPosture'] = { text: '{"Defender":null}', errors: ['CommandNotFoundException'] };
+  await I.refresh(t.ctx, t.instance(), 'security');
+  assert.equal((await I.view(t.ctx, t.id, 'security')).error, null);
+});

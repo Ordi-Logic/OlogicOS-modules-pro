@@ -144,3 +144,5 @@ export const manageScheduledTask = (args, ctx) => guard(async () => {
     return { instanceId: inst.id, ...r };
   } catch (e) { await audit(ctx, inst, `task.${args.action}`, target, e.code ?? 'error', 'mcp'); throw e; }
 });
+
+export const getSecurityPosture = (_a, ctx) => guard(() => inventory(ctx, 'security'));

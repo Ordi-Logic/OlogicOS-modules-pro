@@ -5,9 +5,10 @@ import { invoke, parseFnJson } from './invoke.js';
 import { normConfig, WinError } from './validate.js';
 import { stateOf } from './state.js';
 import * as tasks from './domains/tasks.js';
+import * as security from './domains/security.js';
 
-/** Un domaine : { fn, everyMs, timeoutMs, parse(json), problems?(data, ctx), events?: [alerte, rétablissement] }. */
-export const DOMAINS = { tasks };
+/** Un domaine : { fn, everyMs, timeoutMs, parse(json), problems?(data, ctx), unknown?(data, key), events?: [alerte, rétablissement] }. */
+export const DOMAINS = { tasks, security };
 
 const col = (ctx, id) => { try { return ctx.db?.forInstance(id).collection('state') ?? null; } catch { return null; } };
 const empty = () => ({ checkedAt: null, attemptAt: 0, data: null, error: null, problems: [] });
@@ -61,7 +62,11 @@ export function refresh(ctx, instance, domain) {
       throw e;
     }
     const patch = { data, checkedAt: new Date().toISOString(), error: null };
-    if (d.problems) patch.problems = alertTransitions(ctx, id, d.events, cache.problems, await d.problems(data, { ctx, id, cfg }), d.severity);
+    if (d.problems) {
+      const found = await d.problems(data, { ctx, id, cfg });
+      for (const k of cache.problems) if (!found.has(k) && d.unknown?.(data, k)) found.set(k, {});
+      patch.problems = alertTransitions(ctx, id, d.events, cache.problems, found, d.severity);
+    }
     await save(ctx, id, domain, patch);
     return cache;
   })().finally(() => running.delete(key));
