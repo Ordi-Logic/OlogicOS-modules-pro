@@ -61,7 +61,10 @@
     "uptime": "Actif depuis {{uptime}}",
     "refreshing": "Collecte…",
     "rebootRequired": "Redémarrage Windows requis",
-    "unreachable": "Dernière collecte en échec : {{reason}}"
+    "offline": "Hors ligne",
+    "failed": "Collecte en échec",
+    "lastData": "Dernière donnée reçue : {{date}}",
+    "noData": "Aucune donnée reçue"
   },
   "tabs": {
     "services": "Services Windows",
@@ -180,11 +183,11 @@
     "UNAVAILABLE": "Aucune donnée disponible",
     "forbidden": "Action non autorisée",
     "UPDATE_IN_PROGRESS": "Une recherche, une installation ou un redémarrage est déjà en cours sur ce serveur",
-    "UPDATES_UNAVAILABLE": "Fonction absente sur l'hôte : réexécutez le script d'activation WinRM HTTPS + JEA",
     "UPDATE_SCAN_FAILED": "Windows Update n'a pas pu effectuer la recherche",
     "UPDATE_INSTALL_FAILED": "Windows a signalé une erreur pendant le téléchargement ou l'installation",
     "UPDATE_OUTCOME_UNKNOWN": "Résultat indéterminé (délai dépassé ou connexion coupée) : l'installation a pu continuer sur le serveur",
-    "REBOOT_FAILED": "Windows a refusé le redémarrage"
+    "REBOOT_FAILED": "Windows a refusé le redémarrage",
+    "HOST_SCRIPT_OUTDATED": "Fonction absente sur l'hôte : réexécutez le script de préparation WinRM HTTPS + JEA"
   },
   "events": {
     "metrics": "Métriques Windows",

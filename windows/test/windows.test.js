@@ -17,9 +17,10 @@ import * as A from '../backend/actions.js';
 import * as M from '../backend/mcp.js';
 import * as U from '../backend/updates.js';
 import { createWindowsExecutor } from '../backend/executor.js';
-import { defineLine, FUNCTIONS } from '../backend/updateFunctions.js';
+import { defineLine, FUNCTIONS } from '../backend/functions.js';
 import { checkUpdates as updatesJob } from '../backend/jobs.js';
 import { stateOf, forget } from '../backend/state.js';
+import { createScheduler } from '../../../core/backend/src/events/scheduler.js';
 import { classify } from '../../../modules/incident-center/backend/classify.js';
 import { detectServices } from '../../../modules-homelab/network-scanner/backend/serviceFingerprinter.js';
 import { specialistOfTool } from '../../../modules/ologicos-copilot/backend/specialists.js';
@@ -269,8 +270,8 @@ test('redémarrage en attente : info persistée puis levée', async () => {
 test('hôte injoignable : offline au 3e échec, une seule fois, online au retour', async () => {
   const t = setup();
   t.w.down = 'TIMEOUT';
-  assert.deepEqual(await t.run(), { status: 'degraded' });
-  assert.deepEqual(await t.run(), { status: 'degraded' });
+  assert.deepEqual(await t.run(), { status: 'down' });
+  assert.deepEqual(await t.run(), { status: 'down' });
   assert.deepEqual(t.alerts(), []);
   assert.deepEqual(await t.run(), { status: 'down' });
   await t.run();
@@ -279,6 +280,37 @@ test('hôte injoignable : offline au 3e échec, une seule fois, online au retour
   t.w.down = false;
   assert.deepEqual(await t.run(), { status: 'ok' });
   assert.deepEqual(t.alerts(), ['windows.host.offline', 'windows.host.online']);
+});
+
+test('hôte éteint : « down » dès le premier échec, date de la dernière donnée conservée, alerte au troisième', async () => {
+  const t = setup();
+  await t.run();
+  const lastOk = stateOf(t.id).snapshot.ts;
+  t.w.down = 'TIMEOUT';
+  assert.deepEqual(await t.run(), { status: 'down' });
+  assert.equal(stateOf(t.id).snapshot.lastOkAt, lastOk);
+  assert.equal(stateOf(t.id).snapshot.error, 'TIMEOUT');
+  assert.deepEqual(t.alerts(), []);
+  await t.run(); await t.run();
+  assert.deepEqual(t.alerts(), ['windows.host.offline']);
+});
+
+test('collecte : son délai expire avant celui du job (sinon l\'échec n\'est jamais compté)', async () => {
+  const t = setup();
+  let timeoutMs;
+  const run = t.w.winrm.run;
+  t.w.winrm.run = (target, pipelines, opts) => { timeoutMs = opts.timeoutMs; return run(target, pipelines, opts); };
+  await t.run();
+  assert.equal(timeoutMs, C.COLLECT_TIMEOUT_MS);
+  assert.ok(C.COLLECT_TIMEOUT_MS < createScheduler({ repo: {} }).getTuning().jobTimeoutMs);
+});
+
+test('mises à jour : « 2267602 Ko » du titre français redevient KB2267602, sans toucher aux vraies tailles', () => {
+  const row = (Title) => U.parseUpdates(JSON.stringify({ Title, KBArticleIDs: ['2267602'] }))[0];
+  const r = row('Mise à jour pour Microsoft Defender Antivirus – 2267602 Ko (version 1.467.28.0)');
+  assert.equal(r.title, 'Mise à jour pour Microsoft Defender Antivirus – KB2267602 (version 1.467.28.0)');
+  assert.deepEqual(r.kb, ['2267602']);
+  for (const same of ['Paquet de 512 Ko', 'Paquet de 12267602 Ko', 'Outil KB2267602']) assert.equal(row(same).title, same);
 });
 
 test('espacement : un tick avant pollingIntervalSec ne contacte pas l\'hôte', async () => {
@@ -523,7 +555,7 @@ test('mises à jour : erreur COM sans sortie ≠ « 0 mise à jour » ; cache et
   assert.deepEqual([v.updates.length, v.error, v.running], [1, 'UPDATE_SCAN_FAILED', null]);
   assert.deepEqual(t.alerts(), ['windows.updates.available']);
   t.w.fn['Get-OlogicWindowsUpdates'] = { errors: ['CommandNotFoundException'] };
-  await assert.rejects(U.scan(t.ctx, t.instance()), { code: 'UPDATES_UNAVAILABLE' });
+  await assert.rejects(U.scan(t.ctx, t.instance()), { code: 'HOST_SCRIPT_OUTDATED' });
 });
 
 test('installation : commutateur AutoReboot envoyé seulement sur demande', async () => {
@@ -555,7 +587,7 @@ test('installation : un « succès » accompagné d\'une erreur PowerShell est u
 });
 
 test('installation : coupure ou délai = résultat indéterminé ; refus d\'authentification = échec franc', async () => {
-  for (const [r, code] of [[{ throws: 'TIMEOUT' }, 'UPDATE_OUTCOME_UNKNOWN'], [{ throws: 'CONNECT' }, 'UPDATE_OUTCOME_UNKNOWN'], [{}, 'UPDATE_OUTCOME_UNKNOWN'], [{ throws: 'AUTH' }, 'AUTH'], [{ errors: ['CommandNotFoundException'] }, 'UPDATES_UNAVAILABLE']]) {
+  for (const [r, code] of [[{ throws: 'TIMEOUT' }, 'UPDATE_OUTCOME_UNKNOWN'], [{ throws: 'CONNECT' }, 'UPDATE_OUTCOME_UNKNOWN'], [{}, 'UPDATE_OUTCOME_UNKNOWN'], [{ throws: 'AUTH' }, 'AUTH'], [{ errors: ['CommandNotFoundException'] }, 'HOST_SCRIPT_OUTDATED']]) {
     const t = setup();
     found(t);
     t.w.fn['Install-OlogicWindowsUpdates'] = r;

@@ -36,6 +36,8 @@ L'installation et le redémarrage interrompent les services de l'hôte.
 | Services critiques, alerte services automatiques | Surveillance. |
 | Collecte (s), recherche des mises à jour (h) | 60 et 6 (0 = désactivée). |
 
+Un hôte injoignable est affiché **Hors ligne** avec la date de la dernière donnée reçue ; l'alerte part après trois échecs.
+
 ## Dépannage
 | Message | Que faire |
 | --- | --- |

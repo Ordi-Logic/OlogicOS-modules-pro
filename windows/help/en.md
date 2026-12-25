@@ -36,6 +36,8 @@ Installing and rebooting interrupt the host's services.
 | Critical services, automatic services alert | Monitoring. |
 | Polling (s), update check (h) | 60 and 6 (0 = disabled). |
 
+An unreachable host is shown as **Offline** with the date of the last data received; the alert fires after three failures.
+
 ## Troubleshooting
 | Message | What to do |
 | --- | --- |

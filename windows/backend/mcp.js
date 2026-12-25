@@ -21,7 +21,7 @@ async function fresh(ctx) {
 export const getHostStatus = (_a, ctx) => guard(async () => {
   const s = await fresh(ctx);
   return {
-    instanceId: ctx.instance.id, name: ctx.instance.name, status: s.status, ts: s.ts, error: s.error ?? null,
+    instanceId: ctx.instance.id, name: ctx.instance.name, status: s.status, ts: s.ts, error: s.error ?? null, lastOkAt: s.lastOkAt ?? null,
     hostname: s.hostname, domain: s.domain, os: s.os, transport: s.transport, uptimeSec: s.uptimeSec,
     cpu: s.cpu, memory: s.memory, disks: s.disks ?? [], rebootPending: s.rebootPending === true, rebootReasons: s.rebootReasons ?? [],
     stoppedAutoServices: s.stoppedAuto ?? [], monitoredServices: (s.monitored ?? []).map((m) => ({ name: m.name, state: m.state })),

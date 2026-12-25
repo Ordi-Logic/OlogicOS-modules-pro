@@ -8,7 +8,7 @@ const str = (max = 255) => ({ type: 'string', maxLength: max });
 const port = { type: 'integer', minimum: 1, maximum: 65535 };
 const params = { type: 'object', required: ['id'], properties: { id: str(64) } };
 
-const STATUS = { invalid_input: 400, invalid_target: 400, invalid_auth: 400, invalid_service: 400, invalid_action: 400, AUTH_UNSUPPORTED: 400, PROTECTED_SERVICE: 403, NOT_FOUND: 404, UPDATE_IN_PROGRESS: 409, UPDATES_UNAVAILABLE: 422 };
+const STATUS = { invalid_input: 400, invalid_target: 400, invalid_auth: 400, invalid_service: 400, invalid_action: 400, AUTH_UNSUPPORTED: 400, PROTECTED_SERVICE: 403, NOT_FOUND: 404, UPDATE_IN_PROGRESS: 409, HOST_SCRIPT_OUTDATED: 422 };
 /** Traduit une erreur en réponse HTTP : un code, jamais le message brut ni un secret. */
 export function toHttp(e) {
   if (!e?.code) throw e;

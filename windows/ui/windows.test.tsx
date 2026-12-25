@@ -7,8 +7,7 @@ import fr from '../locales/fr.json';
 import en from '../locales/en.json';
 import { buildJeaScript, generatePassword, psQuote, CIM_CLASSES, REGISTRY_PATHS, PROTECTED_SERVICES } from './jeaScript';
 import type { Snapshot, UpdatesState } from './useWindows';
-// @ts-expect-error module backend en JavaScript, sans déclaration de types
-import { FUNCTIONS } from '../backend/updateFunctions.js';
+import { FUNCTIONS } from '../backend/functions.js';
 
 const NS = 'mod:windows';
 const snap = (o: Partial<Snapshot> = {}): Snapshot => ({
@@ -213,6 +212,27 @@ describe('Workspace', () => {
     await waitFor(() => screen.getAllByTestId('win-svc-row'));
     for (const b of screen.getAllByTestId('win-svc-restart')) expect(b).toBeDisabled();
     expect(screen.getByTestId('win-refresh')).toBeDisabled();
+  });
+});
+
+describe('hôte hors ligne', () => {
+  const offline = () => snap({ status: 'down', error: 'TIMEOUT', lastOkAt: '2026-12-16T09:00:00Z' });
+  it('espace de travail : les jauges périmées sont remplacées par la date de la dernière donnée', async () => {
+    SNAP = offline();
+    const { default: Workspace } = await import('./Workspace');
+    render(<Workspace initialInstanceId="a" />);
+    expect(await screen.findByTestId('win-offline')).toHaveTextContent('Hors ligne');
+    expect(screen.getByTestId('win-offline')).toHaveTextContent('Dernière donnée reçue');
+    expect(screen.queryByTestId('win-resources')).toBeNull();
+    expect(screen.queryByTestId('win-uptime')).toBeNull();
+  });
+  it('widget : ni jauges ni badges', async () => {
+    SNAP = offline();
+    const { default: Widget } = await import('./Widget');
+    render(<Widget instanceId="a" />);
+    expect(await screen.findByTestId('win-widget-offline')).toBeInTheDocument();
+    expect(screen.queryByTestId('win-widget-os')).toBeNull();
+    expect(screen.queryByTestId('win-widget-services')).toBeNull();
   });
 });
 
