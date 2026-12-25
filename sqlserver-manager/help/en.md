@@ -24,6 +24,9 @@ Status, history and start (not in the Express edition).
 ### T-SQL console
 Queries with CSV or JSON export.
 
+### Backups
+Administrators only. Choose a database, optionally a folder **on the SQL Server host**, then "Back up". The `.bak` file stays on the SQL Server host. The history shows status and path.
+
 ### Widget
 PLE, req/s, blocking, overdue backups and failed jobs.
 

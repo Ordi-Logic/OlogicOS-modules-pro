@@ -51,7 +51,8 @@
     "indexes": "Indexes & optimization",
     "activity": "Activity & blocking",
     "jobs": "SQL Agent jobs",
-    "console": "T-SQL console"
+    "console": "T-SQL console",
+    "backups": "Backups"
   },
   "stats": {
     "memory": "SQL Server memory",
@@ -206,6 +207,13 @@
     "privileges": "Required permissions: VIEW SERVER STATE, VIEW ANY DEFINITION, VIEW DATABASE STATE; in msdb: db_datareader + SQLAgentReaderRole (SQLAgentOperatorRole to start jobs)."
   },
   "errors": {
+    "NO_STORAGE": "No backup storage selected.",
+    "BUSY": "A backup of this database is already running.",
+    "QUOTA": "Too many backups queued.",
+    "DISABLED": "Instance disabled.",
+    "READ_ONLY": "Storage is read-only.",
+    "UNAVAILABLE": "Backup tool missing on the server.",
+    "TOO_LARGE": "Backup too large.",
     "AUTH": "Authentication failed.",
     "TIMEOUT": "Timed out.",
     "CONNECT": "Unable to reach the server.",
@@ -269,5 +277,24 @@
     "session.kill": "Killed session {{target}}",
     "job.start": "Started job {{target}}",
     "query.write": "Write query on {{target}}"
+  },
+  "backups": {
+    "intro": "Full backup (BACKUP DATABASE): the .bak file is written on the SQL Server host itself and is not copied to the system storage.",
+    "database": "Database",
+    "run": "Back up",
+    "none": "No backup for this instance yet.",
+    "date": "Date",
+    "status": "Status",
+    "file": "File",
+    "adminOnly": "Backups are restricted to administrators.",
+    "state": {
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "interrupted": "Interrupted"
+    },
+    "pathServer": "Folder on the SQL Server host",
+    "serverDefault": "Default folder"
   }
 }

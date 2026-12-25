@@ -5,9 +5,10 @@ import Overview from './tabs/Overview';
 import Processes from './tabs/Processes';
 import Explorer from './tabs/Explorer';
 import Health from './tabs/Health';
+import Backups from './tabs/Backups';
 import { MODULE, connClass, errText, fmtPct, fmtUptime, hitClass, useSnapshot } from './useMysql';
 
-const TABS = ['overview', 'processes', 'sql', 'health'] as const;
+const TABS = ['overview', 'processes', 'sql', 'health', 'backups'] as const;
 type Tab = (typeof TABS)[number];
 const LIVE_MS = 3;
 
@@ -53,6 +54,7 @@ function One({ instanceId }: { instanceId: string }) {
       <div id="my-panel" role="tabpanel" aria-labelledby={`my-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
         {tab === 'overview' ? (snapshot ? <Overview snapshot={snapshot} samples={samples} /> : <p className="text-sm text-hud-muted">{t('loading')}</p>)
           : !isOperator ? <p className="text-sm text-hud-muted">{t('forbidden')}</p>
+          : tab === 'backups' ? (isAdmin ? <Backups instanceId={instanceId} databases={(snapshot?.databases ?? []).map((d) => d.name)} /> : <p className="text-sm text-hud-muted">{t('backups.adminOnly')}</p>)
           : tab === 'processes' ? <Processes instanceId={instanceId} canAct={isOperator} />
           : tab === 'sql' ? <Explorer instanceId={instanceId} database={current} databases={names} onDatabase={setDb} allowWrite={allowWrite} isAdmin={isAdmin} />
           : <Health instanceId={instanceId} cached={snapshot?.maintenance ?? null} canAct={isOperator} isAdmin={isAdmin} />}

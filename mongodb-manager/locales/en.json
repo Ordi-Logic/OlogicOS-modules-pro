@@ -30,7 +30,7 @@
   "header": { "version": "MongoDB {{version}}" },
   "readOnly": { "badge": "READ-ONLY" },
   "mode": { "readOnly": "READ-ONLY MODE", "readWrite": "READ-WRITE MODE" },
-  "tabs": { "overview": "Overview & metrics", "explorer": "Explorer & JSON console", "indexes": "Indexes", "ops": "Active operations" },
+  "tabs": { "overview": "Overview & metrics", "explorer": "Explorer & JSON console", "indexes": "Indexes", "ops": "Active operations", "backups": "Backups" },
   "role": { "PRIMARY": "Primary", "SECONDARY": "Secondary", "ARBITER": "Arbiter", "STANDALONE": "Standalone", "MONGOS": "Router (mongos)", "OTHER": "Other" },
   "stats": {
     "version": "Version", "uptime": "Uptime", "connections": "Connections", "cache": "WiredTiger cache", "dirty": "Dirty pages", "engine": "Storage engine",
@@ -75,6 +75,13 @@
     "saveError": "Unable to save.", "writeWarning": "Read-write mode allows creating/dropping indexes and killing operations. Use a least-privilege account."
   },
   "errors": {
+    "NO_STORAGE": "No backup storage selected.",
+    "BUSY": "A backup of this database is already running.",
+    "QUOTA": "Too many backups queued.",
+    "DISABLED": "Instance disabled.",
+    "READ_ONLY": "Storage is read-only.",
+    "UNAVAILABLE": "Backup tool missing on the server.",
+    "TOO_LARGE": "Backup too large.",
     "AUTH": "Authentication failed or permission denied.", "TIMEOUT": "Timed out.", "CONNECT": "Cannot connect to the server.", "TLS": "TLS error (certificate).",
     "invalid_input": "Invalid input (JSON, operator or limit not allowed).", "invalid_target": "Invalid connection URI.", "read_only": "Read-only mode is enabled on this instance.",
     "FORBIDDEN": "Access to this database is reserved for administrators.", "NOT_FOUND": "Namespace not found.", "INDEX_ERROR": "Index error (conflict or invalid specification).", "error": "Unexpected error."
@@ -100,5 +107,26 @@
     "index.create": "Created index {{target}}",
     "index.drop": "Dropped index {{target}}",
     "op.kill": "Killed operation {{target}}"
+  },
+  "backups": {
+    "intro": "Backs up the selected database to a system storage, as a new timestamped file. The database is not modified.",
+    "database": "Database",
+    "run": "Back up",
+    "none": "No backup for this instance yet.",
+    "date": "Date",
+    "status": "Status",
+    "file": "File",
+    "adminOnly": "Backups are restricted to administrators.",
+    "state": {
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "interrupted": "Interrupted"
+    },
+    "storage": "Storage",
+    "path": "Folder",
+    "choose": "Choose a storage",
+    "noStorage": "No writable storage: add one in the file manager."
   }
 }

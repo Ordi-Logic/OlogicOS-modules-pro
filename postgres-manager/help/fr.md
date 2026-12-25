@@ -18,6 +18,9 @@ Tables, vues, index, fonctions, aperçu des lignes. Console limitée à 15 s et 
 ### Santé & Maintenance
 Lignes mortes, bloat, dernier VACUUM, index inutilisés et `VACUUM ANALYZE`.
 
+### Sauvegardes
+Réservé aux administrateurs. Choisir une base, un dépôt et éventuellement un dossier, puis « Sauvegarder ». Le dépôt et le dossier par défaut de l'instance sont repris s'ils sont configurés. L'historique affiche l'état, le chemin et la taille. La restauration se fait avec les outils natifs de la base.
+
 ### Widget
 État, connexions, cache hit, verrous et requêtes longues.
 

@@ -18,6 +18,9 @@ Tables, views, indexes, functions, row preview. Console limited to 15 s and 500 
 ### Health & Maintenance
 Dead rows, bloat, last VACUUM, unused indexes and `VACUUM ANALYZE`.
 
+### Backups
+Administrators only. Choose a database, a storage and optionally a folder, then "Back up". The instance default storage and folder are used when configured. The history shows status, path and size. Restoring is done with the database native tools.
+
 ### Widget
 State, connections, cache hit, locks and long queries.
 
