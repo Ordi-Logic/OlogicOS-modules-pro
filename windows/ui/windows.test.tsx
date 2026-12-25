@@ -114,7 +114,7 @@ describe('script JEA', () => {
     expect(script).toContain('S-1-5-32-580');
     expect(script).toContain('$env:ProgramFiles\\OlogicOS\\JEA');
     expect(script).not.toMatch(/\\\$JeaConfigName/);
-    expect(script).not.toMatch(/NetFirewall|netsh|Enable-PSRemoting|quickconfig/i);
+    expect(script).not.toMatch(/(?:New|Set|Enable|Disable|Remove|Copy|Rename)-NetFirewall|netsh|Enable-PSRemoting|quickconfig/i);
     expect(script).not.toContain("'-Force'");
   });
   it('autorise toutes les classes CIM et clés de registre envoyées par le collecteur', () => {
@@ -193,7 +193,7 @@ describe('Workspace', () => {
     await open();
     expect(screen.getByTestId('win-reboot-banner')).toHaveTextContent('Redémarrage Windows requis');
     expect(screen.getAllByRole('meter')).toHaveLength(4);
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(screen.getAllByRole('tab')).toHaveLength(6);
     fireEvent.click(screen.getByRole('tab', { name: /Observateur/ }));
     expect(screen.getByTestId('win-events')).toHaveTextContent('Bad block');
     fireEvent.click(screen.getByRole('tab', { name: /Performance/ }));
@@ -256,7 +256,7 @@ describe('hôte hors ligne', () => {
   it('widget : ni jauges ni badges', async () => {
     SNAP = offline();
     const { default: Widget } = await import('./Widget');
-    render(<Widget instanceId="a" />);
+    render(<Widget instanceId="a" mode="single" />);
     expect(await screen.findByTestId('win-widget-offline')).toBeInTheDocument();
     expect(screen.queryByTestId('win-widget-os')).toBeNull();
     expect(screen.queryByTestId('win-widget-services')).toBeNull();

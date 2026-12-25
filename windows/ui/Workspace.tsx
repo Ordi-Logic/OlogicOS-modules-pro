@@ -6,12 +6,13 @@ import Events from './tabs/Events';
 import Performance from './tabs/Performance';
 import Updates from './tabs/Updates';
 import Tasks from './tabs/Tasks';
+import Security from './tabs/Security';
 import ConfirmDialog from './components/ConfirmDialog';
 import Offline from './components/Offline';
 import { API, base, errText, fmtUptime, post, useAction, useWindowsHost, useWindowsUpdates } from './useWindows';
 
-type Tab = 'services' | 'tasks' | 'updates' | 'events' | 'performance';
-const TABS: Tab[] = ['services', 'tasks', 'updates', 'events', 'performance'];
+type Tab = 'services' | 'tasks' | 'security' | 'updates' | 'events' | 'performance';
+const TABS: Tab[] = ['services', 'tasks', 'security', 'updates', 'events', 'performance'];
 
 function Host({ instanceId, tab, setTab }: { instanceId: string; tab: Tab; setTab: (t: Tab) => void }) {
   const { t, i18n } = useTranslation('mod:windows');
@@ -71,6 +72,7 @@ function Host({ instanceId, tab, setTab }: { instanceId: string; tab: Tab; setTa
           <div id="win-panel-main" role="tabpanel" aria-labelledby={`win-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
             {tab === 'services' ? <Services instanceId={instanceId} canAct={canAct} onChanged={refreshNow} />
               : tab === 'tasks' ? <Tasks instanceId={instanceId} canAct={canAct} />
+              : tab === 'security' ? <Security instanceId={instanceId} canAct={canAct} />
               : tab === 'updates' ? <Updates instanceId={instanceId} name={name} data={updates.data} reload={updates.reload} canAct={canAct} isAdmin={isAdmin} />
               : tab === 'events' ? <Events events={s.events} />
               : <Performance samples={samples} processes={s.processes} />}

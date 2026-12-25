@@ -22,6 +22,13 @@ export interface Sample { ts: string; cpu: number | null; memory: number | null 
 export interface Svc { name: string; displayName: string | null; state: string | null; startMode: string | null; account: string | null; monitored: boolean }
 
 export interface Task { path: string; name: string; state: string | null; lastRun: string | null; nextRun: string | null; lastResult: number | null; failed: boolean }
+export interface Posture {
+  defender: { enabled: boolean; realTime: boolean; signatureAgeDays: number | null; lastQuickScan: string | null; lastFullScan: string | null } | null;
+  firewall: { name: string; enabled: boolean }[] | null;
+  bitlocker: { mount: string; type: string | null; protected: boolean }[] | null;
+  admins: { name: string | null; source: string | null; type: string | null }[] | null;
+  failedLogons: { total: number; capped: boolean; accounts: { name: string; count: number }[]; addresses: { name: string; count: number }[] } | null;
+}
 export interface Inventory<T> { checkedAt: string | null; error: string | null; data: T | null; refreshing: boolean }
 export interface PendingUpdate { title: string; kb: string[]; severity: string; sizeMb: number | null; downloaded: boolean; rebootRequired: boolean }
 export interface InstallResult { installed: number; resultCode: number; rebootRequired: boolean }

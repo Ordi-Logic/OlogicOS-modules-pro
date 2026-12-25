@@ -13,6 +13,9 @@ Filter, start, restart, stop (protected services excluded).
 ### Scheduled tasks
 State, last result and next run of the tasks (Microsoft tasks excluded). Run, stop, enable, disable. A failed task raises an alert. Collected every 15 minutes.
 
+### Security
+Defender, firewall, BitLocker, local administrators and failed logons over 24 h (read only). Alerts when Defender is off, its signatures are older than 7 days or a firewall profile is disabled. Collected hourly.
+
 ### Event Viewer
 Critical errors of the last 24 h.
 

@@ -71,7 +71,8 @@
     "events": "Event Viewer",
     "performance": "Performance & processes",
     "updates": "Windows updates",
-    "tasks": "Scheduled tasks"
+    "tasks": "Scheduled tasks",
+    "security": "Security"
   },
   "services": {
     "filter": "Filter services",
@@ -229,6 +230,10 @@
     "task": {
       "failed": "Windows scheduled task failed",
       "recovered": "Windows scheduled task recovered"
+    },
+    "security": {
+      "degraded": "Windows protection disabled or outdated",
+      "recovered": "Windows protection restored"
     }
   },
   "updates": {
@@ -310,7 +315,9 @@
     ],
     "updates.cleared": "{{total}}",
     "task.failed": "{{task}}",
-    "task.recovered": "{{entity.id}}"
+    "task.recovered": "{{entity.id}}",
+    "security.degraded": "{{check}}",
+    "security.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Service action {{target}}",
@@ -355,5 +362,24 @@
     "never": "Never collected",
     "refresh": "Refresh",
     "refreshing": "Collecting…"
+  },
+  "security": {
+    "defender": "Microsoft Defender",
+    "realTime": "Real-time protection",
+    "on": "On",
+    "off": "Off",
+    "unknown": "Not readable on this host",
+    "signatures": "Signatures: {{days}} d",
+    "quickScan": "Last quick scan: {{date}}",
+    "fullScan": "Last full scan: {{date}}",
+    "firewall": "Firewall",
+    "bitlocker": "BitLocker",
+    "protected": "Protected",
+    "unprotected": "Not protected",
+    "admins": "Local administrators",
+    "logons": "Failed logons (24 h)",
+    "capped": "at least {{total}}",
+    "accounts": "Targeted accounts",
+    "addresses": "Source addresses"
   }
 }

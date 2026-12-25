@@ -7,7 +7,7 @@ export async function invoke(ctx, cfg, name, params, timeoutMs) {
   const section = { key: 'fn', commands: [{ name, params }], ...(cfg.transport === 'ssh' ? { prelude: defineLine(name) } : {}) };
   const { fn } = await runSections(ctx, cfg, [section], { timeoutMs });
   // Fonction inconnue du point de terminaison : l'hôte a été préparé avec un script plus ancien.
-  if (fn.errors.some((e) => /CommandNotFound/i.test(e))) throw new WinError('HOST_SCRIPT_OUTDATED');
+  if (!fn.text.trim() && fn.errors.some((e) => /CommandNotFound/i.test(e))) throw new WinError('HOST_SCRIPT_OUTDATED');
   return fn;
 }
 
