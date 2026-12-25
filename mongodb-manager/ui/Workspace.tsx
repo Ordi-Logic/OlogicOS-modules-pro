@@ -5,10 +5,11 @@ import Overview from './tabs/Overview';
 import Explorer from './tabs/Explorer';
 import Indexes from './tabs/Indexes';
 import CurrentOps from './tabs/CurrentOps';
+import Backups from './tabs/Backups';
 import type { Selected } from './components/CollectionPicker';
 import { MODULE, errText, useSnapshot } from './useMongo';
 
-const TABS = ['overview', 'explorer', 'indexes', 'ops'] as const;
+const TABS = ['overview', 'explorer', 'indexes', 'ops', 'backups'] as const;
 type Tab = (typeof TABS)[number];
 const LIVE_MS = 3;
 
@@ -18,6 +19,7 @@ function One({ instanceId }: { instanceId: string }) {
   const inst = data.find((i) => i.id === instanceId);
   const { snapshot, samples, readOnly, error, status, refresh, lastEventAt } = useSnapshot(instanceId);
   const isOperator = useAuthRole(['admin', 'operator']);
+  const isAdmin = useAuthRole(['admin']);
   const [tab, setTab] = useState<Tab>('overview');
   const [selected, setSelected] = useState<Selected | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,6 +47,7 @@ function One({ instanceId }: { instanceId: string }) {
       <div id="mongo-panel" role="tabpanel" aria-labelledby={`mongo-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
         {tab === 'overview' ? (snapshot?.ops ? <Overview snapshot={snapshot} samples={samples} /> : snapshot ? null : <p className="text-sm text-hud-muted">{t('loading')}</p>)
           : !isOperator ? <p className="text-sm text-hud-muted">{t('forbidden')}</p>
+          : tab === 'backups' ? (isAdmin ? <Backups instanceId={instanceId} databases={(snapshot?.databases ?? []).map((d) => d.name)} /> : <p className="text-sm text-hud-muted">{t('backups.adminOnly')}</p>)
           : tab === 'explorer' ? <Explorer instanceId={instanceId} selected={selected} onSelect={setSelected} />
           : tab === 'indexes' ? <Indexes instanceId={instanceId} selected={selected} onSelect={setSelected} canWrite={canWrite} />
           : <CurrentOps instanceId={instanceId} canWrite={canWrite} slowSec={slowSec} />}

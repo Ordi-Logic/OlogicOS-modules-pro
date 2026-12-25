@@ -7,10 +7,11 @@ import Indexes from './tabs/Indexes';
 import Activity from './tabs/Activity';
 import Jobs from './tabs/Jobs';
 import Console from './tabs/Console';
+import Backups from './tabs/Backups';
 import { MODULE, errText, useSnapshot } from './useSqlServer';
 import { useInstances } from '@ologicos/sdk';
 
-const TABS = ['overview', 'databases', 'indexes', 'activity', 'jobs', 'console'] as const;
+const TABS = ['overview', 'databases', 'indexes', 'activity', 'jobs', 'console', 'backups'] as const;
 type Tab = (typeof TABS)[number];
 const LIVE_MS = 3;
 
@@ -44,6 +45,7 @@ function One({ instanceId }: { instanceId: string }) {
       </div>
       <div id="mssql-panel" role="tabpanel" aria-labelledby={`mssql-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
         {tab === 'overview' ? (snapshot ? <Overview snapshot={snapshot} samples={samples} /> : <p className="text-sm text-hud-muted">{t('loading')}</p>)
+          : tab === 'backups' ? (isAdmin ? <Backups instanceId={instanceId} databases={(snapshot?.databases ?? []).map((d) => d.name)} /> : <p className="text-sm text-hud-muted">{t('backups.adminOnly')}</p>)
           : tab === 'databases' ? (snapshot ? <Databases snapshot={snapshot} /> : <p className="text-sm text-hud-muted">{t('loading')}</p>)
           : !isOperator ? <p className="text-sm text-hud-muted">{t('forbidden')}</p>
           : tab === 'indexes' ? <Indexes instanceId={instanceId} databases={snapshot?.databases ?? []} canWrite={canWrite} isAdmin={isAdmin} onChanged={() => void reload()} />

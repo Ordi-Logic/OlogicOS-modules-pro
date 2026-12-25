@@ -6,6 +6,7 @@ import * as V from './validate.js';
 import { PgErr } from './validate.js';
 import * as Q from './queries.js';
 import { startDump } from './dump.js';
+import { createBackupRoutes } from './backupRoutes.js';
 
 const MASK = '********';
 const str = (max = 255) => ({ type: 'string', maxLength: max });
@@ -28,6 +29,7 @@ export const isReadOnly = (inst) => inst.config?.allowWriteQueries !== true;
 
 export async function createRoutes(ctx) {
   const { router, getInstance } = ctx;
+  createBackupRoutes(ctx);
   const act = { preHandler: router.requireRole('admin', 'operator') };
   const adminOnly = { preHandler: router.requireRole('admin') };
   const userOf = (req) => req.currentUser && String(req.currentUser._id ?? req.currentUser.id);

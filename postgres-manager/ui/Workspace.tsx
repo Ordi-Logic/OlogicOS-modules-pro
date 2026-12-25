@@ -5,9 +5,10 @@ import Overview from './tabs/Overview';
 import Activity from './tabs/Activity';
 import Explorer from './tabs/Explorer';
 import Maintenance from './tabs/Maintenance';
+import Backups from './tabs/Backups';
 import { MODULE, cacheClass, connClass, errText, fmtPct, fmtUptime, useSnapshot } from './usePostgres';
 
-const TABS = ['overview', 'activity', 'sql', 'maintenance'] as const;
+const TABS = ['overview', 'activity', 'sql', 'maintenance', 'backups'] as const;
 type Tab = (typeof TABS)[number];
 const LIVE_MS = 3;
 const TEMPLATES = new Set(['template0', 'template1']);
@@ -54,6 +55,7 @@ function One({ instanceId }: { instanceId: string }) {
       <div id="pg-panel" role="tabpanel" aria-labelledby={`pg-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
         {tab === 'overview' ? (snapshot ? <Overview snapshot={snapshot} samples={samples} /> : <p className="text-sm text-hud-muted">{t('loading')}</p>)
           : !isOperator ? <p className="text-sm text-hud-muted">{t('forbidden')}</p>
+          : tab === 'backups' ? (isAdmin ? <Backups instanceId={instanceId} databases={(snapshot?.databases ?? []).map((d) => d.name)} /> : <p className="text-sm text-hud-muted">{t('backups.adminOnly')}</p>)
           : tab === 'activity' ? <Activity instanceId={instanceId} canAct={isOperator} />
           : !current ? <p className="text-sm text-hud-muted">{t('loading')}</p>
           : tab === 'sql' ? <Explorer instanceId={instanceId} database={current} allowWrite={allowWrite} isAdmin={isAdmin} />

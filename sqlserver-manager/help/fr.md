@@ -24,6 +24,9 @@ Statut, historique et démarrage (absent de l'édition Express).
 ### Console T-SQL
 Requêtes avec export CSV ou JSON.
 
+### Sauvegardes
+Réservé aux administrateurs. Choisir une base, éventuellement un dossier **sur le serveur SQL**, puis « Sauvegarder ». Le fichier `.bak` reste sur le serveur SQL. L'historique affiche l'état et le chemin.
+
 ### Widget
 PLE, req/s, blocages, sauvegardes en retard et jobs en échec.
 

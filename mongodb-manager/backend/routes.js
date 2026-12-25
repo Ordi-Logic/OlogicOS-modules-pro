@@ -4,6 +4,7 @@ import { stateOf, loadLatest, loadHistory, audit } from './state.js';
 import * as A from './admin.js';
 import * as V from './validate.js';
 import { prepare, execute } from './query.js';
+import { createBackupRoutes } from './backupRoutes.js';
 
 const MASK = '********';
 const str = (max = 255) => ({ type: 'string', maxLength: max });
@@ -43,6 +44,7 @@ export function redactUri(uri) {
 
 export async function createRoutes(ctx) {
   const { router, getInstance } = ctx;
+  createBackupRoutes(ctx);
   const act = { preHandler: router.requireRole('admin', 'operator') };
   const userOf = (req) => req.currentUser && String(req.currentUser._id ?? req.currentUser.id);
   const roleOf = (req) => req.currentUser?.role;

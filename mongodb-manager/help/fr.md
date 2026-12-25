@@ -18,6 +18,9 @@ Lister, créer (unique, sparse, TTL) et supprimer.
 ### Opérations actives
 Voir les opérations en cours et les interrompre.
 
+### Sauvegardes
+Réservé aux administrateurs. Choisir une base, un dépôt et éventuellement un dossier, puis « Sauvegarder ». Le dépôt et le dossier par défaut de l'instance sont repris s'ils sont configurés. L'historique affiche l'état, le chemin et la taille. La restauration se fait avec les outils natifs de la base.
+
 ### Widget
 Opérations par seconde, replica set et alertes.
 

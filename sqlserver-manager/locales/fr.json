@@ -51,7 +51,8 @@
     "indexes": "Index & optimisation",
     "activity": "Activité & blocages",
     "jobs": "Jobs SQL Agent",
-    "console": "Console T-SQL"
+    "console": "Console T-SQL",
+    "backups": "Sauvegardes"
   },
   "stats": {
     "memory": "Mémoire SQL Server",
@@ -206,6 +207,13 @@
     "privileges": "Droits requis : VIEW SERVER STATE, VIEW ANY DEFINITION, VIEW DATABASE STATE ; dans msdb : db_datareader + SQLAgentReaderRole (SQLAgentOperatorRole pour démarrer des jobs)."
   },
   "errors": {
+    "NO_STORAGE": "Aucun dépôt de sauvegarde choisi.",
+    "BUSY": "Une sauvegarde de cette base est déjà en cours.",
+    "QUOTA": "Trop de sauvegardes en attente.",
+    "DISABLED": "Instance désactivée.",
+    "READ_ONLY": "Dépôt en lecture seule.",
+    "UNAVAILABLE": "Outil de sauvegarde absent du serveur.",
+    "TOO_LARGE": "Sauvegarde trop volumineuse.",
     "AUTH": "Authentification échouée.",
     "TIMEOUT": "Délai dépassé.",
     "CONNECT": "Connexion au serveur impossible.",
@@ -269,5 +277,24 @@
     "session.kill": "Fermeture de la session {{target}}",
     "job.start": "Lancement du job {{target}}",
     "query.write": "Requête en écriture sur {{target}}"
+  },
+  "backups": {
+    "intro": "Sauvegarde complète (BACKUP DATABASE) : le fichier .bak est écrit sur le serveur SQL lui-même, il n'est pas copié vers le stockage du système.",
+    "database": "Base",
+    "run": "Sauvegarder",
+    "none": "Aucune sauvegarde pour cette instance.",
+    "date": "Date",
+    "status": "État",
+    "file": "Fichier",
+    "adminOnly": "Les sauvegardes sont réservées aux administrateurs.",
+    "state": {
+      "queued": "En file",
+      "running": "En cours",
+      "done": "Terminée",
+      "failed": "Échec",
+      "interrupted": "Interrompue"
+    },
+    "pathServer": "Dossier sur le serveur SQL",
+    "serverDefault": "Dossier par défaut"
   }
 }

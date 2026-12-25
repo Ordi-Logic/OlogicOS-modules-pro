@@ -4,6 +4,7 @@ import { stateOf, loadLatest, loadHistory, audit } from './state.js';
 import * as M from './maintenance.js';
 import * as V from './validate.js';
 import { SqlErr } from './validate.js';
+import { createBackupRoutes } from './backupRoutes.js';
 
 const MASK = '********';
 const str = (max = 255) => ({ type: 'string', maxLength: max });
@@ -23,6 +24,7 @@ export function assertWritable(inst) {
 
 export async function createRoutes(ctx) {
   const { router, getInstance } = ctx;
+  createBackupRoutes(ctx);
   const act = { preHandler: router.requireRole('admin', 'operator') };
   const userOf = (req) => req.currentUser && String(req.currentUser._id ?? req.currentUser.id);
   const roleOf = (req) => req.currentUser?.role;

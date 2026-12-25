@@ -18,6 +18,9 @@ List, create (unique, sparse, TTL) and drop.
 ### Active operations
 View running operations and kill them.
 
+### Backups
+Administrators only. Choose a database, a storage and optionally a folder, then "Back up". The instance default storage and folder are used when configured. The history shows status, path and size. Restoring is done with the database native tools.
+
 ### Widget
 Operations per second, replica set and alerts.
 

@@ -279,3 +279,16 @@ describe('Settings', () => {
     expect(screen.getByText(/seront possibles pour les administrateurs/)).toBeInTheDocument();
   });
 });
+
+describe('Sauvegardes', () => {
+  it('lance une sauvegarde depuis l’onglet', async () => {
+    const previous = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (url: string, opts?: { method?: string }) => (url.endsWith('/backups') && !opts?.method
+      ? { backups: [], storages: [{ ref: 'ftp:1', name: 'NAS' }], defaultStorage: 'NAS', defaultPath: '' } : previous(url, opts)));
+    const { default: Backups } = await import('./tabs/Backups');
+    render(<Backups instanceId="a" databases={['app']} />);
+    if (true) await screen.findByRole('option', { name: 'NAS' });
+    fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder' }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringMatching(/instances\/a\/backups$/), { method: 'POST', json: { database: 'app', storage: 'ftp:1' } }));
+  });
+});

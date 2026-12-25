@@ -52,7 +52,8 @@
     "overview": "Vue d'ensemble & bases",
     "processes": "Processus & verrous",
     "sql": "Explorateur & console SQL",
-    "health": "Santé des tables"
+    "health": "Santé des tables",
+    "backups": "Sauvegardes"
   },
   "stats": {
     "connections": "Connexions",
@@ -223,6 +224,10 @@
     "saveError": "Enregistrement impossible."
   },
   "errors": {
+    "NO_STORAGE": "Aucun dépôt de sauvegarde choisi.",
+    "BUSY": "Une sauvegarde de cette base est déjà en cours.",
+    "QUOTA": "Trop de sauvegardes en attente.",
+    "DISABLED": "Instance désactivée.",
     "AUTH": "Authentification échouée.",
     "TIMEOUT": "Délai dépassé.",
     "CONNECT": "Connexion au serveur impossible.",
@@ -289,5 +294,26 @@
     "table.optimize": "Optimisation de la table {{target}}",
     "query.write": "Requête en écriture sur {{target}}",
     "dump": "Export de la base {{target}}"
+  },
+  "backups": {
+    "intro": "Sauvegarde la base choisie vers un dépôt du système, dans un nouveau fichier horodaté. La base n'est pas modifiée.",
+    "database": "Base",
+    "run": "Sauvegarder",
+    "none": "Aucune sauvegarde pour cette instance.",
+    "date": "Date",
+    "status": "État",
+    "file": "Fichier",
+    "adminOnly": "Les sauvegardes sont réservées aux administrateurs.",
+    "state": {
+      "queued": "En file",
+      "running": "En cours",
+      "done": "Terminée",
+      "failed": "Échec",
+      "interrupted": "Interrompue"
+    },
+    "storage": "Dépôt",
+    "path": "Dossier",
+    "choose": "Choisir un dépôt",
+    "noStorage": "Aucun dépôt accessible en écriture : ajoutez-en un dans le gestionnaire de fichiers."
   }
 }

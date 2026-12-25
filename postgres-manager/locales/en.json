@@ -55,7 +55,8 @@
     "overview": "Overview & Databases",
     "activity": "Activity & Locks",
     "sql": "Explorer & SQL Console",
-    "maintenance": "Health & Maintenance"
+    "maintenance": "Health & Maintenance",
+    "backups": "Backups"
   },
   "stats": {
     "connections": "Connections",
@@ -230,6 +231,11 @@
     "saveError": "Unable to save."
   },
   "errors": {
+    "NO_STORAGE": "No backup storage selected.",
+    "BUSY": "A backup of this database is already running.",
+    "QUOTA": "Too many backups queued.",
+    "DISABLED": "Instance disabled.",
+    "TOO_LARGE": "Backup too large.",
     "AUTH": "Authentication failed.",
     "TIMEOUT": "Timed out.",
     "CONNECT": "Cannot reach the server.",
@@ -295,5 +301,26 @@
     "reindex": "Reindex of {{target}}",
     "query.write": "Write query on {{target}}",
     "dump": "Database dump {{target}}"
+  },
+  "backups": {
+    "intro": "Backs up the selected database to a system storage, as a new timestamped file. The database is not modified.",
+    "database": "Database",
+    "run": "Back up",
+    "none": "No backup for this instance yet.",
+    "date": "Date",
+    "status": "Status",
+    "file": "File",
+    "adminOnly": "Backups are restricted to administrators.",
+    "state": {
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "interrupted": "Interrupted"
+    },
+    "storage": "Storage",
+    "path": "Folder",
+    "choose": "Choose a storage",
+    "noStorage": "No writable storage: add one in the file manager."
   }
 }

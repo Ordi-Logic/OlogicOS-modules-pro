@@ -18,6 +18,9 @@ Schemas, tables, views, routines, row preview. Console limited to 15 s and 500 r
 ### Table health
 Fragmentation, `ANALYZE TABLE` and `OPTIMIZE TABLE` (administrators: heavy lock and I/O).
 
+### Backups
+Administrators only. Choose a database, a storage and optionally a folder, then "Back up". The instance default storage and folder are used when configured. The history shows status, path and size. Restoring is done with the database native tools.
+
 ### Widget
 State, connections, qps, blocking locks and slow queries.
 
