@@ -10,7 +10,7 @@ export interface Drive { drive: string; label: string | null; sizeGb: number; fr
 export interface EventEntry { time: string | null; log: string | null; provider: string | null; id: number | null; level: number | null; recordId: number | null; message: string | null }
 export interface Proc { name: string | null; pid: number | null; cpuPct: number; memoryMb: number }
 export interface Snapshot {
-  ts: string; status: InstanceStatus; error?: string; transport: 'winrm' | 'ssh';
+  ts: string; status: InstanceStatus; error?: string; lastOkAt?: string | null; transport: 'winrm' | 'ssh';
   hostname: string | null; domain: string | null;
   os: { name: string | null; version: string | null; build: string | null; arch: string | null };
   uptimeSec: number | null; rebootPending: boolean;

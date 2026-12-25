@@ -1,5 +1,7 @@
-// Corps des fonctions PowerShell de mise à jour et de redémarrage, pour le transport SSH (en WinRM, elles sont définies
-// sur l'hôte par le script JEA). Copie de ceux de ui/jeaScript.ts : un test vérifie que les deux sont identiques.
+// Corps des fonctions PowerShell dédiées (`Get-Ologic*`, …). Source unique : le script JEA (ui/jeaScript.ts) les déclare sur
+// l'hôte pour WinRM, et le transport SSH les définit à la volée (defineLine). Constantes : rien de variable n'y entre,
+// les paramètres sont passés par le pipeline et bornés par le bloc `param` de la fonction.
+// Importé par le navigateur : aucune dépendance Node hors du corps de defineLine.
 export const FUNCTIONS = {
   'Get-OlogicWindowsUpdates': `
 $session = New-Object -ComObject Microsoft.Update.Session

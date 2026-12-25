@@ -1,8 +1,7 @@
 // Mises à jour Windows et redémarrage : recherche, installation, cache par instance et verrou d'exécution.
 // Partagé par les routes, le job `updates` et les outils MCP. Les opérations ne sont liées à aucune requête :
 // une coupure du navigateur ou le délai MCP ne les interrompt pas.
-import { runSections } from './collector.js';
-import { defineLine } from './updateFunctions.js';
+import { invoke, parseFnJson as json } from './invoke.js';
 import { normConfig, WinError } from './validate.js';
 import { stateOf } from './state.js';
 
@@ -42,22 +41,13 @@ async function save(ctx, id, patch) {
   ctx.events.emit('windows.metrics', { updates: true }, { instanceId: id, severity: 'info' });
 }
 
-/** Exécute une des fonctions Ologic sur l'hôte. */
-async function invoke(ctx, cfg, name, params, timeoutMs) {
-  const section = { key: 'fn', commands: [{ name, params }], ...(cfg.transport === 'ssh' ? { prelude: defineLine(name) } : {}) };
-  const { fn } = await runSections(ctx, cfg, [section], { timeoutMs });
-  if (fn.errors.some((e) => /CommandNotFound/i.test(e))) throw new WinError('UPDATES_UNAVAILABLE');
-  return fn;
-}
-
-function json(text) {
-  try { return JSON.parse(text); } catch { throw new WinError('PROTOCOL'); }
-}
-
 const list = (v) => {
   const x = v && typeof v === 'object' && !Array.isArray(v) && 'value' in v ? v.value : v;
   return x === null || x === undefined ? [] : [].concat(x);
 };
+
+// Certains titres français de Microsoft écrivent « 2267602 Ko » pour « KB2267602 » : corrigé seulement pour un KB annoncé.
+const fixTitle = (title, kbs) => kbs.reduce((t, k) => t.replace(new RegExp(`(?<![\\d.])${k}[ \\u00a0]+Ko(?![\\p{L}\\d])`, 'gu'), `KB${k}`), title);
 
 /** Sortie de Get-OlogicWindowsUpdates. PowerShell 5.1 : rien pour un tableau vide, un objet nu pour un seul élément. */
 export function parseUpdates(text) {
@@ -65,9 +55,10 @@ export function parseUpdates(text) {
   if (!t) return [];
   return list(json(t)).filter((u) => u && typeof u === 'object').slice(0, 500).map((u) => {
     if (typeof u.Title !== 'string') throw new WinError('PROTOCOL');
+    const kb = list(u.KBArticleIDs).map(String).filter((k) => /^\d{4,10}$/.test(k));
     return {
-      title: u.Title.slice(0, 512),
-      kb: list(u.KBArticleIDs).map(String).filter((k) => /^\d{4,10}$/.test(k)),
+      title: fixTitle(u.Title, kb).slice(0, 512),
+      kb,
       severity: String(u.MsrcSeverity || 'Unspecified').slice(0, 32),
       sizeMb: Number.isFinite(Number(u.SizeMb)) ? Number(u.SizeMb) : null,
       downloaded: u.IsDownloaded === true,
@@ -108,7 +99,7 @@ export function scan(ctx, instance) {
 }
 
 /** Erreurs qui garantissent que rien n'a démarré sur l'hôte. Toute autre coupure laisse le résultat indéterminé. */
-const NOT_STARTED = new Set(['AUTH', 'AUTH_UNSUPPORTED', 'TLS', 'HOST_KEY', 'NOT_FOUND', 'INVALID_TARGET', 'invalid_target', 'invalid_auth', 'UPDATES_UNAVAILABLE']);
+const NOT_STARTED = new Set(['AUTH', 'AUTH_UNSUPPORTED', 'TLS', 'HOST_KEY', 'NOT_FOUND', 'INVALID_TARGET', 'invalid_target', 'invalid_auth', 'HOST_SCRIPT_OUTDATED']);
 
 /** Télécharge et installe. Retourne { installed, resultCode, rebootRequired }. */
 export async function install(ctx, instance, { autoReboot = false } = {}) {

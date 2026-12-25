@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Meter, StatusDot, useInstances, type WidgetProps } from '@ologicos/sdk';
+import Offline from './components/Offline';
 import { fmtUptime, useWindowsHost, useWindowsUpdates } from './useWindows';
 
 const badge = 'rounded border border-current px-1.5 py-0.5 text-xs';
 
 function Single({ instanceId, compact }: { instanceId: string; compact?: boolean }) {
-  const { t } = useTranslation('mod:windows');
+  const { t, i18n } = useTranslation('mod:windows');
   const { data = [] } = useInstances('windows');
   const inst = data.find((i) => i.id === instanceId);
   const { snapshot: s, status } = useWindowsHost(instanceId);
@@ -15,7 +16,7 @@ function Single({ instanceId, compact }: { instanceId: string; compact?: boolean
   return (
     <div className="flex h-full flex-col gap-2 p-3" data-testid="win-widget">
       <div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium" data-testid="win-widget-host">{s?.hostname ?? inst?.name ?? '—'}</span><StatusDot status={status} /></div>
-      {s?.os ? (
+      {s?.error ? <Offline snapshot={s} lang={i18n.language} testId="win-widget-offline" /> : s?.os ? (
         <>
           <p className="truncate text-xs text-hud-muted" data-testid="win-widget-os">{s.os.name ?? '—'} · {t('widget.uptime', { uptime: fmtUptime(s.uptimeSec, t) })}</p>
           <div className="flex flex-col gap-1.5">

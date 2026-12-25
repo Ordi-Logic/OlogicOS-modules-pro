@@ -61,7 +61,10 @@
     "uptime": "Up {{uptime}}",
     "refreshing": "Collecting…",
     "rebootRequired": "Windows reboot required",
-    "unreachable": "Last collection failed: {{reason}}"
+    "offline": "Offline",
+    "failed": "Collection failed",
+    "lastData": "Last data received: {{date}}",
+    "noData": "No data received yet"
   },
   "tabs": {
     "services": "Windows services",
@@ -180,11 +183,11 @@
     "UNAVAILABLE": "No data available",
     "forbidden": "Action not allowed",
     "UPDATE_IN_PROGRESS": "A search, installation or reboot is already running on this server",
-    "UPDATES_UNAVAILABLE": "Function missing on the host: run the WinRM HTTPS + JEA setup script again",
     "UPDATE_SCAN_FAILED": "Windows Update could not run the search",
     "UPDATE_INSTALL_FAILED": "Windows reported an error while downloading or installing",
     "UPDATE_OUTCOME_UNKNOWN": "Unknown outcome (timeout or dropped connection): the installation may have continued on the server",
-    "REBOOT_FAILED": "Windows refused the reboot"
+    "REBOOT_FAILED": "Windows refused the reboot",
+    "HOST_SCRIPT_OUTDATED": "Function missing on the host: run the WinRM HTTPS + JEA setup script again"
   },
   "events": {
     "metrics": "Windows metrics",

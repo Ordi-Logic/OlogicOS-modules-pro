@@ -1,5 +1,6 @@
 // Script PowerShell d'activation WinRM HTTPS + JEA, généré dans le navigateur. Les autorisations ci-dessous doivent couvrir
 // exactement ce que backend/telemetryScript.js envoie (vérifié par les tests du module).
+import { FUNCTIONS } from '../backend/functions.js';
 
 export const CIM_CLASSES = [
   'Win32_OperatingSystem', 'Win32_ComputerSystem', 'Win32_Processor', 'Win32_LogicalDisk',
@@ -40,6 +41,12 @@ export function generatePassword(length = 28) {
     if (sets.every((set) => [...p].some((c) => set.includes(c)))) return p;
   }
 }
+
+const indent = (body: string) => body.replace(/^\n|\n$/g, '').replace(/^(?=.)/gm, '            ');
+/** Déclaration des fonctions dédiées, dans l'ordre de backend/functions.js. */
+const jeaFunctions = () => Object.entries(FUNCTIONS)
+  .map(([name, body]) => `    @{\n        Name = '${name}'\n        ScriptBlock = {\n${indent(body)}\n        }\n    }`)
+  .join(',\n');
 
 export function buildJeaScript({ password, configurationName = DEFAULT_CONFIGURATION, lang = 'fr' }: { password: string; configurationName?: string; lang?: string }) {
   if (!isUsablePassword(password)) throw new Error('invalid_password');
@@ -97,61 +104,7 @@ $roleCapPath = "$jeaDir\\OlogicOS.psrc"
 $psscPath    = "$jeaDir\\OlogicOS.pssc"
 
 $jeaFunctions = @(
-    @{
-        Name = 'Get-OlogicWindowsUpdates'
-        ScriptBlock = {
-            $session = New-Object -ComObject Microsoft.Update.Session
-            $searcher = $session.CreateUpdateSearcher()
-            $result = $searcher.Search("IsInstalled=0 and IsHidden=0")
-            $updates = foreach ($u in $result.Updates) {
-                [PSCustomObject]@{
-                    Title          = $u.Title
-                    KBArticleIDs   = @($u.KBArticleIDs)
-                    MsrcSeverity   = if ($u.MsrcSeverity) { $u.MsrcSeverity } else { "Unspecified" }
-                    SizeMb         = [math]::Round($u.MaxDownloadSize / 1MB, 1)
-                    IsDownloaded   = $u.IsDownloaded
-                    RebootRequired = $u.RebootRequired
-                }
-            }
-            @($updates) | ConvertTo-Json -Compress
-        }
-    },
-    @{
-        Name = 'Install-OlogicWindowsUpdates'
-        ScriptBlock = {
-            param([switch]$AutoReboot)
-            $session = New-Object -ComObject Microsoft.Update.Session
-            $searcher = $session.CreateUpdateSearcher()
-            $updatesToInstall = $searcher.Search("IsInstalled=0 and IsHidden=0").Updates
-            if ($updatesToInstall.Count -eq 0) {
-                return (@{ installed = 0; resultCode = 2; rebootRequired = $false } | ConvertTo-Json -Compress)
-            }
-            $downloader = $session.CreateUpdateDownloader()
-            $downloader.Updates = $updatesToInstall
-            $downloader.Download() | Out-Null
-
-            $installer = $session.CreateUpdateInstaller()
-            $installer.Updates = $updatesToInstall
-            $installResult = $installer.Install()
-
-            if ($AutoReboot -and $installResult.RebootRequired) {
-                Restart-Computer -Force
-            }
-            @{
-                installed      = $updatesToInstall.Count
-                resultCode     = $installResult.ResultCode
-                rebootRequired = $installResult.RebootRequired
-            } | ConvertTo-Json -Compress
-        }
-    },
-    @{
-        Name = 'Restart-OlogicComputer'
-        ScriptBlock = {
-            & "$env:SystemRoot\\System32\\shutdown.exe" /r /f /t 15 /d p:0:0 /c 'OlogicOS'
-            if ($LASTEXITCODE -ne 0) { throw 'OlogicRebootFailed' }
-            @{ scheduled = $true; delaySec = 15 } | ConvertTo-Json -Compress
-        }
-    }
+${jeaFunctions()}
 )
 
 New-PSRoleCapabilityFile -Path $roleCapPath \`
@@ -173,7 +126,7 @@ New-PSRoleCapabilityFile -Path $roleCapPath \`
         @{ Name = 'Stop-Service'; Parameters = @(@{ Name = 'Name'; ValidatePattern = ${psQuote(guarded)} }) },
         @{ Name = 'Restart-Service'; Parameters = @(@{ Name = 'Name'; ValidatePattern = ${psQuote(guarded)} }) }
     ) \`
-    -VisibleFunctions @('Get-OlogicWindowsUpdates', 'Install-OlogicWindowsUpdates', 'Restart-OlogicComputer') \`
+    -VisibleFunctions @(${list(Object.keys(FUNCTIONS))}) \`
     -FunctionDefinitions $jeaFunctions \`
     -VisibleProviders @('Registry')
 

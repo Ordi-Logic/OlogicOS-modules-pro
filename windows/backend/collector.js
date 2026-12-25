@@ -9,6 +9,10 @@ export const transportOf = (cfg) => (cfg.transport === 'ssh' ? ssh : winrm);
 export const runSections = (ctx, cfg, sections, opts) => transportOf(cfg).runSections(ctx, cfg, sections, opts);
 
 const FAIL_BEFORE_DOWN = 3;
+// Inférieur au délai d'un job (60 s) : sinon le planificateur abandonne le premier et l'échec n'est jamais compté.
+export const COLLECT_TIMEOUT_MS = 45_000;
+// L'hôte ne répond pas : affiché « hors ligne » dès le premier échec (l'alerte attend le troisième).
+const UNREACHABLE = new Set(['CONNECT', 'TIMEOUT', 'CLOSED']);
 const DEFAULTS = { cpu: 90, memory: 90, diskFree: 15 };
 // Hystérésis : une valeur qui oscille autour du seuil ne doit pas ouvrir/fermer l'alerte à chaque cycle.
 const HYSTERESIS = { cpu: 5, memory: 3, diskFree: 1 };
@@ -162,10 +166,12 @@ const live = (ctx, id, payload) => ctx.events.emit('windows.metrics', payload, {
 
 async function fail(instance, ctx, st, code, now) {
   st.failures += 1;
-  const status = st.failures >= FAIL_BEFORE_DOWN ? 'down' : 'degraded';
-  st.snapshot = { ...(st.snapshot ?? {}), ts: new Date(now).toISOString(), status, error: code };
+  const status = st.failures >= FAIL_BEFORE_DOWN || UNREACHABLE.has(code) ? 'down' : 'degraded';
+  const prev = st.snapshot ?? {};
+  const lastOkAt = prev.lastOkAt ?? (prev.os && !prev.error ? prev.ts : null);
+  st.snapshot = { ...prev, lastOkAt, ts: new Date(now).toISOString(), status, error: code };
   live(ctx, instance.id, { status, error: code, ts: st.snapshot.ts });
-  if (status === 'down' && !st.alerts.down) {
+  if (st.failures >= FAIL_BEFORE_DOWN && !st.alerts.down) {
     st.alerts.down = true;
     emitter(ctx, instance.id)('windows.host.offline', { error: code }, 'critical');
   }
@@ -180,7 +186,7 @@ async function go(instance, ctx, st, now, signal) {
   let cfg; let snap;
   try {
     cfg = normConfig(instance.config);
-    const sec = await runSections(ctx, cfg, SECTIONS, { timeoutMs: 60_000, signal });
+    const sec = await runSections(ctx, cfg, SECTIONS, { timeoutMs: COLLECT_TIMEOUT_MS, signal });
     if (signal?.aborted) return { status: 'unknown' };
     snap = buildSnapshot(sec, cfg, now);
   } catch (e) {
@@ -192,6 +198,7 @@ async function go(instance, ctx, st, now, signal) {
   transitions(snap, cfg, st, th, emitter(ctx, instance.id));
   const a = st.alerts;
   snap.alertServices = a.services;
+  snap.lastOkAt = snap.ts;
   if (a.cpu || a.memory || a.disks.length || a.services.length) snap.status = 'degraded';
   st.snapshot = snap;
   const sample = { ts: snap.ts, cpu: snap.cpu.usagePct, memory: snap.memory.usedPct, disks: snap.disks.map((d) => ({ drive: d.drive, usedPct: d.usedPct })) };

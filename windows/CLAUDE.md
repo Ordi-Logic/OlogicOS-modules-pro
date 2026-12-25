@@ -5,7 +5,7 @@ Supervision sans agent (WinRM ou SSH), une seule description de collecte. Recett
 - **Source unique** : `backend/telemetryScript.js` (pipelines de cmdlets en données). WinRM : PSRP via `ctx.connectors.winrm` ; SSH : rendu PowerShell par `renderScript()` sur stdin de `powershell.exe -Command -`.
 - **JEA = `NoLanguage`** : aucune variable, hashtable ni scriptblock dans une section ; pourcentages/uptime/tris dans `collector.js`. Le `.psrc` déclare `ModulesToImport` ; **ne jamais utiliser `Select-Object -Property`** dans une section (proxy JEA).
 - Ajouter cmdlet/paramètre/classe CIM/clé de registre ⇒ l'autoriser dans `ui/jeaScript.ts` (hôtes déjà préparés : réexécuter le script).
-- Doublons à garder identiques (testés) : `PROTECTED_SERVICES` (`backend/validate.js` / `ui/jeaScript.ts`) ; corps des fonctions de mise à jour (`ui/jeaScript.ts` / `backend/updateFunctions.js`).
+- Doublons à garder identiques (testés) : `PROTECTED_SERVICES` (`backend/validate.js` / `ui/jeaScript.ts`) ; Les corps des fonctions PowerShell dédiées ont une **source unique**, `backend/functions.js` (importé par `ui/jeaScript.ts`) ; appel par `backend/invoke.js`.
 - Nom de service validé par `checkService()` avant tout usage (jokers de `-Name`, filtre WQL).
 - Valeur vide du formulaire = défaut du manifeste : « endpoint standard » stocké `Microsoft.PowerShell`, « pas d'empreinte » stocké `none`.
 - `windows.service.stopped` doit être dans `ALERT_TYPES` de `modules/incident-center/backend/classify.js`.
