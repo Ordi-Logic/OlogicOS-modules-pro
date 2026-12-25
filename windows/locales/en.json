@@ -73,7 +73,8 @@
     "updates": "Windows updates",
     "tasks": "Scheduled tasks",
     "security": "Security",
-    "processes": "Processes and sessions"
+    "processes": "Processes and sessions",
+    "health": "Health and certificates"
   },
   "services": {
     "filter": "Filter services",
@@ -238,6 +239,14 @@
     "security": {
       "degraded": "Windows protection disabled or outdated",
       "recovered": "Windows protection restored"
+    },
+    "physicaldisk": {
+      "unhealthy": "Windows physical disk unhealthy",
+      "recovered": "Windows physical disk recovered"
+    },
+    "certificate": {
+      "expiring": "Windows certificate expiring",
+      "recovered": "Windows certificate renewed or removed"
     }
   },
   "updates": {
@@ -321,7 +330,11 @@
     "task.failed": "{{task}}",
     "task.recovered": "{{entity.id}}",
     "security.degraded": "{{check}}",
-    "security.recovered": "{{entity.id}}"
+    "security.recovered": "{{entity.id}}",
+    "physicaldisk.unhealthy": "{{disk}} ({{health}})",
+    "physicaldisk.recovered": "{{entity.id}}",
+    "certificate.expiring": "{{commonName}} ({{days}} d)",
+    "certificate.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Service action {{target}}",
@@ -412,5 +425,27 @@
     "confirmSession": "{{action}}: {{user}}",
     "disconnectWarn": "The session is disconnected; its programs keep running.",
     "logoffWarn": "The session is closed: unsaved work is lost."
+  },
+  "health": {
+    "disks": "Physical disks",
+    "certificates": "Computer certificates",
+    "disk": "Disk",
+    "state": "Health",
+    "wear": "Wear (%)",
+    "temperature": "Temperature (°C)",
+    "errors": "Uncorrected errors",
+    "noDisk": "No physical disk reported (common on a virtual machine).",
+    "unknown": "Not readable on this host",
+    "subject": "Subject",
+    "issuer": "Issuer",
+    "expires": "Expires",
+    "expired": "Expired",
+    "daysLeft": "in {{days}} d",
+    "noCert": "No certificate.",
+    "s": {
+      "Healthy": "Healthy",
+      "Warning": "Warning",
+      "Unhealthy": "Unhealthy"
+    }
   }
 }

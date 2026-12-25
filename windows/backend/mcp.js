@@ -163,3 +163,5 @@ export const listProcesses = (_a, ctx) => guard(async () => ({ instanceId: ctx.i
 export const listSessions = (_a, ctx) => guard(async () => ({ instanceId: ctx.instance.id, sessions: await P.listSessions(ctx, normConfig(ctx.instance.config)) }));
 export const killProcess = (args, ctx) => guard(() => audited(ctx, 'process.stop', `${args.name} (${args.pid})`, (cfg) => P.stopProcess(ctx, cfg, args.pid, args.name)));
 export const endSession = (args, ctx) => guard(() => audited(ctx, `session.${args.action}`, String(args.sessionId), (cfg) => P.sessionAction(ctx, cfg, args.sessionId, args.action)));
+
+export const getHardwareHealth = (_a, ctx) => guard(() => inventory(ctx, 'health'));

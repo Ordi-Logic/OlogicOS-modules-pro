@@ -19,6 +19,9 @@ Defender, pare-feu, BitLocker, administrateurs locaux et échecs de connexion su
 ### Processus et sessions
 Tous les processus (arrêt forcé, processus système protégés) et les sessions ouvertes, console ou Bureau à distance : déconnecter ou fermer. Lecture à la demande. Une session sans bureau ni interpréteur de commandes n'est pas listée.
 
+### Santé et certificats
+Disques physiques (état, usure, température, erreurs) et certificats du magasin de l'ordinateur. Alerte pour un disque qui n'est pas sain et pour un certificat qui expire dans moins de 30 jours (seuil réglable). Relevé toutes les 6 heures.
+
 ### Observateur d'événements
 Erreurs critiques des dernières 24 h.
 

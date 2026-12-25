@@ -414,7 +414,7 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${app.server.address().port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
-  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_end_session', 'windows_get_event_log', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_kill_process', 'windows_list_processes', 'windows_list_scheduled_tasks', 'windows_list_sessions', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
+  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_end_session', 'windows_get_event_log', 'windows_get_hardware_health', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_kill_process', 'windows_list_processes', 'windows_list_scheduled_tasks', 'windows_list_sessions', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
 
   const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   assert.equal(mk.statusCode, 201, mk.body);
@@ -809,4 +809,18 @@ test('processus et sessions : lecture, tri, drapeau protégé ; la liste protég
   assert.deepEqual((await P.listProcesses(t.ctx, cfg)).map((p) => [p.name, p.protected]), [['lsass', true], ['app', false]]);
   assert.deepEqual((await P.listSessions(t.ctx, cfg)).map((s) => [s.id, s.user, s.remote]), [[2, 'CORP\\ana', true]]);
   assert.ok(FUNCTIONS['Stop-OlogicProcess'].includes("'lsass', 'svchost'"));
+});
+
+// ── Santé matérielle et certificats ─────────────────────────────────────────────────────────
+test('santé : disque non sain et certificat sous le seuil de l\'instance, chacun sa paire d\'événements', async () => {
+  const t = setup();
+  t.ctx.getInstanceAlertThreshold = async (_id, key) => (key === 'windows.certificate.expiring' ? 10 : null);
+  const inDays = (n) => new Date(Date.now() + n * 86_400_000 + 3_600_000).toISOString();
+  const found = (o) => { t.w.fn['Get-OlogicHardwareHealth'] = { text: JSON.stringify(o) }; };
+  found({ Disks: [{ Id: '0', Name: 'SSD', Health: 'Warning' }, { Id: '1', Name: 'HDD', Health: 'Healthy' }], Certificates: [{ Thumbprint: 'AA', Subject: 'CN=web', NotAfter: inDays(5) }, { Thumbprint: 'BB', Subject: 'CN=ok', NotAfter: inDays(20) }] });
+  await I.refresh(t.ctx, t.instance(), 'health');
+  assert.deepEqual(t.events.filter((e) => e.type !== 'windows.metrics').map((e) => [e.type, e.payload.entity.id]), [['windows.physicaldisk.unhealthy', '0'], ['windows.certificate.expiring', 'AA']]);
+  found({ Disks: null, Certificates: [] });
+  await I.refresh(t.ctx, t.instance(), 'health');
+  assert.deepEqual(t.alerts().slice(2), ['windows.certificate.recovered']);
 });

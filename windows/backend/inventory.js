@@ -6,9 +6,10 @@ import { normConfig, WinError } from './validate.js';
 import { stateOf } from './state.js';
 import * as tasks from './domains/tasks.js';
 import * as security from './domains/security.js';
+import * as health from './domains/health.js';
 
-/** Un domaine : { fn, everyMs, timeoutMs, parse(json), problems?(data, ctx), unknown?(data, key), events?: [alerte, rétablissement] }. */
-export const DOMAINS = { tasks, security };
+/** Un domaine : { fn, everyMs, timeoutMs, parse(json), problems?(data, ctx), unknown?(data, key), events?: [alerte, rétablissement] ou (clé) => paire, entityId?(clé) }. */
+export const DOMAINS = { tasks, security, health };
 
 const col = (ctx, id) => { try { return ctx.db?.forInstance(id).collection('state') ?? null; } catch { return null; } };
 const empty = () => ({ checkedAt: null, attemptAt: 0, data: null, error: null, problems: [] });
@@ -33,11 +34,12 @@ async function save(ctx, id, domain, patch) {
 }
 
 /** Alertes aux transitions : une émission quand un problème apparaît, une quand il disparaît. `known` : clés déjà signalées. */
-export function alertTransitions(ctx, id, [alert, recovery], known, problems, severity) {
+export function alertTransitions(ctx, id, { events, entityId = (key) => key, severity }, known, problems) {
   const before = new Set(known);
+  const pair = typeof events === 'function' ? events : () => events;
   const opts = (s) => ({ instanceId: id, severity: s, persist: true });
-  for (const [key, payload] of problems) if (!before.has(key)) ctx.events.emit(alert, { entity: { id: key }, ...payload }, opts(severity));
-  for (const key of before) if (!problems.has(key)) ctx.events.emit(recovery, { entity: { id: key } }, opts('info'));
+  for (const [key, payload] of problems) if (!before.has(key)) ctx.events.emit(pair(key)[0], { entity: { id: entityId(key) }, ...payload }, opts(severity));
+  for (const key of before) if (!problems.has(key)) ctx.events.emit(pair(key)[1], { entity: { id: entityId(key) } }, opts('info'));
   return [...problems.keys()];
 }
 
@@ -65,7 +67,7 @@ export function refresh(ctx, instance, domain) {
     if (d.problems) {
       const found = await d.problems(data, { ctx, id, cfg });
       for (const k of cache.problems) if (!found.has(k) && d.unknown?.(data, k)) found.set(k, {});
-      patch.problems = alertTransitions(ctx, id, d.events, cache.problems, found, d.severity);
+      patch.problems = alertTransitions(ctx, id, d, cache.problems, found);
     }
     await save(ctx, id, domain, patch);
     return cache;

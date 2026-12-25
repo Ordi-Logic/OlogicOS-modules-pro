@@ -163,6 +163,25 @@ $tool = if ($Action -eq 'logoff') { 'logoff.exe' } else { 'tsdiscon.exe' }
 & "$env:SystemRoot\System32\$tool" $SessionId
 ConvertTo-Json -InputObject @{ ok = ($LASTEXITCODE -eq 0) } -Compress
 `,
+  // Magasin de certificats lu par .NET : le fournisseur Cert: n'est pas visible dans la session JEA.
+  'Get-OlogicHardwareHealth': String.raw`
+$disks = $null
+try {
+    $disks = @(Get-PhysicalDisk -ErrorAction Stop | ForEach-Object {
+        $r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue
+        @{ Id = [string]$_.DeviceId; Name = [string]$_.FriendlyName; Media = [string]$_.MediaType; Health = [string]$_.HealthStatus
+           SizeGb = [math]::Round($_.Size / 1GB); Wear = $r.Wear; Temperature = $r.Temperature; ReadErrors = $r.ReadErrorsUncorrected; WriteErrors = $r.WriteErrorsUncorrected }
+    })
+} catch { }
+$certs = $null
+try {
+    $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('My', 'LocalMachine')
+    $store.Open('ReadOnly')
+    $certs = @($store.Certificates | ForEach-Object { @{ Thumbprint = $_.Thumbprint; Subject = $_.Subject; Issuer = $_.Issuer; NotAfter = $_.NotAfter.ToUniversalTime().ToString('o') } })
+    $store.Close()
+} catch { }
+ConvertTo-Json -InputObject @{ Disks = $disks; Certificates = $certs } -Compress -Depth 3
+`,
 };
 
 
