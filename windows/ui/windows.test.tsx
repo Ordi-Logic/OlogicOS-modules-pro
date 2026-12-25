@@ -193,7 +193,7 @@ describe('Workspace', () => {
     await open();
     expect(screen.getByTestId('win-reboot-banner')).toHaveTextContent('Redémarrage Windows requis');
     expect(screen.getAllByRole('meter')).toHaveLength(4);
-    expect(screen.getAllByRole('tab')).toHaveLength(7);
+    expect(screen.getAllByRole('tab')).toHaveLength(8);
     fireEvent.click(screen.getByRole('tab', { name: /Observateur/ }));
     expect(screen.getByTestId('win-events')).toHaveTextContent('Bad block');
     fireEvent.click(screen.getByRole('tab', { name: /Performance/ }));

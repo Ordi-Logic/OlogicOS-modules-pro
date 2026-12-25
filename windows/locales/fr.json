@@ -73,7 +73,8 @@
     "updates": "Mises à jour Windows",
     "tasks": "Tâches planifiées",
     "security": "Sécurité",
-    "processes": "Processus et sessions"
+    "processes": "Processus et sessions",
+    "health": "Santé et certificats"
   },
   "services": {
     "filter": "Filtrer les services",
@@ -238,6 +239,14 @@
     "security": {
       "degraded": "Protection Windows désactivée ou périmée",
       "recovered": "Protection Windows rétablie"
+    },
+    "physicaldisk": {
+      "unhealthy": "Disque physique Windows défaillant",
+      "recovered": "Disque physique Windows rétabli"
+    },
+    "certificate": {
+      "expiring": "Certificat Windows proche de l'expiration",
+      "recovered": "Certificat Windows renouvelé ou retiré"
     }
   },
   "updates": {
@@ -321,7 +330,11 @@
     "task.failed": "{{task}}",
     "task.recovered": "{{entity.id}}",
     "security.degraded": "{{check}}",
-    "security.recovered": "{{entity.id}}"
+    "security.recovered": "{{entity.id}}",
+    "physicaldisk.unhealthy": "{{disk}} ({{health}})",
+    "physicaldisk.recovered": "{{entity.id}}",
+    "certificate.expiring": "{{commonName}} ({{days}} j)",
+    "certificate.recovered": "{{entity.id}}"
   },
   "eventActions": {
     "service": "Action sur le service {{target}}",
@@ -412,5 +425,27 @@
     "confirmSession": "{{action}} : {{user}}",
     "disconnectWarn": "La session est déconnectée ; ses programmes continuent.",
     "logoffWarn": "La session est fermée : le travail non enregistré est perdu."
+  },
+  "health": {
+    "disks": "Disques physiques",
+    "certificates": "Certificats de l'ordinateur",
+    "disk": "Disque",
+    "state": "État",
+    "wear": "Usure (%)",
+    "temperature": "Température (°C)",
+    "errors": "Erreurs non corrigées",
+    "noDisk": "Aucun disque physique rapporté (fréquent sur une machine virtuelle).",
+    "unknown": "Non lisible sur cet hôte",
+    "subject": "Objet",
+    "issuer": "Émetteur",
+    "expires": "Expiration",
+    "expired": "Expiré",
+    "daysLeft": "dans {{days}} j",
+    "noCert": "Aucun certificat.",
+    "s": {
+      "Healthy": "Sain",
+      "Warning": "Avertissement",
+      "Unhealthy": "Défaillant"
+    }
   }
 }

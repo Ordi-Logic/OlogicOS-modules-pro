@@ -19,6 +19,9 @@ Defender, firewall, BitLocker, local administrators and failed logons over 24 h 
 ### Processes and sessions
 All processes (force stop, system processes protected) and open sessions, console or Remote Desktop: disconnect or log off. Read on demand. A session with neither desktop nor shell is not listed.
 
+### Health and certificates
+Physical disks (health, wear, temperature, errors) and computer store certificates. Alerts for a disk that is not healthy and for a certificate expiring in less than 30 days (adjustable). Collected every 6 hours.
+
 ### Event Viewer
 Critical errors of the last 24 h.
 
