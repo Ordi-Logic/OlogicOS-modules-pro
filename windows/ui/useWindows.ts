@@ -29,6 +29,8 @@ export interface Posture {
   admins: { name: string | null; source: string | null; type: string | null }[] | null;
   failedLogons: { total: number; capped: boolean; accounts: { name: string; count: number }[]; addresses: { name: string; count: number }[] } | null;
 }
+export interface ProcessRow { pid: number; name: string; user: string | null; sessionId: number; memoryMb: number; cpuPct: number; protected: boolean }
+export interface Session { id: number; user: string | null; remote: boolean; since: string | null; processes: number }
 export interface Inventory<T> { checkedAt: string | null; error: string | null; data: T | null; refreshing: boolean }
 export interface PendingUpdate { title: string; kb: string[]; severity: string; sizeMb: number | null; downloaded: boolean; rebootRequired: boolean }
 export interface InstallResult { installed: number; resultCode: number; rebootRequired: boolean }

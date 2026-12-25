@@ -72,7 +72,8 @@
     "performance": "Performance & processus",
     "updates": "Mises à jour Windows",
     "tasks": "Tâches planifiées",
-    "security": "Sécurité"
+    "security": "Sécurité",
+    "processes": "Processus et sessions"
   },
   "services": {
     "filter": "Filtrer les services",
@@ -191,7 +192,10 @@
     "REBOOT_FAILED": "Windows a refusé le redémarrage",
     "HOST_SCRIPT_OUTDATED": "Fonction absente sur l'hôte : réexécutez le script de préparation WinRM HTTPS + JEA",
     "PROTECTED_TASK": "Les tâches Microsoft sont protégées",
-    "TASK_ACTION_FAILED": "Windows a refusé l'action sur cette tâche"
+    "TASK_ACTION_FAILED": "Windows a refusé l'action sur cette tâche",
+    "PROTECTED_PROCESS": "Ce processus est protégé",
+    "PROCESS_ACTION_FAILED": "Windows a refusé d'arrêter ce processus",
+    "SESSION_ACTION_FAILED": "Windows a refusé l'action sur cette session"
   },
   "events": {
     "metrics": "Métriques Windows",
@@ -329,7 +333,10 @@
     "task.run": "Lancement de la tâche {{target}}",
     "task.stop": "Arrêt de la tâche {{target}}",
     "task.enable": "Activation de la tâche {{target}}",
-    "task.disable": "Désactivation de la tâche {{target}}"
+    "task.disable": "Désactivation de la tâche {{target}}",
+    "process.stop": "Arrêt du processus {{target}}",
+    "session.disconnect": "Déconnexion de la session {{target}}",
+    "session.logoff": "Fermeture de la session {{target}}"
   },
   "tasks": {
     "name": "Tâche",
@@ -381,5 +388,29 @@
     "capped": "au moins {{total}}",
     "accounts": "Comptes visés",
     "addresses": "Adresses sources"
+  },
+  "procs": {
+    "title": "Processus",
+    "sessions": "Sessions ouvertes",
+    "name": "Processus",
+    "pid": "PID",
+    "user": "Compte",
+    "cpu": "CPU (%)",
+    "memory": "Mémoire (Mo)",
+    "stop": "Arrêter",
+    "protected": "Protégé",
+    "search": "Rechercher…",
+    "noSession": "Aucune session interactive.",
+    "remote": "Bureau à distance",
+    "console": "Console",
+    "session": "Session",
+    "since": "Depuis",
+    "disconnect": "Déconnecter",
+    "logoff": "Fermer la session",
+    "confirmStop": "Arrêter « {{name}} » (PID {{pid}})",
+    "stopWarn": "Le processus est tué immédiatement : le travail non enregistré est perdu.",
+    "confirmSession": "{{action}} : {{user}}",
+    "disconnectWarn": "La session est déconnectée ; ses programmes continuent.",
+    "logoffWarn": "La session est fermée : le travail non enregistré est perdu."
   }
 }

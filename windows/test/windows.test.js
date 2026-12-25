@@ -18,6 +18,7 @@ import * as M from '../backend/mcp.js';
 import * as U from '../backend/updates.js';
 import * as I from '../backend/inventory.js';
 import * as Tasks from '../backend/domains/tasks.js';
+import * as P from '../backend/domains/processes.js';
 import { createWindowsExecutor } from '../backend/executor.js';
 import { defineLine, FUNCTIONS } from '../backend/functions.js';
 import { checkUpdates as updatesJob } from '../backend/jobs.js';
@@ -413,7 +414,7 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${app.server.address().port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
-  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_get_event_log', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_list_scheduled_tasks', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
+  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_end_session', 'windows_get_event_log', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_kill_process', 'windows_list_processes', 'windows_list_scheduled_tasks', 'windows_list_sessions', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
 
   const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   assert.equal(mk.statusCode, 201, mk.body);
@@ -779,4 +780,33 @@ test('sécurité : une erreur interne rattrapée ne passe pas pour un script pé
   t.w.fn['Get-OlogicSecurityPosture'] = { text: '{"Defender":null}', errors: ['CommandNotFoundException'] };
   await I.refresh(t.ctx, t.instance(), 'security');
   assert.equal((await I.view(t.ctx, t.id, 'security')).error, null);
+});
+
+// ── Processus et sessions ───────────────────────────────────────────────────────────────────
+test('processus : protégés, injection et PID invalide refusés avant l\'hôte ; refus de l\'hôte traduit', async () => {
+  const t = setup();
+  const cfg = V.normConfig(t.instance().config);
+  for (const [pid, name, code] of [[700, 'lsass', 'PROTECTED_PROCESS'], [700, 'SvcHost', 'PROTECTED_PROCESS'], [4, 'app', 'invalid_input'], [700, '*', 'invalid_input'], [700, 'a\nb', 'invalid_input']]) {
+    await assert.rejects(P.stopProcess(t.ctx, cfg, pid, name), { code }, name);
+  }
+  await assert.rejects(P.sessionAction(t.ctx, cfg, 0, 'logoff'), { code: 'invalid_input' });
+  await assert.rejects(P.sessionAction(t.ctx, cfg, 2, 'shutdown'), { code: 'invalid_action' });
+  assert.equal(t.w.calls.length, 0);
+  t.w.fn['Stop-OlogicProcess'] = { text: '{"ok":false,"reason":"NOT_FOUND"}' };
+  await assert.rejects(P.stopProcess(t.ctx, cfg, 700, 'app'), { code: 'NOT_FOUND' });
+  t.w.fn['Stop-OlogicProcess'] = { text: '{"ok":true}' };
+  await P.stopProcess(t.ctx, cfg, 700, 'app');
+  assert.deepEqual(t.w.calls.at(-1).pipelines[0], [{ name: 'Stop-OlogicProcess', params: { ProcessId: 700, Name: 'app' } }]);
+  t.w.fn['Invoke-OlogicSessionAction'] = { text: '{"ok":false}' };
+  await assert.rejects(P.sessionAction(t.ctx, cfg, 2, 'logoff'), { code: 'SESSION_ACTION_FAILED' });
+});
+
+test('processus et sessions : lecture, tri, drapeau protégé ; la liste protégée est celle envoyée à l\'hôte', async () => {
+  const t = setup();
+  const cfg = V.normConfig(t.instance().config);
+  t.w.fn['Get-OlogicProcesses'] = { text: JSON.stringify({ items: [{ Id: 1000, Name: 'app', Cpu: 1, MemoryMb: 10 }, { Id: 600, Name: 'lsass', Cpu: 9, MemoryMb: 5 }] }) };
+  t.w.fn['Get-OlogicSessions'] = { text: JSON.stringify({ items: { Id: 2, User: 'CORP\\ana', Remote: true, Processes: 12 } }) };
+  assert.deepEqual((await P.listProcesses(t.ctx, cfg)).map((p) => [p.name, p.protected]), [['lsass', true], ['app', false]]);
+  assert.deepEqual((await P.listSessions(t.ctx, cfg)).map((s) => [s.id, s.user, s.remote]), [[2, 'CORP\\ana', true]]);
+  assert.ok(FUNCTIONS['Stop-OlogicProcess'].includes("'lsass', 'svchost'"));
 });

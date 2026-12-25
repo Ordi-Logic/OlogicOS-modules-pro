@@ -3,6 +3,7 @@ import * as A from './actions.js';
 import * as U from './updates.js';
 import * as I from './inventory.js';
 import * as Tasks from './domains/tasks.js';
+import * as P from './domains/processes.js';
 import { collect } from './collector.js';
 import { loadLatest, audit } from './state.js';
 import { normConfig } from './validate.js';
@@ -146,3 +147,19 @@ export const manageScheduledTask = (args, ctx) => guard(async () => {
 });
 
 export const getSecurityPosture = (_a, ctx) => guard(() => inventory(ctx, 'security'));
+
+// ── Processus et sessions ──────────────────────────────────────────────────────────────────
+/** Action auditée, succès comme échec. */
+async function audited(ctx, action, target, fn) {
+  const inst = ctx.instance;
+  try {
+    const r = await fn(normConfig(inst.config));
+    await audit(ctx, inst, action, target, 'ok', 'mcp');
+    return { instanceId: inst.id, ...r };
+  } catch (e) { await audit(ctx, inst, action, target, e.code ?? 'error', 'mcp'); throw e; }
+}
+
+export const listProcesses = (_a, ctx) => guard(async () => ({ instanceId: ctx.instance.id, processes: (await P.listProcesses(ctx, normConfig(ctx.instance.config))).slice(0, 100) }));
+export const listSessions = (_a, ctx) => guard(async () => ({ instanceId: ctx.instance.id, sessions: await P.listSessions(ctx, normConfig(ctx.instance.config)) }));
+export const killProcess = (args, ctx) => guard(() => audited(ctx, 'process.stop', `${args.name} (${args.pid})`, (cfg) => P.stopProcess(ctx, cfg, args.pid, args.name)));
+export const endSession = (args, ctx) => guard(() => audited(ctx, `session.${args.action}`, String(args.sessionId), (cfg) => P.sessionAction(ctx, cfg, args.sessionId, args.action)));
