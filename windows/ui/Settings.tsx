@@ -12,7 +12,7 @@ type Transport = 'winrm' | 'ssh';
 interface Form {
   instanceName: string; host: string; transport: Transport; username: string; authType: 'password' | 'privateKey'; password: string; privateKey: string;
   winrmPort: string; winrmUseSsl: boolean; winrmAllowInsecureCert: boolean; winrmCertSha256: string; winrmAuthType: string; winrmConfigurationName: string;
-  sshPort: string; sshHostKeySha256: string; monitoredServices: string; alertOnAllAutoServices: boolean; pollingIntervalSec: string; updatesCheckIntervalHours: string;
+  sshPort: string; sshHostKeySha256: string; monitoredServices: string; monitoredVms: string; alertOnAllAutoServices: boolean; pollingIntervalSec: string; updatesCheckIntervalHours: string;
 }
 interface Probe { ok: boolean; error?: string; detail?: string; hostname?: string | null; os?: string | null; build?: string | null; fingerprint?: string | null }
 type Test = { state: 'idle' | 'running' } | ({ state: 'done' } & Probe) | { state: 'fail'; reason: string };
@@ -29,7 +29,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
     winrmCertSha256: unset(c.winrmCertSha256), winrmAuthType: String(c.winrmAuthType ?? 'negotiate'),
     winrmConfigurationName: c.winrmConfigurationName === STANDARD ? '' : String(c.winrmConfigurationName ?? DEFAULT_CONFIGURATION),
     sshPort: String(c.sshPort ?? 22), sshHostKeySha256: unset(c.sshHostKeySha256),
-    monitoredServices: c.monitoredServices === ',' ? '' : String(c.monitoredServices ?? ''), alertOnAllAutoServices: c.alertOnAllAutoServices !== false,
+    monitoredServices: c.monitoredServices === ',' ? '' : String(c.monitoredServices ?? ''), monitoredVms: c.monitoredVms === ',' ? '' : String(c.monitoredVms ?? ''), alertOnAllAutoServices: c.alertOnAllAutoServices !== false,
     pollingIntervalSec: String(c.pollingIntervalSec ?? 60), updatesCheckIntervalHours: String(c.updatesCheckIntervalHours ?? 6),
   });
   const [test, setTest] = useState<Test>({ state: 'idle' });
@@ -75,7 +75,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
     if (invalid || vault.incomplete) return;
     setSaving(true); setErr(null);
     try {
-      const config = { instanceName: f.instanceName.trim(), ...fields(), monitoredServices: f.monitoredServices.trim() || ',', alertOnAllAutoServices: f.alertOnAllAutoServices, pollingIntervalSec: poll, updatesCheckIntervalHours: updatesEvery };
+      const config = { instanceName: f.instanceName.trim(), ...fields(), monitoredServices: f.monitoredServices.trim() || ',', monitoredVms: f.monitoredVms.trim() || ',', alertOnAllAutoServices: f.alertOnAllAutoServices, pollingIntervalSec: poll, updatesCheckIntervalHours: updatesEvery };
       const body = { name: f.instanceName.trim(), config };
       if (instance) await apiFetch(`/api/instances/${instance.id}`, { method: 'PATCH', json: { ...body, ...vault.payload() } });
       else await apiFetch('/api/instances', { method: 'POST', json: { moduleId, ...body, ...vault.payload() } });
@@ -89,7 +89,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
   const usePassword = () => setF((cur) => ({ ...cur, username: DEFAULT_ACCOUNT, password: svcPassword, authType: 'password' }));
 
   const msg = (k: keyof typeof errors) => (k === 'pollingIntervalSec' ? t('settings.range', { min: 15, max: 3600 }) : k === 'updatesCheckIntervalHours' ? t('settings.range', { min: 0, max: 168 }) : k === 'port' ? t('settings.range', { min: 1, max: 65535 }) : t('settings.required'));
-  const text = (k: 'instanceName' | 'host' | 'username' | 'pollingIntervalSec' | 'updatesCheckIntervalHours' | 'winrmPort' | 'sshPort' | 'winrmCertSha256' | 'sshHostKeySha256' | 'winrmConfigurationName' | 'monitoredServices', o: { type?: string; error?: keyof typeof errors; hint?: string; placeholder?: string } = {}) => (
+  const text = (k: 'instanceName' | 'host' | 'username' | 'pollingIntervalSec' | 'updatesCheckIntervalHours' | 'winrmPort' | 'sshPort' | 'winrmCertSha256' | 'sshHostKeySha256' | 'winrmConfigurationName' | 'monitoredServices' | 'monitoredVms', o: { type?: string; error?: keyof typeof errors; hint?: string; placeholder?: string } = {}) => (
     <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t(`module.fields.${k}`)}</span>
       <input className={inputClass} data-testid={`win-field-${k}`} type={o.type ?? 'text'} value={f[k]} placeholder={o.placeholder} onChange={(e) => set(k, e.target.value)} aria-invalid={o.error ? errors[o.error] : undefined} />
       {o.error && errors[o.error] && <span className="text-xs text-hud-danger">{msg(o.error)}</span>}
@@ -131,6 +131,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
       </>}
       {text('monitoredServices', { hint: t('settings.servicesHint'), placeholder: 'Spooler, W32Time, MSSQLSERVER, W3SVC, DNS, NTDS' })}
       {check('alertOnAllAutoServices')}
+      {text('monitoredVms', { hint: t('settings.vmsHint'), placeholder: 'DC01, SRV-WEB' })}
       {text('pollingIntervalSec', { type: 'number', error: 'pollingIntervalSec' })}
       {text('updatesCheckIntervalHours', { type: 'number', error: 'updatesCheckIntervalHours' })}
 

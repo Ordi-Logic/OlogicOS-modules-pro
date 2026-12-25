@@ -6,6 +6,8 @@
 2. Allow port 5986 in the firewall.
 3. Add an instance, then **Test connection**.
 
+After a module update, run the setup script again on WinRM hosts: the new tabs need it. Over SSH, the account must be an administrator.
+
 ## Features
 ### Windows services
 Filter, start, restart, stop (protected services excluded).
@@ -21,6 +23,9 @@ All processes (force stop, system processes protected) and open sessions, consol
 
 ### Health and certificates
 Physical disks (health, wear, temperature, errors) and computer store certificates. Alerts for a disk that is not healthy and for a certificate expiring in less than 30 days (adjustable). Collected every 6 hours.
+
+### Hyper-V
+On a Hyper-V host, the tab lists the virtual machines: start, shut down, turn off, create a checkpoint. No delete, no restore. Machines listed in “virtual machines to monitor” raise an alert when they are not running. Collected every 2 minutes.
 
 ### Event Viewer
 Critical errors of the last 24 h.

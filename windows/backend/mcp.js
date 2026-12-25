@@ -4,6 +4,7 @@ import * as U from './updates.js';
 import * as I from './inventory.js';
 import * as Tasks from './domains/tasks.js';
 import * as P from './domains/processes.js';
+import * as HyperV from './domains/hyperv.js';
 import { collect } from './collector.js';
 import { loadLatest, audit } from './state.js';
 import { normConfig } from './validate.js';
@@ -127,7 +128,7 @@ export const rebootHost = (_a, ctx) => guard(async () => {
 async function inventory(ctx, domain) {
   const inst = ctx.instance;
   const c = await I.load(ctx, inst.id, domain);
-  if (!c.checkedAt || c.error || Date.now() - Date.parse(c.checkedAt) > I.DOMAINS[domain].everyMs) {
+  if (!c.checkedAt || c.error || Date.now() - Date.parse(c.checkedAt) > I.everyOf(domain, c)) {
     if (await within(ctx, I.refresh(ctx, inst, domain)) === PENDING) return { status: 'running', ...(await I.view(ctx, inst.id, domain)) };
   }
   return I.view(ctx, inst.id, domain);
@@ -165,3 +166,13 @@ export const killProcess = (args, ctx) => guard(() => audited(ctx, 'process.stop
 export const endSession = (args, ctx) => guard(() => audited(ctx, `session.${args.action}`, String(args.sessionId), (cfg) => P.sessionAction(ctx, cfg, args.sessionId, args.action)));
 
 export const getHardwareHealth = (_a, ctx) => guard(() => inventory(ctx, 'health'));
+
+export const listVms = (_a, ctx) => guard(() => inventory(ctx, 'hyperv'));
+
+export const manageVm = (args, ctx) => guard(async () => {
+  const name = (await I.load(ctx, ctx.instance.id, 'hyperv')).data?.vms.find((v) => v.id === args.vmId)?.name ?? args.vmId;
+  const work = audited(ctx, `vm.${args.action}`, name, (cfg) => HyperV.act(ctx, cfg, args.vmId, args.action));
+  work.then(() => I.refresh(ctx, ctx.instance, 'hyperv')).catch(() => {});
+  const r = await within(ctx, work);
+  return r === PENDING ? { instanceId: ctx.instance.id, status: 'running', note: 'The action continues on the host. Check with windows_list_vms.' } : r;
+});

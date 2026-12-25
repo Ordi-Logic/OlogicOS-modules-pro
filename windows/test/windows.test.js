@@ -19,6 +19,7 @@ import * as U from '../backend/updates.js';
 import * as I from '../backend/inventory.js';
 import * as Tasks from '../backend/domains/tasks.js';
 import * as P from '../backend/domains/processes.js';
+import * as HyperV from '../backend/domains/hyperv.js';
 import { createWindowsExecutor } from '../backend/executor.js';
 import { defineLine, FUNCTIONS } from '../backend/functions.js';
 import { checkUpdates as updatesJob } from '../backend/jobs.js';
@@ -414,7 +415,7 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${app.server.address().port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
-  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_end_session', 'windows_get_event_log', 'windows_get_hardware_health', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_kill_process', 'windows_list_processes', 'windows_list_scheduled_tasks', 'windows_list_sessions', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_reboot_host']);
+  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_end_session', 'windows_get_event_log', 'windows_get_hardware_health', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_kill_process', 'windows_list_processes', 'windows_list_scheduled_tasks', 'windows_list_sessions', 'windows_list_vms', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_manage_vm', 'windows_reboot_host']);
 
   const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   assert.equal(mk.statusCode, 201, mk.body);
@@ -824,3 +825,52 @@ test('santé : disque non sain et certificat sous le seuil de l\'instance, chacu
   await I.refresh(t.ctx, t.instance(), 'health');
   assert.deepEqual(t.alerts().slice(2), ['windows.certificate.recovered']);
 });
+
+// ── Hyper-V ─────────────────────────────────────────────────────────────────────────────────
+const VM = 'd1f4c2a0-1111-2222-3333-abcdefabcdef';
+test('Hyper-V : VM surveillée arrêtée ou disparue signalée ; rôle absent sans alerte ni erreur', async () => {
+  const t = setup();
+  const found = (o) => { t.w.fn['Get-OlogicVMs'] = { text: JSON.stringify(o) }; };
+  const inst = t.instance({ monitoredVms: 'DC 01, Web' });
+  found({ available: true, items: [{ Id: VM, Name: 'dc 01', State: 'Off' }, { Id: VM.replace('d1', 'e1'), Name: 'Web', State: 'Running' }] });
+  await I.refresh(t.ctx, inst, 'hyperv');
+  assert.deepEqual(t.events.filter((e) => e.type === 'windows.vm.stopped').map((e) => [e.payload.vm, e.payload.state]), [['DC 01', 'Off']]);
+  found({ available: true, items: [{ Id: VM, Name: 'dc 01', State: 'Running' }] });
+  await I.refresh(t.ctx, inst, 'hyperv');
+  assert.deepEqual(t.alerts(), ['windows.vm.stopped', 'windows.vm.stopped', 'windows.vm.recovered']);
+  const none = setup();
+  none.w.fn['Get-OlogicVMs'] = { text: '{"available":false,"items":[]}' };
+  await I.refresh(none.ctx, none.instance({ monitoredVms: 'x' }), 'hyperv');
+  assert.deepEqual(none.alerts(), []);
+  assert.equal(I.everyOf('hyperv', await I.load(none.ctx, none.id, 'hyperv')), 6 * 3_600_000);
+});
+
+test('Hyper-V : identifiant et action validés avant l\'hôte ; erreur de l\'hôte traduite', async () => {
+  const t = setup();
+  const cfg = V.normConfig(t.instance().config);
+  await assert.rejects(HyperV.act(t.ctx, cfg, '*', 'start'), { code: 'invalid_input' });
+  await assert.rejects(HyperV.act(t.ctx, cfg, VM, 'remove'), { code: 'invalid_action' });
+  assert.equal(t.w.calls.length, 0);
+  t.w.fn['Invoke-OlogicVMAction'] = { errors: ['InvalidOperation'] };
+  await assert.rejects(HyperV.act(t.ctx, cfg, VM, 'start'), { code: 'VM_ACTION_FAILED' });
+  t.w.fn['Invoke-OlogicVMAction'] = { text: '{"state":"Running"}' };
+  assert.equal((await HyperV.act(t.ctx, cfg, VM, 'start')).state, 'Running');
+});
+
+test('incident-center : arrêt et reprise d\'une VM partagent leur clé de règle', () => {
+  const of = (type) => classify({ type, payload: { entity: { id: 'DC 01' } }, severity: 'critical' });
+  assert.equal(of('windows.vm.stopped').ruleKey, of('windows.vm.recovered').ruleKey);
+  assert.equal(of('windows.vm.stopped').kind, 'alert');
+});
+
+test('job des inventaires : un balayage à la fois par hôte, chaque domaine une fois', async () => {
+  const t = setup();
+  let release;
+  t.w.fn['Get-OlogicScheduledTasks'] = { gate: new Promise((r) => { release = r; }), text: '{"items":[]}' };
+  const first = I.refreshDue(t.ctx, t.instance());
+  await I.refreshDue(t.ctx, t.instance());
+  release();
+  await first;
+  assert.deepEqual(t.w.calls.map((c) => c.pipelines[0][0].name), ['Get-OlogicScheduledTasks', 'Get-OlogicSecurityPosture', 'Get-OlogicHardwareHealth', 'Get-OlogicVMs']);
+});
+

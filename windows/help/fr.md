@@ -6,6 +6,8 @@
 2. Autorisez le port 5986 au pare-feu.
 3. Ajoutez une instance, puis **Tester la connexion**.
 
+Après une mise à jour du module, réexécutez le script de préparation sur les hôtes en WinRM : les nouveaux onglets en ont besoin. En SSH, le compte doit être administrateur.
+
 ## Fonctionnalités
 ### Services Windows
 Filtrer, démarrer, redémarrer, arrêter (services protégés exclus).
@@ -21,6 +23,9 @@ Tous les processus (arrêt forcé, processus système protégés) et les session
 
 ### Santé et certificats
 Disques physiques (état, usure, température, erreurs) et certificats du magasin de l'ordinateur. Alerte pour un disque qui n'est pas sain et pour un certificat qui expire dans moins de 30 jours (seuil réglable). Relevé toutes les 6 heures.
+
+### Hyper-V
+Sur un hôte Hyper-V, l'onglet liste les machines virtuelles : démarrer, arrêter, couper, créer un point de contrôle. Ni suppression ni restauration. Les machines indiquées dans « Machines virtuelles à surveiller » déclenchent une alerte si elles ne tournent pas. Relevé toutes les 2 minutes.
 
 ### Observateur d'événements
 Erreurs critiques des dernières 24 h.

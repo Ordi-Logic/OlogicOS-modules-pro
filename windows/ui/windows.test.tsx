@@ -242,6 +242,28 @@ describe('tâches planifiées', () => {
   });
 });
 
+describe('Hyper-V', () => {
+  it('onglet absent sans le rôle', async () => {
+    const { default: Workspace } = await import('./Workspace');
+    render(<Workspace initialInstanceId="a" />);
+    await screen.findByTestId('win-resources');
+    expect(screen.queryByRole('tab', { name: 'Hyper-V' })).toBeNull();
+  });
+  it('rôle présent : couper demande une confirmation explicite', async () => {
+    const base = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (url: string, o: unknown) => (url.endsWith('/a/hyperv')
+      ? { checkedAt: '2026-12-16T10:00:00Z', error: null, refreshing: false, data: { available: true, vms: [{ id: 'vm-1', name: 'DC01', state: 'Running', cpuPct: 1, memoryMb: 2048, uptimeSec: 60, checkpoints: 0 }] } }
+      : base(url, o)));
+    const { default: Workspace } = await import('./Workspace');
+    render(<Workspace initialInstanceId="a" />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hyper-V' }));
+    fireEvent.click(screen.getByTestId('win-vm-turnoff'));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('débrancher');
+    fireEvent.click(screen.getByTestId('win-confirm'));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/windows/a/hyperv/vm-1/turnoff', { method: 'POST', json: {} }));
+  });
+});
+
 describe('hôte hors ligne', () => {
   const offline = () => snap({ status: 'down', error: 'TIMEOUT', lastOkAt: '2026-12-16T09:00:00Z' });
   it('espace de travail : les jauges périmées sont remplacées par la date de la dernière donnée', async () => {

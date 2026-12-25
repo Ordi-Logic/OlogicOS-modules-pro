@@ -3,6 +3,7 @@ import * as U from './updates.js';
 import * as I from './inventory.js';
 import * as Tasks from './domains/tasks.js';
 import * as P from './domains/processes.js';
+import * as HyperV from './domains/hyperv.js';
 import { collect } from './collector.js';
 import { loadLatest, loadHistory, audit } from './state.js';
 import { MASK, normConfig, SERVICE_ACTIONS } from './validate.js';
@@ -155,6 +156,18 @@ export async function createRoutes(ctx) {
     const inst = await getInstance(req.params.instanceId);
     const { sessionId, action } = req.params;
     return audited(req, inst, `session.${action}`, String(sessionId), () => P.sessionAction(ctx, normConfig(inst.config), sessionId, action));
+  });
+
+  router.post('/:instanceId/hyperv/:vmId/:action', {
+    ...act,
+    schema: { params: { type: 'object', required: ['instanceId', 'vmId', 'action'], properties: { instanceId: str(64), vmId: str(36), action: { enum: HyperV.ACTIONS } } } },
+  }, async (req) => {
+    const inst = await getInstance(req.params.instanceId);
+    const { vmId, action } = req.params;
+    const name = (await I.load(ctx, inst.id, 'hyperv')).data?.vms.find((v) => v.id === vmId)?.name ?? vmId;
+    const r = await audited(req, inst, `vm.${action}`, name, () => HyperV.act(ctx, normConfig(inst.config), vmId, action));
+    await I.refresh(ctx, inst, 'hyperv').catch(() => {});
+    return r;
   });
 
   // ── Test de connexion (formulaire non enregistré) : admin uniquement ─────────────────────

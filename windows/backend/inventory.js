@@ -7,9 +7,10 @@ import { stateOf } from './state.js';
 import * as tasks from './domains/tasks.js';
 import * as security from './domains/security.js';
 import * as health from './domains/health.js';
+import * as hyperv from './domains/hyperv.js';
 
 /** Un domaine : { fn, everyMs, timeoutMs, parse(json), problems?(data, ctx), unknown?(data, key), events?: [alerte, rétablissement] ou (clé) => paire, entityId?(clé) }. */
-export const DOMAINS = { tasks, security, health };
+export const DOMAINS = { tasks, security, health, hyperv };
 
 const col = (ctx, id) => { try { return ctx.db?.forInstance(id).collection('state') ?? null; } catch { return null; } };
 const empty = () => ({ checkedAt: null, attemptAt: 0, data: null, error: null, problems: [] });
@@ -78,17 +79,26 @@ export function refresh(ctx, instance, domain) {
 
 export const isDue = (cache, everyMs, now = Date.now()) => now - (cache.attemptAt || 0) >= everyMs;
 
+export const everyOf = (domain, cache) => (typeof DOMAINS[domain].everyMs === 'function' ? DOMAINS[domain].everyMs(cache) : DOMAINS[domain].everyMs);
+
 /** Vue exposée en HTTP et en MCP. */
 export async function view(ctx, id, domain) {
   const c = await load(ctx, id, domain);
   return { instanceId: id, checkedAt: c.checkedAt, error: c.error, data: c.data, refreshing: running.has(keyOf(id, domain)) };
 }
 
+const sweeping = new Set();
 /** Lance les inventaires dus, l'un après l'autre (une seule session à la fois sur l'hôte). */
 export async function refreshDue(ctx, instance) {
-  for (const [domain, d] of Object.entries(DOMAINS)) {
+  if (sweeping.has(instance.id)) return; // le tick précédent n'a pas fini
+  sweeping.add(instance.id);
+  try { await sweep(ctx, instance); } finally { sweeping.delete(instance.id); }
+}
+
+async function sweep(ctx, instance) {
+  for (const domain of Object.keys(DOMAINS)) {
     const cache = await load(ctx, instance.id, domain);
-    if (!isDue(cache, d.everyMs)) continue;
+    if (!isDue(cache, everyOf(domain, cache))) continue;
     try { await refresh(ctx, instance, domain); }
     catch (e) { ctx.logger?.warn?.({ code: e.code ?? 'error', domain }, 'windows: inventaire en échec'); }
   }
