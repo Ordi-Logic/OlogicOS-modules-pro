@@ -10,10 +10,17 @@
 ### Attack paths
 An entry point, the host reached and its weaknesses. **Reachable from the Internet**: a WAN rule or port forward (OPNsense 26.1+) to that host, or a published service with a Cloudflare DNS record for the same subdomain. **Possible exposure**: a published service without DNS proof.
 
+Paths are collapsed: click a title to open one. A path lists the entry port, its port forward or rule, and the weaknesses of the machine (updates, reboot…). Other open ports of that machine are under **Findings** only.
+
 ### Findings
 Risky ports, pending updates, certificates, open firewall rules, port forwards, weak TLS, disabled Windows protections, untrusted devices.
 
 **Fix** (administrator) shows the target, the effect and the exact tool before running. A finding counts as fixed only when the next collection no longer finds it. One fix at a time, never automatic.
+
+### Accepted risks
+**Accept** (administrator) hides a finding that is normal on your network (SMB file sharing, VNC…): it leaves the lists, attack paths, score and alerts, for every user. For a risky port, choose **This machine** or **all machines**. The **Accepted** tab lists them with a **Restore** button.
+
+Safeguard: an accepted port comes back when it is the entry point of a path **reachable from the Internet**. A finding that becomes more severe comes back too.
 
 ### History
 Score over time.

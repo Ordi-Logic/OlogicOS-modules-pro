@@ -30,6 +30,7 @@
   "tabs": {
     "paths": "Attack paths",
     "findings": "Findings",
+    "accepted": "Accepted",
     "history": "History"
   },
   "scan": "Collect now",
@@ -45,9 +46,10 @@
     "possible": "Possible exposure",
     "wan-rule": "WAN firewall rule",
     "published": "published service",
-    "clean": "No known weakness on this host.",
+    "clean": "No known weakness on this entry point or on the machine itself.",
     "none": "No attack path found in the sources read.",
-    "nat": "port forward"
+    "nat": "port forward",
+    "noIssue": "nothing to report"
   },
   "fix": {
     "button": "Fix",
@@ -79,7 +81,10 @@
     "NOT_FIXABLE": "This finding must be fixed by hand.",
     "FINDING_NOT_FOUND": "This finding no longer exists.",
     "UNAVAILABLE": "Data unavailable.",
-    "generic": "The operation failed."
+    "generic": "The operation failed.",
+    "EXPOSED": "This port is exposed to the Internet: it cannot be accepted.",
+    "NOT_ACCEPTABLE": "This finding can only be accepted machine by machine.",
+    "RULE_NOT_FOUND": "This acceptance no longer exists."
   },
   "finding": {
     "updates_security": {
@@ -140,5 +145,20 @@
   "eventActions": {},
   "blind": {
     "port-forwards": "{{name}}: port forwards (NAT) were not read. This needs OPNsense 26.1 or later and the “Firewall: NAT: Destination NAT” API privilege."
+  },
+  "accept": {
+    "button": "Accept",
+    "title": "Accept this risk",
+    "help": "The finding will no longer be reported or counted in the score, for every user. You can restore it from the Accepted tab.",
+    "thisHost": "This machine",
+    "allHosts": "Port {{port}} on all machines",
+    "none": "No accepted risk among the current findings.",
+    "restore": "Restore",
+    "by": "accepted by {{name}} on {{date}}",
+    "exposed": "Exposed to the Internet: this port cannot be accepted.",
+    "scope": {
+      "host": "This machine",
+      "port": "All machines"
+    }
   }
 }
