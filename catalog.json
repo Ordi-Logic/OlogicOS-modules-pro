@@ -218,6 +218,23 @@
       ]
     },
     {
+      "id": "security-shield",
+      "name": {
+        "fr": "Bouclier",
+        "en": "Shield"
+      },
+      "description": {
+        "fr": "Chemins d'attaque, risques et corrections approuvées",
+        "en": "Attack paths, risks and approved fixes"
+      },
+      "version": "0.1.0",
+      "category": "network",
+      "minCoreVersion": null,
+      "singleton": true,
+      "interactions": [],
+      "dependencies": []
+    },
+    {
       "id": "server-oob",
       "name": {
         "fr": "iDRAC / IPMI (gestion hors bande)",
@@ -367,7 +384,7 @@
         "fr": "Supervision sans agent de serveurs et postes Windows (WinRM HTTPS + JEA ou OpenSSH).",
         "en": "Agentless monitoring of Windows servers and workstations (WinRM HTTPS + JEA or OpenSSH)."
       },
-      "version": "1.1.0",
+      "version": "1.2.0",
       "category": "system",
       "minCoreVersion": "0.28.0",
       "singleton": false,

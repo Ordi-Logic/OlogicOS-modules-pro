@@ -176,3 +176,22 @@ export const manageVm = (args, ctx) => guard(async () => {
   const r = await within(ctx, work);
   return r === PENDING ? { instanceId: ctx.instance.id, status: 'running', note: 'The action continues on the host. Check with windows_list_vms.' } : r;
 });
+
+/** Faits de sécurité (securityFacts v1) lus par le module Bouclier. Lecture seule. Aucune interrogation de l'hôte : caches. `null` = illisible, jamais « désactivé ». */
+export const getSecurityFacts = (_a, ctx) => guard(async () => {
+  const id = ctx.instance.id;
+  const [snap, updates, security] = await Promise.all([loadLatest(ctx, id), U.loadUpdates(ctx, id), I.load(ctx, id, 'security')]);
+  if (!snap && !updates.checkedAt && !security.data) throw Object.assign(new Error('x'), { code: 'UNAVAILABLE' });
+  const ipv4 = (h) => (/^\d{1,3}(\.\d{1,3}){3}$/.test(String(h ?? '')) ? [String(h)] : []);
+  const weaknesses = [];
+  const add = (kind, data = {}) => weaknesses.push({ kind, host: 'self', data });
+  if (updates.checkedAt && updates.updates.length) {
+    const serious = updates.updates.filter((u) => ['critical', 'important'].includes(String(u.severity).toLowerCase())).length;
+    add(serious ? 'updates.security' : 'updates.pending', { count: serious || updates.updates.length });
+  }
+  const d = security.data;
+  if (d?.defender && (!d.defender.enabled || !d.defender.realTime)) add('windows.defender-off');
+  for (const p of d?.firewall ?? []) if (!p.enabled) weaknesses.push({ kind: 'windows.firewall-off', host: 'self', data: { profile: p.name }, ref: { profile: p.name } });
+  for (const v of d?.bitlocker ?? []) if (!v.protected) weaknesses.push({ kind: 'windows.disk-unencrypted', host: 'self', data: { mount: v.mount }, ref: { mount: v.mount } });
+  return { factsVersion: 1, ts: Date.now(), hosts: [{ key: 'self', name: snap?.hostname || ctx.instance.name, ips: [...new Set([...ipv4(ctx.instance.config?.host), ...(snap?.net ?? []).flatMap((n) => n.ipv4)])] }], weaknesses };
+});

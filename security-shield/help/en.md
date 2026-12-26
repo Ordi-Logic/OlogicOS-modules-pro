@@ -1,0 +1,40 @@
+## What this module is for
+**Shield** cross-checks the security data of the other modules: attack paths, ranked risks and fixes you approve one at a time.
+
+## Getting started
+1. Set up sources: Network scanner, OPNsense, Cloudflare, Docker, Linux, Windows, Proxmox VE.
+2. Add the Shield instance (only one).
+3. **Open Shield**, then **Collect now**.
+
+## Features
+### Attack paths
+An entry point, the host reached and its weaknesses. **Reachable from the Internet**: a WAN rule to that host, or a published service with a Cloudflare DNS record for the same subdomain. **Possible exposure**: a published service without DNS proof.
+
+### Findings
+Risky ports, pending updates, certificates, open firewall rules, weak TLS, disabled Windows protections, untrusted devices.
+
+**Fix** (administrator) shows the target, the effect and the exact tool before running. A finding counts as fixed only when the next collection no longer finds it. One fix at a time, never automatic.
+
+### History
+Score over time.
+
+### Widget
+Score and number of findings by severity.
+
+## Settings
+| Field | Role |
+| --- | --- |
+| Collection interval (minutes) | 15. |
+
+## What Shield does not see
+- Known vulnerabilities (CVE) and accounts without 2FA.
+- OPNsense port forwards (NAT).
+- Certificates outside OPNsense (ACME).
+- Modules hosted on a satellite may show as not read.
+
+A high score means “nothing found in what was read”, not “the network is safe”.
+
+## Troubleshooting
+- **Score “—”**: no source has answered yet.
+- **Sources not read**: open the module and check the connection.
+- **Fix refused**: the message gives the reason (rights, or a machine protected by Safe updates).

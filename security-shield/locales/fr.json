@@ -1,0 +1,135 @@
+{
+  "module": {
+    "name": "Bouclier",
+    "description": "Chemins d'attaque, risques et corrections approuvées",
+    "fields": {
+      "scanIntervalMin": "Intervalle de collecte (minutes)"
+    }
+  },
+  "widget": {
+    "open": "Ouvrir le Bouclier"
+  },
+  "workspace": {
+    "title": "Bouclier"
+  },
+  "settings": {
+    "title": "Configuration",
+    "close": "Fermer"
+  },
+  "score": {
+    "label": "Score de sécurité",
+    "help": "100 = rien à signaler parmi les sources lues.",
+    "none": "Aucune donnée : ajoutez des sources puis lancez une collecte. Ce n'est pas une preuve de sécurité."
+  },
+  "severity": {
+    "critical": "Critique",
+    "high": "Élevé",
+    "medium": "Moyen",
+    "low": "Faible"
+  },
+  "tabs": {
+    "paths": "Chemins d'attaque",
+    "findings": "Constats",
+    "history": "Historique"
+  },
+  "scan": "Collecter maintenant",
+  "scanning": "Collecte en cours…",
+  "degraded": "Sources non lues (dernières données conservées) :",
+  "stale": "données anciennes",
+  "loadError": "Impossible de charger les données.",
+  "noFinding": "Aucun constat dans les sources lues.",
+  "noHistory": "Pas encore d'historique.",
+  "openSource": "Ouvrir le module",
+  "path": {
+    "confirmed": "Accessible depuis Internet",
+    "possible": "Exposition possible",
+    "wan-rule": "règle de pare-feu WAN",
+    "published": "service publié",
+    "clean": "Aucune faiblesse connue sur cet hôte.",
+    "none": "Aucun chemin d'attaque détecté dans les sources lues."
+  },
+  "fix": {
+    "button": "Corriger",
+    "title": "Confirmer la correction",
+    "target": "Cible :",
+    "cancel": "Annuler",
+    "confirm": "Appliquer",
+    "refused": "Correction refusée :",
+    "running": "Correction en cours…",
+    "result": {
+      "fixed": "Correction vérifiée : le constat a disparu.",
+      "unverified": "Correction lancée mais pas encore vérifiée : elle est peut-être toujours en cours. Le constat disparaîtra à une prochaine collecte s'il est résolu.",
+      "failed": "La correction a échoué.",
+      "running": "Correction en cours…",
+      "starting": "Correction en cours…"
+    },
+    "effect": {
+      "linux-updates": "Installe les mises à jour de sécurité sur l'hôte Linux. Des services peuvent redémarrer.",
+      "windows-updates": "Installe TOUTES les mises à jour Windows en attente, sans redémarrage automatique.",
+      "cert-renew": "Demande le renouvellement du certificat ACME.",
+      "rule-disable": "Désactive la règle de pare-feu et applique la configuration. Le trafic qu'elle autorisait sera bloqué : vérifiez que vous ne coupez pas votre propre accès.",
+      "tls-harden": "Change un réglage de la zone Cloudflare. Passer SSL à « full » coupe le site si le serveur d'origine ne répond pas en HTTPS."
+    }
+  },
+  "errors": {
+    "BUSY": "Une correction est déjà en cours.",
+    "REFUSED": "Le test préalable a refusé la correction.",
+    "NOT_FIXABLE": "Ce constat se corrige à la main.",
+    "FINDING_NOT_FOUND": "Ce constat n'existe plus.",
+    "UNAVAILABLE": "Données indisponibles.",
+    "generic": "L'opération a échoué."
+  },
+  "finding": {
+    "updates_security": {
+      "title": "{{count}} mise(s) à jour de sécurité en attente",
+      "advice": "Installez les correctifs, de préférence après un instantané."
+    },
+    "updates_pending": {
+      "title": "{{count}} mise(s) à jour en attente",
+      "advice": "Planifiez la mise à jour depuis le module concerné."
+    },
+    "reboot_required": {
+      "title": "Redémarrage requis",
+      "advice": "Redémarrez dans une fenêtre de maintenance."
+    },
+    "cert_expiring": {
+      "title": "Le certificat {{name}} expire dans {{daysLeft}} jour(s)",
+      "advice": "Renouvelez-le et vérifiez le renouvellement automatique."
+    },
+    "firewall_open-inbound": {
+      "title": "Règle WAN ouverte à toute source (port {{ports}}) : {{description}}",
+      "advice": "Restreignez la source ou désactivez la règle. Port vide = tous les ports."
+    },
+    "tls_weak": {
+      "title": "TLS faible sur {{zone}} : {{setting}} = {{value}}",
+      "advice": "Durcissez le réglage après avoir vérifié que l'origine le supporte."
+    },
+    "windows_defender-off": {
+      "title": "Protection Microsoft Defender désactivée",
+      "advice": "Réactivez la protection en temps réel sur l'hôte."
+    },
+    "windows_firewall-off": {
+      "title": "Pare-feu Windows désactivé (profil {{profile}})",
+      "advice": "Réactivez le profil sur l'hôte."
+    },
+    "windows_disk-unencrypted": {
+      "title": "Volume {{mount}} non chiffré",
+      "advice": "Activez BitLocker si le contenu est sensible."
+    },
+    "host_untrusted": {
+      "title": "Équipement non approuvé sur le réseau",
+      "advice": "Identifiez-le, puis approuvez-le dans le Scanner réseau."
+    },
+    "port_risky": {
+      "title": "Port {{port}} ouvert ({{service}})",
+      "advice": "Fermez-le ou limitez-le aux machines qui en ont besoin."
+    }
+  },
+  "events": {
+    "scanned": "Sécurité analysée",
+    "new-critical": "Nouveau risque critique",
+    "fix-finished": "Correction terminée"
+  },
+  "eventDetails": {},
+  "eventActions": {}
+}
