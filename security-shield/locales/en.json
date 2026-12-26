@@ -46,7 +46,8 @@
     "wan-rule": "WAN firewall rule",
     "published": "published service",
     "clean": "No known weakness on this host.",
-    "none": "No attack path found in the sources read."
+    "none": "No attack path found in the sources read.",
+    "nat": "port forward"
   },
   "fix": {
     "button": "Fix",
@@ -68,7 +69,8 @@
       "windows-updates": "Installs ALL pending Windows updates, without automatic reboot.",
       "cert-renew": "Requests renewal of the ACME certificate.",
       "rule-disable": "Disables the firewall rule and applies the configuration. The traffic it allowed will be blocked: make sure you are not cutting your own access.",
-      "tls-harden": "Changes a Cloudflare zone setting. Setting SSL to “full” takes the site down if the origin does not answer over HTTPS."
+      "tls-harden": "Changes a Cloudflare zone setting. Setting SSL to “full” takes the site down if the origin does not answer over HTTPS.",
+      "nat-disable": "Disables the port forward and applies the configuration. The service will no longer be reachable from the Internet on this port: make sure it is not your own remote access."
     }
   },
   "errors": {
@@ -123,6 +125,10 @@
     "port_risky": {
       "title": "Port {{port}} is open ({{service}})",
       "advice": "Close it or restrict it to the machines that need it."
+    },
+    "nat_port-forward": {
+      "title": "Port forward from the Internet: {{ports}} to {{target}}:{{localPort}} {{description}}",
+      "advice": "Disable it if the service need not be public; otherwise restrict the source or use a VPN. Without a visible filter rule, the exposure is reported as possible."
     }
   },
   "events": {
@@ -131,5 +137,8 @@
     "fix-finished": "Fix finished"
   },
   "eventDetails": {},
-  "eventActions": {}
+  "eventActions": {},
+  "blind": {
+    "port-forwards": "{{name}}: port forwards (NAT) were not read. This needs OPNsense 26.1 or later and the “Firewall: NAT: Destination NAT” API privilege."
+  }
 }

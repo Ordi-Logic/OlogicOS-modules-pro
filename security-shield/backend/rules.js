@@ -17,6 +17,7 @@ const RULES = {
   'reboot.required': () => 'medium',
   'cert.expiring': (d) => (!Number.isFinite(d.daysLeft) || d.daysLeft > 30 ? null : d.daysLeft <= 7 ? 'high' : 'medium'),
   'firewall.open-inbound': (d) => (!d.port ? 'critical' : RISKY_PORTS[d.port] ? 'high' : 'low'),
+  'nat.port-forward': (d) => (d.port === 0 ? 'critical' : d.port < 0 ? 'medium' : RISKY_PORTS[d.port] ? 'high' : 'low'),
   'tls.weak': (d) => (d.setting === 'ssl' && d.value === 'off' ? 'high' : 'medium'),
   'windows.defender-off': () => 'high',
   'windows.firewall-off': () => 'high',
@@ -80,17 +81,22 @@ function hostFor(merged, value) {
 export function buildPaths(sources, exposures, findings, merged = mergeHosts(sources)) {
   const dns = sources.flatMap((s) => (s.facts?.entries ?? []).filter((e) => e.type === 'dns'));
   const paths = new Map();
-  const add = (host, entry, confirmed) => {
+  const add = (host, entry, confirmed, own = []) => {
     if (!host) return;
-    const weak = findings.filter((f) => f.hostId === host.id);
+    const weak = [...new Set([...own, ...findings.filter((f) => f.hostId === host.id)])];
     const id = hash(`${host.id}|${entry.type}|${entry.label}|${entry.port ?? ''}`);
-    if (paths.has(id)) return;
+    if (paths.get(id)?.confirmed || (paths.has(id) && !confirmed)) return;
     const severity = SEVERITIES.find((x) => weak.some((f) => f.severity === x)) ?? null;
     paths.set(id, { id, entry, host: { id: host.id, name: host.name, ips: [...host.ips] }, confirmed, severity, findingIds: weak.map((f) => f.id) });
   };
   for (const s of sources) {
     for (const e of s.facts?.entries ?? []) {
-      if (e.type === 'wan-rule' && e.ip) add(hostFor(merged, e.ip), { type: 'wan-rule', label: s.name, port: e.port }, true);
+      if (e.type !== 'wan-rule' || !e.ip) continue;
+      // Cible qu'aucune source ne connaît : le chemin existe quand même, désigné par son IP.
+      const host = hostFor(merged, e.ip) ?? { id: hash(`ip|${e.ip}`), name: e.ip, ips: new Set([e.ip]) };
+      // La redirection ou la règle vit sur le pare-feu : son constat (et sa correction) accompagne le chemin.
+      const own = findings.filter((f) => f.instanceId === s.instanceId && e.rule && f.ref?.uuid === e.rule);
+      add(host, { type: e.nat ? 'nat' : 'wan-rule', label: s.name, port: e.port }, e.confirmed !== false, own);
     }
   }
   for (const x of exposures) {

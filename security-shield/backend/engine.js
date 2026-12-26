@@ -60,7 +60,7 @@ export function createEngine(ctx, store, { now = () => Date.now() } = {}) {
     const findings = buildFindings(mine, merged);
     return {
       ids, findings, paths: buildPaths(mine, exposures, findings, merged),
-      sources: mine.map(({ facts, ...s }) => s), withData: mine.filter((s) => s.facts).length,
+      sources: mine.map(({ facts, ...s }) => ({ ...s, blind: facts?.blind ?? [] })), withData: mine.filter((s) => s.facts).length,
     };
   }
 
@@ -125,7 +125,9 @@ export function createEngine(ctx, store, { now = () => Date.now() } = {}) {
         if (r.found && !r.isError) {
           const after = await build({ only: finding.instanceId });
           const source = after.find((s) => s.instanceId === finding.instanceId);
-          const still = !source?.ok || buildFindings([source]).some((f) => f.id === findingId);
+          // Une redirection devenue illisible n'est pas une redirection supprimée.
+          const unread = finding.kind.startsWith('nat.') && source?.facts?.blind?.includes('port-forwards');
+          const still = !source?.ok || unread || buildFindings([source]).some((f) => f.id === findingId);
           status = still ? 'unverified' : 'fixed';
         }
       } catch { /* code déjà journalisé par le cœur */ }

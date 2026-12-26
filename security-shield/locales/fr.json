@@ -46,7 +46,8 @@
     "wan-rule": "règle de pare-feu WAN",
     "published": "service publié",
     "clean": "Aucune faiblesse connue sur cet hôte.",
-    "none": "Aucun chemin d'attaque détecté dans les sources lues."
+    "none": "Aucun chemin d'attaque détecté dans les sources lues.",
+    "nat": "redirection de port"
   },
   "fix": {
     "button": "Corriger",
@@ -68,7 +69,8 @@
       "windows-updates": "Installe TOUTES les mises à jour Windows en attente, sans redémarrage automatique.",
       "cert-renew": "Demande le renouvellement du certificat ACME.",
       "rule-disable": "Désactive la règle de pare-feu et applique la configuration. Le trafic qu'elle autorisait sera bloqué : vérifiez que vous ne coupez pas votre propre accès.",
-      "tls-harden": "Change un réglage de la zone Cloudflare. Passer SSL à « full » coupe le site si le serveur d'origine ne répond pas en HTTPS."
+      "tls-harden": "Change un réglage de la zone Cloudflare. Passer SSL à « full » coupe le site si le serveur d'origine ne répond pas en HTTPS.",
+      "nat-disable": "Désactive la redirection de port et applique la configuration. Le service ne sera plus joignable depuis Internet par ce port : vérifiez que ce n'est pas votre propre accès distant."
     }
   },
   "errors": {
@@ -123,6 +125,10 @@
     "port_risky": {
       "title": "Port {{port}} ouvert ({{service}})",
       "advice": "Fermez-le ou limitez-le aux machines qui en ont besoin."
+    },
+    "nat_port-forward": {
+      "title": "Redirection de port depuis Internet : {{ports}} vers {{target}}:{{localPort}} {{description}}",
+      "advice": "Désactivez-la si le service n'a pas à être public ; sinon limitez la source ou passez par un VPN. Sans règle de filtrage visible, l'exposition est signalée comme possible."
     }
   },
   "events": {
@@ -131,5 +137,8 @@
     "fix-finished": "Correction terminée"
   },
   "eventDetails": {},
-  "eventActions": {}
+  "eventActions": {},
+  "blind": {
+    "port-forwards": "{{name}} : les redirections de ports (NAT) n'ont pas été lues. Il faut OPNsense 26.1 ou plus récent et le droit d'API « Firewall: NAT: Destination NAT »."
+  }
 }
