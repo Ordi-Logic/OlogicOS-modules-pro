@@ -3,10 +3,13 @@
 //   { factsVersion: 1, ts,
 //     hosts[]      ({ key, name, ips[], ports[] ({ port, service? }) }),
 //     entries[]    ({ type: 'dns', name, ips[], proxied } | { type: 'wan-rule', ip, port }),
-//     weaknesses[] ({ kind, host? (clé d'hôte), data{}, ref{} }) }
+//     weaknesses[] ({ kind, host? (clé d'hôte), data{}, ref{} }),
+//     blind[]?     (ce que la source n'a PAS pu lire, liste fermée BLIND) }
+// Une entrée `wan-rule` peut préciser `nat` (redirection de port), `confirmed: false` et `rule` (uuid du `ref` de sa faiblesse).
 // La gravité n'est jamais fournie par la source : elle est décidée par `rules.js`. Les documents sont des entrées NON FIABLES.
 const SUFFIX = '_get_security_facts';
 const MAX = 2000;
+const BLIND = ['port-forwards'];
 
 const str = (v, max = 128) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
 const port = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) <= 65535 ? Number(v) : null);
@@ -28,11 +31,12 @@ export function sanitizeFacts(doc) {
   })).filter((h) => h.key);
   const entries = list(doc.entries).flatMap((e) => {
     if (e.type === 'dns') return str(e.name, 253) ? [{ type: 'dns', name: str(e.name, 253).toLowerCase(), ips: ips(e.ips), proxied: e.proxied === true }] : [];
-    if (e.type === 'wan-rule') return [{ type: 'wan-rule', ip: ips([e.ip])[0] ?? null, port: port(e.port) }];
+    if (e.type === 'wan-rule') return [{ type: 'wan-rule', ip: ips([e.ip])[0] ?? null, port: port(e.port), nat: e.nat === true, confirmed: e.confirmed !== false, rule: str(e.rule, 64) }];
     return [];
   });
   const weaknesses = list(doc.weaknesses).map((w) => ({ kind: str(w.kind, 48), host: str(w.host, 96), data: scalars(w.data), ref: scalars(w.ref) })).filter((w) => w.kind);
-  return { factsVersion: 1, ts: Number.isFinite(doc.ts) ? doc.ts : Date.now(), hosts, entries, weaknesses };
+  const blind = BLIND.filter((b) => Array.isArray(doc.blind) && doc.blind.includes(b));
+  return { factsVersion: 1, ts: Number.isFinite(doc.ts) ? doc.ts : Date.now(), hosts, entries, weaknesses, blind };
 }
 
 const sourceTools = (ctx) => (ctx.mcp.listTools({ actor: 'collector', readOnly: true, internal: true }) ?? []).filter((t) => t.name.endsWith(SUFFIX) && t.moduleId);

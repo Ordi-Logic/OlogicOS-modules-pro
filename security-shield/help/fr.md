@@ -8,10 +8,10 @@ Le **Bouclier** recoupe les données de sécurité des autres modules : chemins 
 
 ## Fonctionnalités
 ### Chemins d'attaque
-Un point d'entrée, l'hôte atteint et ses faiblesses. **Accessible depuis Internet** : règle WAN vers cet hôte, ou service publié ayant un enregistrement DNS Cloudflare du même sous-domaine. **Exposition possible** : service publié sans preuve DNS.
+Un point d'entrée, l'hôte atteint et ses faiblesses. **Accessible depuis Internet** : règle WAN ou redirection de port (OPNsense 26.1+) vers cet hôte, ou service publié ayant un enregistrement DNS Cloudflare du même sous-domaine. **Exposition possible** : service publié sans preuve DNS.
 
 ### Constats
-Ports à risque, mises à jour en attente, certificats, règles de pare-feu ouvertes, TLS faible, protections Windows désactivées, équipements non approuvés.
+Ports à risque, mises à jour en attente, certificats, règles de pare-feu ouvertes, redirections de ports, TLS faible, protections Windows désactivées, équipements non approuvés.
 
 **Corriger** (administrateur) affiche la cible, l'effet et l'outil exact avant exécution. Le constat n'est déclaré corrigé que si la collecte suivante ne le retrouve plus. Une seule correction à la fois, jamais automatique.
 
@@ -28,7 +28,8 @@ Score et nombre de constats par gravité.
 
 ## Ce que le Bouclier ne voit pas
 - Les vulnérabilités connues (CVE) et les comptes sans 2FA.
-- Les redirections de ports (NAT) d'OPNsense.
+- Les redirections de ports (NAT) d'OPNsense antérieur à 26.1, ou sans le droit d'API « Firewall: NAT: Destination NAT » : un avertissement le signale.
+- Les redirections et règles d'un WAN secondaire (seule l'interface `wan` est examinée).
 - Les certificats hors OPNsense (ACME).
 - Les modules hébergés sur un satellite peuvent apparaître comme non lus.
 

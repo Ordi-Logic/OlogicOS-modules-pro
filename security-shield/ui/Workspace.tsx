@@ -63,6 +63,7 @@ export default function Workspace() {
       {failure && <p className="text-hud-danger" role="alert">{t(`errors.${failure}`, t('errors.generic'))}</p>}
       {running && <p className="text-hud-warn" role="status">{t('fix.running')}</p>}
       {!running && runs.data?.last && <p className={runs.data.last.status === 'fixed' ? 'text-hud-ok' : 'text-hud-warn'} role="status">{t(`fix.result.${runs.data.last.status}`)}</p>}
+      {summary.data?.sources.flatMap((s) => (s.blind ?? []).map((b) => <p key={`${s.instanceId}:${b}`} className="text-hud-warn">{t(`blind.${b}`, { name: s.name })}</p>))}
       {summary.data?.degraded && <p className="text-hud-warn">{t('degraded')} {summary.data.sources.filter((s) => !s.ok).map((s) => s.name).join(', ')}</p>}
 
       <nav className="flex gap-2" role="tablist">

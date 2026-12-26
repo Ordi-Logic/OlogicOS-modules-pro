@@ -8,10 +8,10 @@
 
 ## Features
 ### Attack paths
-An entry point, the host reached and its weaknesses. **Reachable from the Internet**: a WAN rule to that host, or a published service with a Cloudflare DNS record for the same subdomain. **Possible exposure**: a published service without DNS proof.
+An entry point, the host reached and its weaknesses. **Reachable from the Internet**: a WAN rule or port forward (OPNsense 26.1+) to that host, or a published service with a Cloudflare DNS record for the same subdomain. **Possible exposure**: a published service without DNS proof.
 
 ### Findings
-Risky ports, pending updates, certificates, open firewall rules, weak TLS, disabled Windows protections, untrusted devices.
+Risky ports, pending updates, certificates, open firewall rules, port forwards, weak TLS, disabled Windows protections, untrusted devices.
 
 **Fix** (administrator) shows the target, the effect and the exact tool before running. A finding counts as fixed only when the next collection no longer finds it. One fix at a time, never automatic.
 
@@ -28,7 +28,8 @@ Score and number of findings by severity.
 
 ## What Shield does not see
 - Known vulnerabilities (CVE) and accounts without 2FA.
-- OPNsense port forwards (NAT).
+- Port forwards (NAT) of OPNsense older than 26.1, or without the “Firewall: NAT: Destination NAT” API privilege: a warning says so.
+- Forwards and rules on a secondary WAN (only the `wan` interface is examined).
 - Certificates outside OPNsense (ACME).
 - Modules hosted on a satellite may show as not read.
 

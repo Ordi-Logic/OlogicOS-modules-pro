@@ -57,6 +57,20 @@ test('chemins : IP exacte ou nom unique ; ambigu = aucun lien', () => {
   assert.equal(buildPaths([...two, dns], [{ host: '10.0.0.2', subdomain: 'app', domain: 'autre.org' }], [])[0].confirmed, false);
 });
 
+test('redirections : chemin jusqu’à la cible (même inconnue), constat rattaché et corrigeable, angle mort conservé', () => {
+  const fw = src('fw', 'opnsense', {
+    hosts: [{ key: 'self', name: 'fw', ips: ['192.168.1.1'] }],
+    entries: [{ type: 'wan-rule', nat: true, confirmed: false, rule: UUID, ip: '192.168.1.30', port: 6379 }],
+    weaknesses: [{ kind: 'nat.port-forward', host: 'self', data: { port: 6379 }, ref: { uuid: UUID } }],
+    blind: ['port-forwards', 'autre chose'],
+  });
+  assert.deepEqual(fw.facts.blind, ['port-forwards']);
+  const findings = buildFindings([fw]);
+  const [p] = buildPaths([fw], [], findings);
+  assert.deepEqual([p.entry.type, p.host.name, p.confirmed, p.severity, p.findingIds], ['nat', '192.168.1.30', false, 'high', [findings[0].id]]);
+  assert.deepEqual(fixFor(findings[0]), { tool: 'opnsense_toggle_port_forward', effect: 'nat-disable', args: { uuid: UUID, enabled: false, instanceId: 'fw' } });
+});
+
 test('corrections : catalogue fermé, arguments validés, module source imposé', () => {
   const f = { moduleId: 'opnsense', instanceId: 'i', kind: 'firewall.open-inbound', ref: { uuid: UUID } };
   assert.deepEqual(fixFor(f), { tool: 'opnsense_toggle_firewall_rule', effect: 'rule-disable', args: { uuid: UUID, enabled: false, instanceId: 'i' } });
