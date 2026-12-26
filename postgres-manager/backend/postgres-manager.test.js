@@ -18,7 +18,7 @@ const PASSWORD = 'SuperSecret!42';
 const CFG = { host: 'pg1.lab', port: 5432, defaultDatabase: 'postgres', username: 'ologicos_monitor', password: PASSWORD, sslMode: 'prefer', allowWriteQueries: false, pollingIntervalSec: 10 };
 
 // ── Manifeste ───────────────────────────────────────────────────────────────────────────────────────
-test('manifeste : connecteur pg, mot de passe chiffré, écritures désactivées par défaut, 8 outils MCP typés', () => {
+test('manifeste : connecteur pg, mot de passe chiffré, écritures désactivées par défaut, 10 outils MCP typés', () => {
   const m = JSON.parse(readFileSync(new URL('../module.json', import.meta.url), 'utf8'));
   const f = Object.fromEntries(m.instanceConfig.schema.map((x) => [x.key, x]));
   assert.equal(m.id, 'postgres-manager');
@@ -30,7 +30,8 @@ test('manifeste : connecteur pg, mot de passe chiffré, écritures désactivées
   assert.equal(f.allowWriteQueries.default, false);
   assert.equal(f.pollingIntervalSec.default, 30); assert.equal(f.pollingIntervalSec.min, 10); assert.equal(f.pollingIntervalSec.max, 3600);
   for (const k of ['instanceName', 'host', 'username', 'password']) assert.equal(f[k].required, true);
-  assert.equal(m.mcp.tools.filter((t) => !t.internal).length, 8);
+  assert.equal(m.mcp.tools.filter((t) => !t.internal).length, 10);
+  assert.deepEqual(m.mcp.tools.filter((t) => t.adminOnly).map((t) => [t.name, t.destructive]), [['postgres_manager_restore_backup', true], ['postgres_manager_verify_backup', false]]);
   assert.deepEqual(m.mcp.tools.filter((t) => t.internal).map((t) => [t.name, t.readOnly]), [['postgres_manager_report_extract', true], ['postgres_manager_report_introspect', true]]);
   const byName = Object.fromEntries(m.mcp.tools.map((t) => [t.name, t]));
   for (const t of m.mcp.tools) { assert.match(t.name, /^postgres_manager_/); assert.ok(!('instanceId' in (t.inputSchema.properties ?? {}))); assert.ok(!('dangerous' in t)); assert.ok(t.readOnly === true || typeof t.destructive === "boolean"); }
@@ -473,7 +474,7 @@ test('pg_dump : base/format invalides, templates, binaire absent, échec du proc
   assert.equal(ok.spawn.calls.length, 0, 'rien n\'est lancé pour une entrée invalide');
   assert.equal(await acode(startDump(CFG, { database: 'app' }, { spawn: fakeSpawn(), probe: async () => false })), 'UNAVAILABLE');
   resetProbe();
-  const bad = await startDump(CFG, { database: 'app' }, { spawn: fakeSpawn({ exit: 1 }), probe: async () => true });
+  const bad = await startDump(CFG, { database: 'app', format: 'plain' }, { spawn: fakeSpawn({ exit: 1 }), probe: async () => true });
   await assert.rejects(drain(bad.stream)); assert.equal(await acode(bad.done), 'error');
   resetProbe();
   const huge = await startDump(CFG, { database: 'app', format: 'custom' }, { spawn: fakeSpawn({ data: 'x'.repeat(100) }), probe: async () => true, maxBytes: 10 });

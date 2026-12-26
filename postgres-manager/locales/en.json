@@ -254,7 +254,12 @@
     "LOCK_TIMEOUT": "Lock wait timed out.",
     "UNAVAILABLE": "Feature unavailable on this server.",
     "error": "Error.",
-    "TARGET_CHANGED": "Server or account changed: save the schedule again."
+    "TARGET_CHANGED": "Server or account changed: save the schedule again.",
+    "EXISTS": "A database already has this name.",
+    "NOT_RESTORABLE": "This backup cannot be restored from OlogicOS.",
+    "CHECKSUM_MISMATCH": "The file changed since the backup: restore refused.",
+    "RESTORE_FAILED": "pg_restore failed.",
+    "WRITE_DISABLED": "Enable write queries on the instance."
   },
   "events": {
     "metrics": "Metrics",
@@ -268,7 +273,8 @@
     "cache-recovered": "Cache Hit Ratio recovered",
     "action": "Administration action",
     "backup-finished": "Backup finished",
-    "backup-failed": "Backup failed"
+    "backup-failed": "Backup failed",
+    "restore-test-failed": "Restore test failed"
   },
   "unit": {
     "b": "B",
@@ -331,8 +337,24 @@
       "every": "Every (hours)",
       "keep": "Backups to keep",
       "saved": "Schedule saved.",
-      "disabled": "Schedule disabled."
+      "disabled": "Schedule disabled.",
+      "verify": "Test the restore after each backup"
     },
-    "pruned": "removed by retention"
+    "pruned": "removed by retention",
+    "restore": {
+      "actions": "Actions",
+      "test": "Test",
+      "restore": "Restore",
+      "newName": "Name of the new database",
+      "create": "Create and restore",
+      "cancel": "Cancel",
+      "verified": "Restore tested ({{tables}} tables)",
+      "verifyFailed": "Test failed",
+      "writeHint": "To test or restore, enable write queries on the instance.",
+      "history": "Restores and tests",
+      "kindRestore": "Restore",
+      "kindVerify": "Test",
+      "leftover": "Database to delete by hand: {{name}}"
+    }
   }
 }
