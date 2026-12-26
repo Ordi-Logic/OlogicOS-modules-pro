@@ -100,3 +100,20 @@ test('planification vide : désactivée', async () => {
   assert.deepEqual((await getSchedule(ctx, inst.id)).databases, []);
   assert.equal((await run(ctx, inst, Date.now())).length, 0);
 });
+
+test('planification avec test : la sauvegarde réussie est restaurée dans une base temporaire ; écriture désactivée = alerte', async () => {
+  for (const allowWriteQueries of [true, false]) {
+    const { ctx, events } = mkCtx();
+    const queries = [];
+    ctx.connectors = { pg: { withPool: async (_t, fn) => fn({ query: async (q) => { queries.push(q); return { rows: q.startsWith('SELECT 1') ? [] : [{ n: 1 }] }; } }) } };
+    ctx.storage.open = async () => ({ mkdir: async () => {}, write: async (_p, s) => { for await (const _ of s) { /* consomme */ } }, read: async () => ({ stream: Readable.from([Buffer.from('abc')]) }), remove: async () => {}, close: async () => {} });
+    const inst = mkInstance();
+    inst.config.allowWriteQueries = allowWriteQueries;
+    await saveSchedule(ctx, inst, { ...PLAN, verify: true });
+    const custom = async () => ({ stream: Readable.from([Buffer.from('abc')]), filename: 'a.dump', done: Promise.resolve({ bytes: 3 }) });
+    await Promise.all(await runDueSchedules(inst, ctx, { now: H, dump: custom, verifyDeps: { probe: async () => true, restore: async () => {} } }));
+    for (let i = 0; i < 100 && allowWriteQueries && !queries.some((q) => q.startsWith('DROP')); i++) await new Promise((ok) => setTimeout(ok, 5));
+    assert.equal(queries.some((q) => q.startsWith('DROP DATABASE "ologicos_verify_')), allowWriteQueries);
+    assert.equal(events.some((e) => e.type === 'postgres-manager.restore-test-failed' && e.payload.error === 'WRITE_DISABLED'), !allowWriteQueries);
+  }
+});

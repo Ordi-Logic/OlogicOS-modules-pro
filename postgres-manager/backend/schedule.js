@@ -3,11 +3,12 @@
 // Le réglage est posé par un administrateur : la sauvegarde planifiée agit avec ses droits sur le dépôt.
 import { runBackup } from './backup.js';
 import { backupJobs } from './backupJobs.js';
+import { startVerify } from './restore.js';
 import { audit } from './state.js';
 
 const CALLER = { role: 'admin' };
 const H = 3_600_000;
-const EMPTY = { databases: [], intervalHours: 24, keep: 7, storage: null, path: '' };
+const EMPTY = { databases: [], intervalHours: 24, keep: 7, storage: null, path: '', verify: false };
 
 const col = (ctx, id, name) => { try { return ctx.db?.forInstance(id).collection(name) ?? null; } catch { return null; } };
 /** Empreinte de la cible : une planification ne suit pas un changement de serveur ou de compte. */
@@ -16,19 +17,19 @@ const targetOf = (c = {}) => `${c.host ?? ''}:${c.port ?? ''}:${c.username ?? ''
 export async function getSchedule(ctx, instanceId) {
   const doc = await col(ctx, instanceId, 'schedule')?.findOne({ key: 'config' });
   if (!doc) return { ...EMPTY };
-  const { databases, intervalHours, keep, storage, path, target } = doc;
-  return { databases, intervalHours, keep, storage, path, target };
+  const { databases, intervalHours, keep, storage, path, target, verify } = doc;
+  return { databases, intervalHours, keep, storage, path, target, verify: verify === true };
 }
 
-export async function saveSchedule(ctx, instance, { databases, intervalHours, keep, storage, path }) {
+export async function saveSchedule(ctx, instance, { databases, intervalHours, keep, storage, path, verify = false }) {
   const c = col(ctx, instance.id, 'schedule');
   if (!c) throw Object.assign(new Error('DB_UNAVAILABLE'), { code: 'DB_UNAVAILABLE' });
-  const value = { databases: [...new Set(databases)], intervalHours, keep, storage: storage ?? null, path: path ?? '', target: targetOf(instance.config) };
+  const value = { databases: [...new Set(databases)], intervalHours, keep, storage: storage ?? null, path: path ?? '', target: targetOf(instance.config), verify: verify === true };
   await c.updateOne({ key: 'config' }, { $set: value }, { upsert: true });
   return value;
 }
 
-function emit(ctx, instance, type, severity, data) {
+export function emit(ctx, instance, type, severity, data) {
   const { database } = data;
   ctx.events.emit(`postgres-manager.${type}`, {
     ...data, instanceName: instance.name, ownerId: instance.ownerId ?? null, visibility: instance.visibility ?? 'shared',
@@ -65,7 +66,7 @@ async function prune(ctx, instance, current, keep) {
 }
 
 /** Lance les sauvegardes dues. Rend la main dès la mise en file : retourne les promesses de fin (utiles aux tests). */
-export async function runDueSchedules(instance, ctx, { now = Date.now(), dump } = {}) {
+export async function runDueSchedules(instance, ctx, { now = Date.now(), dump, verifyDeps } = {}) {
   if (!ctx.storage) return [];
   const plan = await getSchedule(ctx, instance.id);
   const marks = plan.databases.length ? col(ctx, instance.id, 'schedule') : null;
@@ -83,7 +84,13 @@ export async function runDueSchedules(instance, ctx, { now = Date.now(), dump } 
         run: (jctx) => runBackup(jctx, instance, { database, storage: plan.storage, path: plan.path || undefined }, CALLER, dump ? { dump } : {}),
         onDone: async (v) => {
           await finishBackup(ctx, instance, v, 'schedule');
-          if (v.status === 'done') await prune(ctx, instance, v, plan.keep);
+          if (v.status !== 'done') return;
+          await prune(ctx, instance, v, plan.keep);
+          if (!plan.verify) return;
+          // Le test passe par sa propre file : il ne retient pas la sauvegarde suivante.
+          try { await startVerify(ctx, instance, v.id, { caller: CALLER, by: 'schedule', deps: verifyDeps }); } catch (e) {
+            if (e.code !== 'BUSY') emit(ctx, instance, 'restore-test-failed', 'warning', { database, at: v.endedAt, error: e.code ?? 'error' });
+          }
         },
       });
       await mark();

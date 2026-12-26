@@ -304,4 +304,18 @@ describe('Sauvegardes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder' }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringMatching(/instances\/a\/backups$/), { method: 'POST', json: { database: 'app', storage: 'ftp:1' } }));
   });
+
+  it('teste et restaure une sauvegarde restaurable vers une nouvelle base', async () => {
+    const previous = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (url: string, opts?: { method?: string }) => (url.endsWith('/backups') && !opts?.method
+      ? { backups: [{ backupId: 'b1', status: 'done', database: 'app', restorable: true, createdAt: '2026-12-26T00:00:00Z' }], restores: [], writeEnabled: true, storages: [], defaultStorage: null, defaultPath: '' } : previous(url, opts)));
+    const { default: Backups } = await import('./tabs/Backups');
+    render(<Backups instanceId="a" databases={['app']} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tester' }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringMatching(/backups\/b1\/verify$/), { method: 'POST', json: {} }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Restaurer' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Créer et restaurer' }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringMatching(/backups\/b1\/restore$/), { method: 'POST', json: { database: 'app_restore' } }));
+  });
 });

@@ -254,7 +254,12 @@
     "LOCK_TIMEOUT": "Délai d'attente de verrou dépassé.",
     "UNAVAILABLE": "Fonction indisponible sur ce serveur.",
     "error": "Erreur.",
-    "TARGET_CHANGED": "Serveur ou compte modifié : réenregistrez la planification."
+    "TARGET_CHANGED": "Serveur ou compte modifié : réenregistrez la planification.",
+    "EXISTS": "Une base porte déjà ce nom.",
+    "NOT_RESTORABLE": "Cette sauvegarde ne peut pas être restaurée depuis OlogicOS.",
+    "CHECKSUM_MISMATCH": "Le fichier a changé depuis la sauvegarde : restauration refusée.",
+    "RESTORE_FAILED": "pg_restore a échoué.",
+    "WRITE_DISABLED": "Activez les requêtes d'écriture sur l'instance."
   },
   "events": {
     "metrics": "Métriques",
@@ -268,7 +273,8 @@
     "cache-recovered": "Cache Hit Ratio rétabli",
     "action": "Action d'administration",
     "backup-finished": "Sauvegarde terminée",
-    "backup-failed": "Sauvegarde en échec"
+    "backup-failed": "Sauvegarde en échec",
+    "restore-test-failed": "Test de restauration en échec"
   },
   "unit": {
     "b": "o",
@@ -331,8 +337,24 @@
       "every": "Toutes les (heures)",
       "keep": "Sauvegardes à conserver",
       "saved": "Planification enregistrée.",
-      "disabled": "Planification désactivée."
+      "disabled": "Planification désactivée.",
+      "verify": "Tester la restauration après chaque sauvegarde"
     },
-    "pruned": "supprimée par la rétention"
+    "pruned": "supprimée par la rétention",
+    "restore": {
+      "actions": "Actions",
+      "test": "Tester",
+      "restore": "Restaurer",
+      "newName": "Nom de la nouvelle base",
+      "create": "Créer et restaurer",
+      "cancel": "Annuler",
+      "verified": "Restauration testée ({{tables}} tables)",
+      "verifyFailed": "Test en échec",
+      "writeHint": "Pour tester ou restaurer, activez les requêtes d'écriture sur l'instance.",
+      "history": "Restaurations et tests",
+      "kindRestore": "Restauration",
+      "kindVerify": "Test",
+      "leftover": "Base à supprimer à la main : {{name}}"
+    }
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "postgres-manager",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "apiVersion": 1,
   "federation": { "database": { "engine": "postgres", "hostKey": "host", "portKey": "port", "usernameKey": "username", "passwordKey": "password", "sslModeKey": "sslMode" } },
   "collections": [
@@ -18,6 +18,8 @@
     "recipes": [
       {"id": "postgres-backup", "description": "Back up a PostgreSQL database to a system storage", "triggers": ["sauvegarde postgres", "backup postgres", "sauvegarder la base postgres", "backup postgresql"], "tools": ["postgres_manager_backup_database", "postgres_manager_get_backup_status", "file_manager_list_storages"], "steps": ["If the storage is unknown, list the storages with `file_manager_list_storages` and ask the user which one.", "`postgres_manager_backup_database` with the database (and `storage`, `path` if given). If the status is `running`, poll `postgres_manager_get_backup_status` with the backupId until done or failed; report the path and size."]},
       {"id": "postgres-diagnostic", "description": "PostgreSQL diagnosis: health, slow queries, blocking locks and schema; terminate a blocker on request", "triggers": ["postgres lent", "postgresql lent", "postgres slow", "santé postgres", "verrou postgres", "postgres lock", "postgres health"], "tools": ["postgres_manager_get_server_health", "postgres_manager_get_active_queries_and_locks", "postgres_manager_inspect_schema", "postgres_manager_run_readonly_query", "postgres_manager_terminate_session"], "steps": ["`postgres_manager_get_server_health`: role, connection usage, cache hit ratio, uptime.", "`postgres_manager_get_active_queries_and_locks`: slow queries, idle-in-transaction sessions and the blocking tree.", "If needed, `postgres_manager_inspect_schema` and a read-only EXPLAIN via `postgres_manager_run_readonly_query`.", "Only with the user's agreement, `postgres_manager_terminate_session` on the ROOT blocker (human approval), then re-check the locks."]}
+,
+      {"id": "postgres-restore", "description": "Restore a PostgreSQL backup into a new database, or test that a backup can be restored", "triggers": ["restaurer postgres", "restore postgres", "restaurer la base postgres", "tester la sauvegarde postgres", "verify postgres backup"], "tools": ["postgres_manager_get_backup_status", "postgres_manager_verify_backup", "postgres_manager_restore_backup"], "steps": ["`postgres_manager_get_backup_status` without id: pick a backup marked `restorable` (older plain SQL backups cannot be restored from OlogicOS).", "To test: `postgres_manager_verify_backup` with the backupId. To restore: `postgres_manager_restore_backup` with a NEW database name (human approval); existing databases are never overwritten.", "If the status is `running`, poll `postgres_manager_get_backup_status` with the restoreId."]}
     ],
     "aliases": [
       "postgres",
@@ -174,6 +176,7 @@
   ],
   "alertDefinitions": [
     {"eventKey": "postgres-manager.backup-failed", "label": {"fr": "Sauvegarde PostgreSQL en échec", "en": "PostgreSQL backup failed"}, "description": {"fr": "Une sauvegarde manuelle ou planifiée a échoué.", "en": "A manual or scheduled backup failed."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
+    {"eventKey": "postgres-manager.restore-test-failed", "label": {"fr": "Test de restauration PostgreSQL en échec", "en": "PostgreSQL restore test failed"}, "description": {"fr": "Une sauvegarde n'a pas pu être restaurée dans la base de test.", "en": "A backup could not be restored into the test database."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
     {"eventKey": "postgres-manager.down", "label": {"fr": "PostgreSQL injoignable", "en": "PostgreSQL unreachable"}, "description": {"fr": "Le serveur PostgreSQL ne répond plus.", "en": "The PostgreSQL server stopped responding."}, "defaultEnabled": true, "defaultSeverity": "critical", "defaultConsecutiveCount": 1},
     {"eventKey": "postgres-manager.connections-high", "label": {"fr": "Connexions presque saturées", "en": "Connections nearly exhausted"}, "description": {"fr": "L'utilisation des connexions dépasse le seuil de l'instance.", "en": "Connection usage exceeds the instance threshold."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
     {"eventKey": "postgres-manager.locks-blocking", "label": {"fr": "Verrous bloquants", "en": "Blocking locks"}, "description": {"fr": "Des sessions sont bloquées par un verrou prolongé.", "en": "Sessions are blocked by a long-held lock."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
@@ -191,7 +194,8 @@
     "postgres-manager.cache-recovered",
     "postgres-manager.action",
     "postgres-manager.backup-finished",
-    "postgres-manager.backup-failed"
+    "postgres-manager.backup-failed",
+    "postgres-manager.restore-test-failed"
   ],
   "mcp": {
     "tools": [
@@ -295,14 +299,15 @@
       },
       {
         "name": "postgres_manager_get_backup_status",
-        "description": "État d'une sauvegarde lancée par postgres_manager_backup_database (running, done, failed, interrupted) avec chemin et taille ; sans `backupId`, liste les dernières sauvegardes de l'instance.",
+        "description": "État d'une sauvegarde lancée par postgres_manager_backup_database (running, done, failed, interrupted) avec chemin, taille, caractère restaurable et résultat du test ; avec `restoreId`, état d'une restauration ; sans identifiant, liste les dernières sauvegardes et restaurations de l'instance.",
         "handler": "getBackupStatus",
         "readOnly": true,
         "inputSchema": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "backupId": {"type": "string", "description": "Identifiant renvoyé par l'outil de sauvegarde."}
+            "backupId": {"type": "string", "description": "Identifiant renvoyé par l'outil de sauvegarde."},
+            "restoreId": {"type": "string", "description": "Identifiant renvoyé par l'outil de restauration ou de test."}
           }
         }
       },
@@ -319,9 +324,25 @@
             "database": {"type": "string", "description": "Nom de la base à sauvegarder."},
             "storage": {"type": "string", "description": "Référence du dépôt de destination (ex. file-manager:<id>, system:<id>). Facultatif si un dépôt par défaut est configuré sur l'instance."},
             "path": {"type": "string", "description": "Dossier de destination absolu dans le dépôt (défaut : dossier de sauvegarde de l'instance, sinon /)."},
-            "format": {"type": "string", "enum": ["plain", "custom"], "description": "plain = SQL compressé (.sql.gz), custom = format pg_restore (.dump)."}
+            "format": {"type": "string", "enum": ["plain", "custom"], "description": "custom (défaut) = format pg_restore (.dump), restaurable et testable ; plain = SQL compressé (.sql.gz), à restaurer à la main."}
           }
         }
+      },
+      {
+        "name": "postgres_manager_restore_backup",
+        "description": "Restaure une sauvegarde restaurable (voir postgres_manager_get_backup_status) dans une NOUVELLE base ; une base existante n'est jamais écrasée. Exige « allowWriteQueries » sur l'instance. Asynchrone au-delà de ~20 s (restoreId).",
+        "handler": "restoreBackup",
+        "destructive": true,
+        "adminOnly": true,
+        "inputSchema": {"type": "object", "required": ["backupId", "targetDatabase"], "additionalProperties": false, "properties": {"backupId": {"type": "string", "maxLength": 64}, "targetDatabase": {"type": "string", "minLength": 1, "maxLength": 63, "description": "Nom de la base à créer : lettres, chiffres, _ et -."}}}
+      },
+      {
+        "name": "postgres_manager_verify_backup",
+        "description": "Teste qu'une sauvegarde se restaure : restauration dans une base temporaire, comptage des tables, puis suppression de cette base. Exige « allowWriteQueries » sur l'instance. Asynchrone au-delà de ~20 s (restoreId).",
+        "handler": "verifyBackup",
+        "destructive": false,
+        "adminOnly": true,
+        "inputSchema": {"type": "object", "required": ["backupId"], "additionalProperties": false, "properties": {"backupId": {"type": "string", "maxLength": 64}}}
       },
       {
         "name": "postgres_manager_terminate_session",
