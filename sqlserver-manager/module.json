@@ -1,6 +1,6 @@
 {
   "id": "sqlserver-manager",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minCoreVersion": "0.27.0",
   "apiVersion": 1,
   "collections": [{ "name": "samples", "timeField": "ts" }],
@@ -167,6 +167,7 @@
     }
   ],
   "alertDefinitions": [
+    {"eventKey": "sqlserver-manager.backup-failed", "label": {"fr": "Sauvegarde SQL Server en échec", "en": "SQL Server backup failed"}, "description": {"fr": "Une sauvegarde manuelle ou planifiée a échoué.", "en": "A manual or scheduled backup failed."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
     {"eventKey": "sqlserver-manager.down", "label": {"fr": "SQL Server injoignable", "en": "SQL Server unreachable"}, "description": {"fr": "Le serveur SQL ne répond plus.", "en": "The SQL Server stopped responding."}, "defaultEnabled": true, "defaultSeverity": "critical", "defaultConsecutiveCount": 1},
     {"eventKey": "sqlserver-manager.database-offline", "label": {"fr": "Base de données hors ligne", "en": "Database offline"}, "description": {"fr": "Une base n'est plus en ligne.", "en": "A database is no longer online."}, "defaultEnabled": true, "defaultSeverity": "critical", "defaultConsecutiveCount": 1},
     {"eventKey": "sqlserver-manager.blocking", "label": {"fr": "Blocages de sessions", "en": "Session blocking"}, "description": {"fr": "Des sessions sont bloquées au-delà du seuil de l'instance.", "en": "Sessions are blocked beyond the instance threshold."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
@@ -188,7 +189,9 @@
     "sqlserver-manager.backup-recovered",
     "sqlserver-manager.job-failed",
     "sqlserver-manager.job-recovered",
-    "sqlserver-manager.action"
+    "sqlserver-manager.action",
+    "sqlserver-manager.backup-finished",
+    "sqlserver-manager.backup-failed"
   ],
   "mcp": {
     "tools": [

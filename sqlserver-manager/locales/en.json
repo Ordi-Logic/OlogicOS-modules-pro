@@ -227,7 +227,8 @@
     "DB_UNAVAILABLE": "Database unavailable.",
     "INVALID_OBJECT": "SQL object not found (version or permissions).",
     "DEADLOCK": "Deadlock: the operation was rolled back by SQL Server.",
-    "error": "Unexpected error."
+    "error": "Unexpected error.",
+    "TARGET_CHANGED": "Server or account changed: save the schedule again."
   },
   "events": {
     "metrics": "Metrics",
@@ -243,7 +244,9 @@
     "backup-recovered": "Backup up to date",
     "job-failed": "SQL Agent job failed",
     "job-recovered": "SQL Agent job recovered",
-    "action": "Administration action"
+    "action": "Administration action",
+    "backup-finished": "Backup finished",
+    "backup-failed": "Backup failed"
   },
   "unit": {
     "mb": "MB",
@@ -295,6 +298,13 @@
       "interrupted": "Interrupted"
     },
     "pathServer": "Folder on the SQL Server host",
-    "serverDefault": "Default folder"
+    "serverDefault": "Default folder",
+    "schedule": {
+      "title": "Schedule",
+      "intro": "Automatically backs up the checked databases. The .bak files stay on the SQL server and are not deleted: plan their cleanup. Uncheck every database to disable the schedule.",
+      "every": "Every (hours)",
+      "saved": "Schedule saved.",
+      "disabled": "Schedule disabled."
+    }
   }
 }

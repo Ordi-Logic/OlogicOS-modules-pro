@@ -227,7 +227,8 @@
     "DB_UNAVAILABLE": "Base indisponible.",
     "INVALID_OBJECT": "Objet SQL introuvable (version ou droits).",
     "DEADLOCK": "Interblocage : opération annulée par SQL Server.",
-    "error": "Erreur inattendue."
+    "error": "Erreur inattendue.",
+    "TARGET_CHANGED": "Serveur ou compte modifié : réenregistrez la planification."
   },
   "events": {
     "metrics": "Métriques",
@@ -243,7 +244,9 @@
     "backup-recovered": "Sauvegarde à jour",
     "job-failed": "Job SQL Agent en échec",
     "job-recovered": "Job SQL Agent rétabli",
-    "action": "Action d'administration"
+    "action": "Action d'administration",
+    "backup-finished": "Sauvegarde terminée",
+    "backup-failed": "Sauvegarde en échec"
   },
   "unit": {
     "mb": "Mo",
@@ -295,6 +298,13 @@
       "interrupted": "Interrompue"
     },
     "pathServer": "Dossier sur le serveur SQL",
-    "serverDefault": "Dossier par défaut"
+    "serverDefault": "Dossier par défaut",
+    "schedule": {
+      "title": "Planification",
+      "intro": "Sauvegarde automatiquement les bases cochées. Les fichiers .bak restent sur le serveur SQL et ne sont pas supprimés : prévoyez leur purge. Décocher toutes les bases désactive la planification.",
+      "every": "Toutes les (heures)",
+      "saved": "Planification enregistrée.",
+      "disabled": "Planification désactivée."
+    }
   }
 }

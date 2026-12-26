@@ -32,7 +32,7 @@ function One({ instanceId, providerType }: { instanceId: string; providerType: s
   const { snapshot, error, status, refresh, lastEventAt, reload } = useSnapshot(instanceId);
   const canAct = useAuthRole(['admin', 'operator']);
   const push = providerType === 'webhook-push';
-  const tabs = ['assets', 'jobs', ...(push ? [] : ['datastores']), ...(push ? ['integration'] : [])] as const;
+  const tabs = ['assets', 'jobs', ...(push || providerType === 'ologicos' ? [] : ['datastores']), ...(push ? ['integration'] : [])] as const;
   const [tab, setTab] = useState<string>('assets');
   const [busy, setBusy] = useState(false);
   const live = lastEventAt > 0 && Date.now() - lastEventAt < LIVE_MS;

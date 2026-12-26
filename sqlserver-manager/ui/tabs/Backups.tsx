@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, apiFetch } from '@ologicos/sdk';
+import BackupSchedule, { type Schedule } from '../components/BackupSchedule';
 import { base, errText, post, useAction } from '../useSqlServer';
 
 interface Backup { backupId: string; status: string; database: string; path?: string; bytes?: number; error?: string; createdAt: string }
-interface Data { backups: Backup[]; defaultPath: string }
+interface Data { backups: Backup[]; defaultPath: string; schedule?: Schedule }
 
 const SYSTEM = /^(master|tempdb|model|msdb)$/i;
 const POLL_MS = 3000;
@@ -50,6 +51,7 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
       </div>
       {error && <p role="alert" className="text-sm text-hud-danger">{errText(t, error)}</p>}
       {loadError && <p role="alert" className="text-sm text-hud-danger">{t('loadError')}</p>}
+      {data?.schedule && <BackupSchedule instanceId={instanceId} names={names} schedule={data.schedule} onSaved={() => void load()} />}
       {data && !data.backups?.length && <p className="text-sm text-hud-muted">{t('backups.none')}</p>}
       {!!data?.backups?.length && (
         <table className="w-full text-sm">

@@ -56,13 +56,16 @@ export async function applyRecord(ctx, instance, rec) {
     restorePoints: (prev?.restorePoints ?? 0) + (ok && rec.at !== prev?.lastSuccessAt ? 1 : 0), sizeBytes: rec.sizeBytes ?? prev?.sizeBytes ?? null,
     lastSuccessAt: successAt, lastRunAt: newer ? rec.at : prev.lastRunAt, lastRunStatus: newer ? (rec.status === 'success' ? 'ok' : rec.status) : prev.lastRunStatus,
     verifyState: 'na', lastVerifyAt: null,
+    // Source « OlogicOS » : propriétaire de la source ; pas de compteur de points (la rétention en supprime).
+    ...(rec.origin ? { ...rec.origin, restorePoints: null } : {}),
   };
   await savePushAsset(ctx, instance.id, asset);
   const job = { jobId: `${rec.assetId}@${Date.parse(rec.at)}`, kind: 'ingest', status: rec.status === 'success' ? 'ok' : rec.status, source: 'push', store: null, assetId: rec.assetId, startedAt: rec.at, endedAt: rec.at, durationSec: rec.durationSec, sizeBytes: rec.sizeBytes, error: rec.error };
   await saveJobs(ctx, instance.id, [job]);
   const st = stateOf(instance.id);
   st.dirty = true; // le prochain tick réévalue sans attendre pollingIntervalSec
-  if (rec.status === 'failed') ctx.events.emit('backup-monitor.job-failed', { jobId: job.jobId, kind: 'ingest', assetId: rec.assetId, entity: { type: 'backup-job', id: String(rec.assetId), name: rec.name ?? rec.assetId }, rawOutput: `kind: ingest\nstatus: failed` }, { instanceId: instance.id, severity: 'warning', persist: true });
+  // Source « OlogicOS » : le module d'origine a déjà émis son alerte d'échec, on n'en émet pas une seconde.
+  if (rec.status === 'failed' && !rec.origin) ctx.events.emit('backup-monitor.job-failed', { jobId: job.jobId, kind: 'ingest', assetId: rec.assetId, entity: { type: 'backup-job', id: String(rec.assetId), name: rec.name ?? rec.assetId }, rawOutput: `kind: ingest\nstatus: failed` }, { instanceId: instance.id, severity: 'warning', persist: true });
   ctx.events.emit('backup-monitor.ingest', { assetId: rec.assetId, status: rec.status }, { instanceId: instance.id, severity: 'info' });
   return { classified: classify(asset, Date.now(), Number(instance.config?.maxBackupAgeHours) || 26).state };
 }

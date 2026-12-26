@@ -75,6 +75,7 @@
     "saveError": "Enregistrement impossible.", "writeWarning": "Le mode lecture-écriture permet de créer/supprimer des index et d'interrompre des opérations. Utilisez un compte à moindre privilège."
   },
   "errors": {
+    "TARGET_CHANGED": "Serveur ou compte modifié : réenregistrez la planification.",
     "NO_STORAGE": "Aucun dépôt de sauvegarde choisi.",
     "BUSY": "Une sauvegarde de cette base est déjà en cours.",
     "QUOTA": "Trop de sauvegardes en attente.",
@@ -87,6 +88,8 @@
     "FORBIDDEN": "L'accès à cette base est réservé aux administrateurs.", "NOT_FOUND": "Namespace introuvable.", "INDEX_ERROR": "Erreur d'index (conflit ou spécification invalide).", "error": "Erreur inattendue."
   },
   "events": {
+    "backup-finished": "Sauvegarde terminée",
+    "backup-failed": "Sauvegarde en échec",
     "metrics": "Métriques", "down": "Instance injoignable", "recovered": "Instance rétablie", "member-down": "Membre du replica set hors service", "member-recovered": "Membre du replica set rétabli",
     "replication-lag": "Lag de réplication", "replication-recovered": "Lag de réplication résorbé", "connections-high": "Pool de connexions saturé", "connections-recovered": "Pool de connexions revenu à la normale",
     "slow-op": "Opération lente", "action": "Action d'administration"
@@ -109,6 +112,8 @@
     "op.kill": "Interruption de l'opération {{target}}"
   },
   "backups": {
+    "schedule": {"title": "Planification", "intro": "Sauvegarde automatiquement les bases cochées. La rétention ne supprime que les fichiers créés par la planification. Décocher toutes les bases la désactive.", "every": "Toutes les (heures)", "keep": "Sauvegardes à conserver", "saved": "Planification enregistrée.", "disabled": "Planification désactivée."},
+    "pruned": "supprimée par la rétention",
     "intro": "Sauvegarde la base choisie vers un dépôt du système, dans un nouveau fichier horodaté. La base n'est pas modifiée.",
     "database": "Base",
     "run": "Sauvegarder",

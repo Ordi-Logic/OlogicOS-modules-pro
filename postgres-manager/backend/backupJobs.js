@@ -85,4 +85,4 @@ export function createBackupJobs() {
 }
 
 export const backupJobs = createBackupJobs();
-export const summary = (v) => ({ backupId: v.id, status: v.status, database: v.database, ...(v.path ? { path: v.path } : {}), ...(v.storage ? { storage: v.storage } : {}), ...(v.location ? { location: v.location } : {}), ...(v.bytes != null ? { bytes: v.bytes } : {}), ...(v.durationMs != null ? { durationMs: v.durationMs } : {}), ...(v.error ? { error: v.error } : {}), createdAt: v.createdAt, endedAt: v.endedAt });
+export const summary = (v) => ({ backupId: v.id, status: v.status, database: v.database, ...(v.path ? { path: v.path } : {}), ...(v.storage ? { storage: v.storage } : {}), ...(v.location ? { location: v.location } : {}), ...(v.bytes != null ? { bytes: v.bytes } : {}), ...(v.durationMs != null ? { durationMs: v.durationMs } : {}), ...(v.error ? { error: v.error } : {}), ...(v.pruned ? { pruned: true } : {}), createdAt: v.createdAt, endedAt: v.endedAt });

@@ -27,6 +27,13 @@ Queries with CSV or JSON export.
 ### Backups
 Administrators only. Choose a database, optionally a folder **on the SQL Server host**, then "Back up". The `.bak` file stays on the SQL Server host. The history shows status and path.
 
+#### Schedule
+Check the databases, pick the frequency in hours and optionally a folder on the SQL server, then “Save”.
+
+- No retention: the `.bak` files stay on the SQL server, plan their cleanup.
+- If the host, port, SQL instance or user changes, the schedule is suspended until saved again.
+- Every failure raises the “SQL Server backup failed” alert. Freshness is tracked in “Backups & Integrity” (“OlogicOS” source).
+
 ### Widget
 PLE, req/s, blocking, overdue backups and failed jobs.
 

@@ -7,6 +7,7 @@ import * as M from './maintenance.js';
 import * as V from './validate.js';
 import { runBackup } from './backup.js';
 import { backupJobs, summary } from './backupJobs.js';
+import { finishBackup } from './schedule.js';
 
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e.code ?? 'error'); } };
 
@@ -100,9 +101,12 @@ export const backupDatabase = (args, ctx) => guard(async () => {
   const { view, done } = backupJobs.start(ctx, {
     instanceId: instance.id, database,
     run: (jctx) => runBackup(jctx, instance, { ...args, database, flavor }, caller),
-    onDone: (v) => audit(ctx, instance, 'backup', `${database}:${v.storage ?? '-'}`, v.status === 'done' ? 'ok' : v.error, 'mcp'),
+    onDone: (v) => finishBackup(ctx, instance, v, 'mcp'),
   });
-  return { instanceId: instance.id, ...summary(await backupJobs.waitFor(view.id, done)) };
+  const result = await backupJobs.waitFor(view.id, done);
+  // Échec = erreur d'outil : sinon une automatisation considérerait l'étape réussie.
+  if (result.status === 'failed') throw new V.MyErr(result.error);
+  return { instanceId: instance.id, ...summary(result) };
 });
 
 export const getBackupStatus = (args, ctx) => guard(async () => {

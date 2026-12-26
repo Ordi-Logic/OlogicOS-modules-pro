@@ -21,6 +21,13 @@ Voir les opérations en cours et les interrompre.
 ### Sauvegardes
 Réservé aux administrateurs. Choisir une base, un dépôt et éventuellement un dossier, puis « Sauvegarder ». Le dépôt et le dossier par défaut de l'instance sont repris s'ils sont configurés. L'historique affiche l'état, le chemin et la taille. La restauration se fait avec les outils natifs de la base.
 
+#### Planification
+Cocher les bases, choisir la fréquence en heures, le nombre de sauvegardes à conserver et un dépôt, puis « Enregistrer ». La planification écrit dans le dépôt avec les droits d'un administrateur.
+
+- La rétention supprime les plus anciens fichiers **planifiés**, seulement après une nouvelle réussite. Les sauvegardes manuelles ne sont jamais supprimées.
+- Si les hôtes ou l'utilisateur de l'URI changent, la planification est suspendue jusqu'à son réenregistrement.
+- Tout échec émet l'alerte « Sauvegarde MongoDB en échec ». Le suivi de fraîcheur se fait dans « Sauvegardes & Intégrité » (source « OlogicOS »).
+
 ### Widget
 Opérations par seconde, replica set et alertes.
 

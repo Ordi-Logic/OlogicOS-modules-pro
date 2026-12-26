@@ -287,6 +287,18 @@ describe('Settings', () => {
 });
 
 describe('Sauvegardes', () => {
+  it('enregistre une planification', async () => {
+    const previous = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (url: string, opts?: { method?: string }) => (url.endsWith('/backups') && !opts?.method
+      ? { backups: [], defaultPath: '', schedule: { databases: [], intervalHours: 24, path: '' } }
+      : url.endsWith('/backup-schedule') ? { schedule: {} } : previous(url, opts)));
+    const { default: Backups } = await import('./tabs/Backups');
+    render(<Backups instanceId="a" databases={['app']} />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'app' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringMatching(/backup-schedule$/), { method: 'PUT', json: { databases: ['app'], intervalHours: 24, path: '' } }));
+  });
+
   it('lance une sauvegarde depuis l’onglet', async () => {
     const previous = apiFetch.getMockImplementation()!;
     apiFetch.mockImplementation(async (url: string, opts?: { method?: string }) => (url.endsWith('/backups') && !opts?.method

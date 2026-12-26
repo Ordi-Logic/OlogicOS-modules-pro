@@ -7,7 +7,7 @@ function setup(instance) {
   const routes = {};
   const add = (method) => (url, opts, handler) => { routes[`${method} ${url}`] = { opts, handler }; };
   const ctx = {
-    router: { get: add('GET'), post: add('POST'), requireRole: (...roles) => roles },
+    router: { get: add('GET'), post: add('POST'), put: add('PUT'), requireRole: (...roles) => roles },
     getInstance: async () => instance,
     events: { emit: () => {} },
     storage: { list: async () => [{ ref: 'ftp:1', name: 'NAS', access: 'write' }, { ref: 'ftp:2', name: 'RO', access: 'read' }] },

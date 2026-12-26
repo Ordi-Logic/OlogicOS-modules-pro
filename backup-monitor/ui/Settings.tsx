@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, ApiError, Button, inputClass, type SettingsProps, CredentialSourcePicker, useVaultBindings } from '@ologicos/sdk';
 
-type Provider = 'pbs' | 'pve-backup' | 'truenas-sync' | 'webhook-push';
+type Provider = 'pbs' | 'pve-backup' | 'truenas-sync' | 'webhook-push' | 'ologicos';
 interface Form { instanceName: string; providerType: Provider; baseUrl: string; apiTokenId: string; apiTokenSecret: string; ignoreSslErrors: boolean; maxBackupAgeHours: string; pollingIntervalSec: string }
 type Test = { state: 'idle' | 'running' } | { state: 'ok'; detail: string } | { state: 'fail'; reason: string };
 const TOKEN_ID = /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9._-]{1,64}![A-Za-z0-9._-]{1,64}$/;
@@ -26,12 +26,14 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((cur) => ({ ...cur, [k]: v }));
 
   const push = f.providerType === 'webhook-push'; const tn = f.providerType === 'truenas-sync';
+  const local = f.providerType === 'ologicos';
+  const polled = !push && !local; // seules ces sources ont une URL et un jeton à saisir
   const age = Number(f.maxBackupAgeHours); const poll = Number(f.pollingIntervalSec);
   const errors = {
     instanceName: !f.instanceName.trim(),
-    baseUrl: !push && !/^https?:\/\/[^\s/]+/i.test(f.baseUrl.trim()),
-    apiTokenId: !push && !tn && !TOKEN_ID.test(f.apiTokenId.trim()),
-    apiTokenSecret: !push && !vault.covers('apiTokenSecret') && !instance && !f.apiTokenSecret,
+    baseUrl: polled && !/^https?:\/\/[^\s/]+/i.test(f.baseUrl.trim()),
+    apiTokenId: polled && !tn && !TOKEN_ID.test(f.apiTokenId.trim()),
+    apiTokenSecret: polled && !vault.covers('apiTokenSecret') && !instance && !f.apiTokenSecret,
     maxBackupAgeHours: !Number.isFinite(age) || age < 1 || age > 720,
     pollingIntervalSec: !Number.isFinite(poll) || poll < 30 || poll > 3600,
   };
@@ -39,7 +41,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
 
   const config = () => ({
     instanceName: f.instanceName.trim(), providerType: f.providerType, ignoreSslErrors: f.ignoreSslErrors, maxBackupAgeHours: age, pollingIntervalSec: poll,
-    ...(push ? {} : { baseUrl: f.baseUrl.trim(), ...(tn ? {} : { apiTokenId: f.apiTokenId.trim() }) }),
+    ...(!polled ? {} : { baseUrl: f.baseUrl.trim(), ...(tn ? {} : { apiTokenId: f.apiTokenId.trim() }) }),
     ...(f.apiTokenSecret ? { apiTokenSecret: f.apiTokenSecret } : {}),
   });
 
@@ -49,7 +51,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
       const r = await apiFetch<{ ok: boolean; version?: string | null; datastores?: number; jobs?: number; error?: string; mode?: string }>(`/api/modules/${moduleId}/test-connection`, {
         method: 'POST', json: { instanceId: instance?.id, ...vault.testPayload(), providerType: f.providerType, baseUrl: f.baseUrl.trim() || undefined, apiTokenId: f.apiTokenId.trim() || undefined, ignoreSslErrors: f.ignoreSslErrors, ...(f.apiTokenSecret ? { apiTokenSecret: f.apiTokenSecret } : {}) },
       });
-      setTest(r.ok ? { state: 'ok', detail: r.mode === 'webhook-push' ? t('settings.testPush') : t('settings.testOk', { version: r.version ?? '—' }) } : { state: 'fail', reason: t(`errors.${r.error}`, { defaultValue: r.error ?? t('errors.error') }) });
+      setTest(r.ok ? { state: 'ok', detail: r.mode === 'webhook-push' ? t('settings.testPush') : r.mode === 'ologicos' ? t('settings.testLocal') : t('settings.testOk', { version: r.version ?? '—' }) } : { state: 'fail', reason: t(`errors.${r.error}`, { defaultValue: r.error ?? t('errors.error') }) });
     } catch (e) { setTest({ state: 'fail', reason: e instanceof ApiError ? e.message : t('errors.error') }); }
   };
 
@@ -77,10 +79,10 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
       {text('instanceName')}<CredentialSourcePicker vault={vault} />
       <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('module.fields.providerType')}</span>
         <select className={inputClass} value={f.providerType} onChange={(e) => { set('providerType', e.target.value as Provider); setTest({ state: 'idle' }); }}>
-          {(['pbs', 'pve-backup', 'truenas-sync', 'webhook-push'] as const).map((p) => <option key={p} value={p}>{t(`provider.${p}`)}</option>)}
+          {(['pbs', 'pve-backup', 'truenas-sync', 'webhook-push', 'ologicos'] as const).map((p) => <option key={p} value={p}>{t(`provider.${p}`)}</option>)}
         </select>
       </label>
-      {!push && <>
+      {polled && <>
         {text('baseUrl', 'url', tn ? 'https://nas.local' : 'https://192.168.10.45:8007')}
         {!tn && text('apiTokenId', 'text', f.providerType === 'pbs' ? 'ologicos@pbs!monitor' : 'root@pam!ologicos')}
         {!vault.covers('apiTokenSecret') && <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t(tn ? 'module.fields.apiKey' : 'module.fields.apiTokenSecret')}</span>
@@ -96,9 +98,10 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
           {shown && <p role="status" className="break-all text-xs text-hud-warn">{t('settings.tokenOnce')} <code data-testid="backup-new-token">{shown}</code></p>}
           {!shown && !instance && <p className="text-xs text-hud-danger">{t('settings.tokenRequired')}</p>}
         </div>)}
+      {local && <p className="text-xs text-hud-muted">{t('settings.localHint')}</p>}
       {text('maxBackupAgeHours', 'number')}{text('pollingIntervalSec', 'number')}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" disabled={test.state === 'running' || (!push && (errors.baseUrl || errors.apiTokenId || (!instance && errors.apiTokenSecret)))} onClick={() => void runTest()}>
+        <Button type="button" disabled={test.state === 'running' || (polled && (errors.baseUrl || errors.apiTokenId || (!instance && errors.apiTokenSecret)))} onClick={() => void runTest()}>
           {test.state === 'running' ? t('settings.testing') : t('settings.test')}
         </Button>
         <span role="status" className={`text-sm ${test.state === 'ok' ? 'text-hud-ok' : 'text-hud-danger'}`}>
