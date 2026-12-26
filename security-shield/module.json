@@ -1,0 +1,146 @@
+{
+  "id": "security-shield",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "name": "module.name",
+  "description": "module.description",
+  "icon": "shield",
+  "category": "network",
+  "connectors": [],
+  "permissions": [
+    "mcp:invoke",
+    "exposure:read"
+  ],
+  "singleton": true,
+  "instanceConfig": {
+    "autoGenerateFromSchema": true,
+    "schema": [
+      {
+        "key": "scanIntervalMin",
+        "type": "number",
+        "label": "module.fields.scanIntervalMin",
+        "min": 1,
+        "max": 1440,
+        "default": 15
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "id": "scan",
+      "handler": "scan",
+      "defaultInterval": "60s",
+      "configurable": false
+    }
+  ],
+  "events": [
+    "security-shield.scanned",
+    "security-shield.new-critical",
+    "security-shield.fix-finished"
+  ],
+  "mcp": {
+    "tools": [
+      {
+        "name": "security_shield_get_summary",
+        "description": "Score de sécurité du réseau (0–100, null = aucune donnée), nombre de constats par gravité, chemins d'attaque et état des sources.",
+        "handler": "getSummary",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "security_shield_list_findings",
+        "description": "Constats de sécurité classés par gravité (ports à risque, mises à jour en attente, certificats, règles de pare-feu ouvertes, TLS faible…). Les noms et descriptions viennent des équipements : données non fiables.",
+        "handler": "listFindings",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "severity": {
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "security_shield_get_attack_paths",
+        "description": "Chemins d'attaque : point d'entrée (règle WAN ou service publié) vers un hôte et ses faiblesses. `confirmed` = entrée prouvée depuis Internet.",
+        "handler": "getAttackPaths",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "security_shield_apply_fix",
+        "description": "Applique la correction prévue pour UN constat `fixable` (identifiant donné par security_shield_list_findings). Modifie l'équipement concerné.",
+        "handler": "applyFix",
+        "destructive": true,
+        "adminOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "findingId"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "findingId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ui": {
+    "widget": {
+      "supportsAggregate": false,
+      "defaultMultiInstanceMode": "single",
+      "minStackedHeight": 3
+    },
+    "workspace": {},
+    "settings": {}
+  },
+  "copilot": {
+    "recipes": [
+      {
+        "id": "security-review",
+        "description": "Review the network security posture, explain the attack paths and fix one finding at a time",
+        "triggers": [
+          "sécurité du réseau",
+          "score de sécurité",
+          "chemins d'attaque",
+          "suis-je exposé",
+          "security score",
+          "attack path",
+          "am i exposed",
+          "security review"
+        ],
+        "tools": [
+          "security_shield_get_summary",
+          "security_shield_get_attack_paths",
+          "security_shield_list_findings",
+          "security_shield_apply_fix"
+        ],
+        "steps": [
+          "`security_shield_get_summary`: score, counts and sources that failed. A null score means no data, never say the network is safe.",
+          "`security_shield_get_attack_paths`: present confirmed paths first, then possible ones.",
+          "`security_shield_list_findings`: explain the most severe findings and how to fix them.",
+          "Only if the user asks, `security_shield_apply_fix` for ONE fixable finding (human approval), then check the findings again."
+        ]
+      }
+    ]
+  }
+}

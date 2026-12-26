@@ -1,0 +1,135 @@
+{
+  "module": {
+    "name": "Shield",
+    "description": "Attack paths, risks and approved fixes",
+    "fields": {
+      "scanIntervalMin": "Collection interval (minutes)"
+    }
+  },
+  "widget": {
+    "open": "Open Shield"
+  },
+  "workspace": {
+    "title": "Shield"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close"
+  },
+  "score": {
+    "label": "Security score",
+    "help": "100 = nothing to report among the sources read.",
+    "none": "No data: add sources, then collect. This is no proof of safety."
+  },
+  "severity": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "tabs": {
+    "paths": "Attack paths",
+    "findings": "Findings",
+    "history": "History"
+  },
+  "scan": "Collect now",
+  "scanning": "Collecting…",
+  "degraded": "Sources not read (last data kept):",
+  "stale": "old data",
+  "loadError": "Could not load the data.",
+  "noFinding": "No finding in the sources read.",
+  "noHistory": "No history yet.",
+  "openSource": "Open module",
+  "path": {
+    "confirmed": "Reachable from the Internet",
+    "possible": "Possible exposure",
+    "wan-rule": "WAN firewall rule",
+    "published": "published service",
+    "clean": "No known weakness on this host.",
+    "none": "No attack path found in the sources read."
+  },
+  "fix": {
+    "button": "Fix",
+    "title": "Confirm the fix",
+    "target": "Target:",
+    "cancel": "Cancel",
+    "confirm": "Apply",
+    "refused": "Fix refused:",
+    "running": "Fix in progress…",
+    "result": {
+      "fixed": "Fix verified: the finding is gone.",
+      "unverified": "Fix started but not verified yet: it may still be running. The finding will disappear at a later collection once solved.",
+      "failed": "The fix failed.",
+      "running": "Fix in progress…",
+      "starting": "Fix in progress…"
+    },
+    "effect": {
+      "linux-updates": "Installs security updates on the Linux host. Services may restart.",
+      "windows-updates": "Installs ALL pending Windows updates, without automatic reboot.",
+      "cert-renew": "Requests renewal of the ACME certificate.",
+      "rule-disable": "Disables the firewall rule and applies the configuration. The traffic it allowed will be blocked: make sure you are not cutting your own access.",
+      "tls-harden": "Changes a Cloudflare zone setting. Setting SSL to “full” takes the site down if the origin does not answer over HTTPS."
+    }
+  },
+  "errors": {
+    "BUSY": "A fix is already running.",
+    "REFUSED": "The dry run refused the fix.",
+    "NOT_FIXABLE": "This finding must be fixed by hand.",
+    "FINDING_NOT_FOUND": "This finding no longer exists.",
+    "UNAVAILABLE": "Data unavailable.",
+    "generic": "The operation failed."
+  },
+  "finding": {
+    "updates_security": {
+      "title": "{{count}} pending security update(s)",
+      "advice": "Install the patches, preferably after a snapshot."
+    },
+    "updates_pending": {
+      "title": "{{count}} pending update(s)",
+      "advice": "Schedule the update from the source module."
+    },
+    "reboot_required": {
+      "title": "Reboot required",
+      "advice": "Reboot during a maintenance window."
+    },
+    "cert_expiring": {
+      "title": "Certificate {{name}} expires in {{daysLeft}} day(s)",
+      "advice": "Renew it and check automatic renewal."
+    },
+    "firewall_open-inbound": {
+      "title": "WAN rule open to any source (port {{ports}}): {{description}}",
+      "advice": "Restrict the source or disable the rule. Empty port = all ports."
+    },
+    "tls_weak": {
+      "title": "Weak TLS on {{zone}}: {{setting}} = {{value}}",
+      "advice": "Harden the setting once you know the origin supports it."
+    },
+    "windows_defender-off": {
+      "title": "Microsoft Defender protection is off",
+      "advice": "Turn real-time protection back on."
+    },
+    "windows_firewall-off": {
+      "title": "Windows Firewall is off ({{profile}} profile)",
+      "advice": "Turn the profile back on."
+    },
+    "windows_disk-unencrypted": {
+      "title": "Volume {{mount}} is not encrypted",
+      "advice": "Enable BitLocker if the content is sensitive."
+    },
+    "host_untrusted": {
+      "title": "Untrusted device on the network",
+      "advice": "Identify it, then trust it in the Network scanner."
+    },
+    "port_risky": {
+      "title": "Port {{port}} is open ({{service}})",
+      "advice": "Close it or restrict it to the machines that need it."
+    }
+  },
+  "events": {
+    "scanned": "Security analysed",
+    "new-critical": "New critical risk",
+    "fix-finished": "Fix finished"
+  },
+  "eventDetails": {},
+  "eventActions": {}
+}
