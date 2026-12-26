@@ -21,6 +21,13 @@ Fragmentation, `ANALYZE TABLE` and `OPTIMIZE TABLE` (administrators: heavy lock 
 ### Backups
 Administrators only. Choose a database, a storage and optionally a folder, then "Back up". The instance default storage and folder are used when configured. The history shows status, path and size. Restoring is done with the database native tools.
 
+#### Schedule
+Check the databases, pick the frequency in hours, the number of backups to keep and a repository, then “Save”. The schedule writes to the repository with administrator rights.
+
+- Retention deletes the oldest **scheduled** files, only after a new success. Manual backups are never deleted.
+- If the instance host, port or user changes, the schedule is suspended until saved again.
+- Every failure raises the “MySQL backup failed” alert. Freshness is tracked in “Backups & Integrity” (“OlogicOS” source).
+
 ### Widget
 State, connections, qps, blocking locks and slow queries.
 

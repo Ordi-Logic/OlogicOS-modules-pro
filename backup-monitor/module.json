@@ -1,6 +1,6 @@
 {
   "id": "backup-monitor",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
@@ -8,6 +8,7 @@
   "category": "backup",
   "connectors": ["rest"],
   "targetKey": "baseUrl",
+  "permissions": ["events:subscribe"],
   "collections": [
     { "name": "jobs", "timeField": "startedAt", "ttlDays": 90 },
     { "name": "snapshots", "timeField": "ts", "ttlDays": 30 },
@@ -21,7 +22,7 @@
     ],
     "schema": [
       { "key": "instanceName", "type": "string", "label": "module.fields.instanceName", "required": true },
-      { "key": "providerType", "type": "select", "label": "module.fields.providerType", "required": true, "default": "pbs", "options": ["pbs", "pve-backup", "truenas-sync", "webhook-push"] },
+      { "key": "providerType", "type": "select", "label": "module.fields.providerType", "required": true, "default": "pbs", "options": ["pbs", "pve-backup", "truenas-sync", "webhook-push", "ologicos"] },
       { "key": "baseUrl", "type": "url", "label": "module.fields.baseUrl" },
       { "key": "apiTokenId", "type": "string", "label": "module.fields.apiTokenId" },
       { "key": "apiTokenSecret", "type": "secret", "label": "module.fields.apiTokenSecret", "encrypted": true },

@@ -79,7 +79,7 @@ export async function createRoutes(ctx) {
   // « Oublier » un actif push disparu (retiré volontairement) : admin uniquement.
   router.delete('/instances/:id/assets/:assetId', { schema: { params: { type: 'object', required: ['id', 'assetId'], properties: { id: str(64), assetId: str(128) } } }, preHandler: router.requireRole('admin') }, async (req) => {
     const inst = await getInstance(req.params.id);
-    if (inst.config?.providerType !== 'webhook-push' || !V.ASSET_ID.test(req.params.assetId)) throw Object.assign(new Error('invalid_input'), { statusCode: 400 });
+    if (!['webhook-push', 'ologicos'].includes(inst.config?.providerType) || !V.ASSET_ID.test(req.params.assetId)) throw Object.assign(new Error('invalid_input'), { statusCode: 400 });
     const n = await forgetPushAsset(ctx, inst.id, req.params.assetId);
     await audit(ctx, inst, 'forget', req.params.assetId, n ? 'ok' : 'NOT_FOUND', userOf(req));
     if (inst.enabled) await collect(inst, ctx, { force: true });
@@ -107,6 +107,7 @@ export async function createRoutes(ctx) {
       if (blank(cfg.apiTokenId)) cfg.apiTokenId = stored.config.apiTokenId;
       if (blank(cfg.apiTokenSecret)) cfg.apiTokenSecret = stored.config.apiTokenSecret;
     }
+    if (cfg.providerType === 'ologicos') return { ok: true, mode: 'ologicos' };
     const invalid = V.checkConfig(cfg);
     if (invalid) return { ok: false, error: invalid };
     try {

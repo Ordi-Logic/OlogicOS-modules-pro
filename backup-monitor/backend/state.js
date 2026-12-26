@@ -81,6 +81,12 @@ export async function forgetPushAsset(ctx, id, assetId) {
   return (await col(ctx, id, 'assets')?.deleteOne({ assetId }))?.deletedCount ?? 0;
 }
 
+/** Actif qui ne doit plus être visible : l'actif et son historique disparaissent. */
+export async function forgetAssetAndJobs(ctx, id, assetId) {
+  await forgetPushAsset(ctx, id, assetId);
+  await col(ctx, id, 'jobs')?.deleteMany({ assetId });
+}
+
 export async function audit(ctx, instance, action, target, result, userId) {
   try {
     await col(ctx, instance.id, 'actions')?.insertOne({ ts: new Date(), user: userId ?? null, action, target, result });

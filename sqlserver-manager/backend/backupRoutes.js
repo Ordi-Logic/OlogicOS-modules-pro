@@ -2,6 +2,8 @@
 import { runBackup } from './backup.js';
 import { backupJobs, summary } from './backupJobs.js';
 import { audit } from './state.js';
+import { checkServerDir } from './backup.js';
+import { finishBackup, getSchedule, saveSchedule } from './schedule.js';
 import * as V from './validate.js';
 
 const str = (max) => ({ type: 'string', minLength: 1, maxLength: max });
@@ -23,7 +25,26 @@ export function createBackupRoutes(ctx) {
 
   router.get('/instances/:id/backups', { schema: { params }, ...adminOnly }, guard(async (inst) => {
     const backups = (await backupJobs.list(ctx, inst.id)).map(summary);
-    return { backups, defaultPath: inst.config?.backupPath ?? '' };
+    const { target, ...schedule } = await getSchedule(ctx, inst.id);
+    return { backups, schedule, defaultPath: inst.config?.backupPath ?? '' };
+  }));
+
+  // Planification : `databases` vide la désactive.
+  router.put('/instances/:id/backup-schedule', {
+    schema: {
+      params,
+      body: {
+        type: 'object', required: ['databases', 'intervalHours'], additionalProperties: false,
+        properties: { databases: { type: 'array', maxItems: 20, items: str(130) }, intervalHours: { type: 'integer', minimum: 1, maximum: 720 }, path: { type: 'string', maxLength: 400 } },
+      },
+    }, ...adminOnly,
+  }, guard(async (inst, req) => {
+    const by = req.currentUser && String(req.currentUser._id ?? req.currentUser.id);
+    const { databases, intervalHours, path } = req.body;
+    databases.forEach(checkDatabase);
+    const { target, ...schedule } = await saveSchedule(ctx, inst, { databases, intervalHours, path: path ? checkServerDir(path) : '' });
+    await audit(ctx, inst, 'backup.schedule', databases.join(',') || '-', 'ok', by);
+    return { schedule };
   }));
 
   router.post('/instances/:id/backups', {
@@ -38,7 +59,7 @@ export function createBackupRoutes(ctx) {
       const { view } = backupJobs.start(ctx, {
         instanceId: inst.id, database, by: 'ui',
         run: (jctx) => runBackup(jctx, inst.config, { database, path }),
-        onDone: (v) => audit(ctx, inst, 'backup', database, v.status === 'done' ? 'ok' : v.error, by),
+        onDone: (v) => finishBackup(ctx, inst, v, by),
       });
       reply.code(202);
       return summary(view);

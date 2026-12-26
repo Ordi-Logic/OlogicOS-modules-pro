@@ -128,3 +128,14 @@ describe('Settings', () => {
     expect(await screen.findByText(/Connexion réussie/)).toBeInTheDocument();
   });
 });
+
+describe('Source OlogicOS', () => {
+  it('ni URL ni jeton à saisir, enregistrement possible', () => {
+    render(<Settings moduleId="backup-monitor" onClose={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Type de source'), { target: { value: 'ologicos' } });
+    fireEvent.change(screen.getByLabelText(/Nom de l'instance/), { target: { value: 'Bases' } });
+    expect(screen.queryByLabelText(/URL de l'API/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Générer un jeton' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+  });
+});

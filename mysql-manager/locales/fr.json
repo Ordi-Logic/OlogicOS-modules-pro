@@ -246,7 +246,8 @@
     "LOCK_TIMEOUT": "Délai d'attente de verrou dépassé.",
     "UNAVAILABLE": "Fonction indisponible sur ce serveur (mysqldump / mariadb-dump absent).",
     "TOO_LARGE": "Export trop volumineux.",
-    "error": "Erreur."
+    "error": "Erreur.",
+    "TARGET_CHANGED": "Serveur ou compte modifié : réenregistrez la planification."
   },
   "events": {
     "metrics": "Métriques",
@@ -258,7 +259,9 @@
     "locks-cleared": "Verrou InnoDB résorbé",
     "cache-low-hit-ratio": "InnoDB Buffer Pool Hit Ratio bas",
     "cache-recovered": "InnoDB Buffer Pool Hit Ratio rétabli",
-    "action": "Action d'administration"
+    "action": "Action d'administration",
+    "backup-finished": "Sauvegarde terminée",
+    "backup-failed": "Sauvegarde en échec"
   },
   "unit": {
     "b": "o",
@@ -314,6 +317,15 @@
     "storage": "Dépôt",
     "path": "Dossier",
     "choose": "Choisir un dépôt",
-    "noStorage": "Aucun dépôt accessible en écriture : ajoutez-en un dans le gestionnaire de fichiers."
+    "noStorage": "Aucun dépôt accessible en écriture : ajoutez-en un dans le gestionnaire de fichiers.",
+    "schedule": {
+      "title": "Planification",
+      "intro": "Sauvegarde automatiquement les bases cochées. La rétention ne supprime que les fichiers créés par la planification. Décocher toutes les bases la désactive.",
+      "every": "Toutes les (heures)",
+      "keep": "Sauvegardes à conserver",
+      "saved": "Planification enregistrée.",
+      "disabled": "Planification désactivée."
+    },
+    "pruned": "supprimée par la rétention"
   }
 }

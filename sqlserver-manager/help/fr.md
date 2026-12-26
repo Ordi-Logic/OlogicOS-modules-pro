@@ -27,6 +27,13 @@ Requêtes avec export CSV ou JSON.
 ### Sauvegardes
 Réservé aux administrateurs. Choisir une base, éventuellement un dossier **sur le serveur SQL**, puis « Sauvegarder ». Le fichier `.bak` reste sur le serveur SQL. L'historique affiche l'état et le chemin.
 
+#### Planification
+Cocher les bases, choisir la fréquence en heures et éventuellement un dossier sur le serveur SQL, puis « Enregistrer ».
+
+- Aucune rétention : les fichiers `.bak` restent sur le serveur SQL, prévoyez leur purge.
+- Si l'hôte, le port, l'instance SQL ou l'utilisateur change, la planification est suspendue jusqu'à son réenregistrement.
+- Tout échec émet l'alerte « Sauvegarde SQL Server en échec ». Le suivi de fraîcheur se fait dans « Sauvegardes & Intégrité » (source « OlogicOS »).
+
 ### Widget
 PLE, req/s, blocages, sauvegardes en retard et jobs en échec.
 

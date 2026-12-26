@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, apiFetch } from '@ologicos/sdk';
+import BackupSchedule, { type Schedule } from '../components/BackupSchedule';
 import { base, errText, fmtBytes, post, useAction } from '../useMongo';
 
-interface Backup { backupId: string; status: string; database: string; path?: string; bytes?: number; error?: string; createdAt: string }
-interface Data { backups: Backup[]; storages: { ref: string; name: string }[]; defaultStorage: string | null; defaultPath: string }
+interface Backup { backupId: string; status: string; database: string; path?: string; bytes?: number; error?: string; pruned?: boolean; createdAt: string }
+interface Data { backups: Backup[]; storages: { ref: string; name: string }[]; defaultStorage: string | null; defaultPath: string; schedule?: Schedule }
 
 const SYSTEM = /^(admin|local|config)$/i;
 const POLL_MS = 3000;
@@ -60,6 +61,7 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
       {data && !data.storages?.length && <p role="alert" className="text-sm text-hud-warn">{t('backups.noStorage')}</p>}
       {error && <p role="alert" className="text-sm text-hud-danger">{errText(t, error)}</p>}
       {loadError && <p role="alert" className="text-sm text-hud-danger">{t('loadError')}</p>}
+      {data?.schedule && <BackupSchedule instanceId={instanceId} names={names} storages={data.storages ?? []} schedule={data.schedule} onSaved={() => void load()} />}
       {data && !data.backups?.length && <p className="text-sm text-hud-muted">{t('backups.none')}</p>}
       {!!data?.backups?.length && (
         <table className="w-full text-sm">
@@ -70,7 +72,7 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
                 <td className="py-1.5 pr-3">{new Date(b.createdAt).toLocaleString(i18n.language)}</td>
                 <td className="pr-3">{b.database}</td>
                 <td className={`pr-3 ${color[b.status] ?? 'text-hud-muted'}`}>{t(`backups.state.${b.status}`)}{b.error ? ` : ${errText(t, b.error)}` : ''}</td>
-                <td className="break-all">{b.path ?? '—'}{b.bytes != null ? ` (${fmtBytes(b.bytes, t)})` : ''}</td>
+                <td className="break-all">{b.path ?? '—'}{b.bytes != null ? ` (${fmtBytes(b.bytes, t)})` : ''}{b.pruned ? ` · ${t('backups.pruned')}` : ''}</td>
               </tr>))}
           </tbody>
         </table>)}

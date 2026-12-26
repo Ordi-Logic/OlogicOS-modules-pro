@@ -12,7 +12,7 @@ export const JOB_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 export const ASSET_ID = /^[A-Za-z0-9][A-Za-z0-9_.:/@ -]{0,127}$/;
 export const TOKEN_ID = /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9._-]{1,64}![A-Za-z0-9._-]{1,64}$/;
 export const SECRET = /^[^\s\r\n]{8,200}$/;
-export const PROVIDERS = ['pbs', 'pve-backup', 'truenas-sync', 'webhook-push'];
+export const PROVIDERS = ['pbs', 'pve-backup', 'truenas-sync', 'webhook-push', 'ologicos'];
 export const ASSET_TYPES = ['vm', 'ct', 'host', 'task', 'db', 'file', 'other'];
 
 const bad = () => new BkError('invalid_input');
@@ -40,7 +40,7 @@ export function checkVerifyTarget(b = {}) {
 /** Valide le jeu de champs d'une configuration selon providerType (les « requis si » du manifeste). */
 export function checkConfig(cfg) {
   if (!PROVIDERS.includes(cfg.providerType)) return 'invalid_provider';
-  if (cfg.providerType === 'webhook-push') return null;
+  if (cfg.providerType === 'webhook-push' || cfg.providerType === 'ologicos') return null;
   if (!cfg.baseUrl) return 'invalid_target';
   if (!cfg.apiTokenSecret) return 'AUTH';
   if (cfg.providerType !== 'truenas-sync') {

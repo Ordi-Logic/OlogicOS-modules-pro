@@ -8,6 +8,7 @@ import * as M from './maintenance.js';
 import * as V from './validate.js';
 import { runBackup } from './backup.js';
 import { backupJobs, summary } from './backupJobs.js';
+import { finishBackup } from './schedule.js';
 
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e.code ?? 'error'); } };
 const notSystem = (name) => { if (V.SYSTEM_DBS.has(V.checkDbName(name).toLowerCase())) throw new V.SqlErr('FORBIDDEN'); return name; };
@@ -90,9 +91,12 @@ export const backupDatabase = (args, ctx) => guard(async () => {
   const { view, done } = backupJobs.start(ctx, {
     instanceId: instance.id, database,
     run: (jctx) => runBackup(jctx, instance.config, { database, path: args.path }),
-    onDone: (v) => audit(ctx, instance, 'mcp.backup', database, v.status === 'done' ? 'ok' : v.error),
+    onDone: (v) => finishBackup(ctx, instance, v, null, 'mcp.backup'),
   });
-  return { instanceId: instance.id, ...summary(await backupJobs.waitFor(view.id, done)) };
+  const result = await backupJobs.waitFor(view.id, done);
+  // Échec = erreur d'outil : sinon une automatisation considérerait l'étape réussie.
+  if (result.status === 'failed') throw new V.SqlErr(result.error);
+  return { instanceId: instance.id, ...summary(result) };
 });
 
 export const getBackupStatus = (args, ctx) => guard(async () => {

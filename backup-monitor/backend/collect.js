@@ -1,6 +1,7 @@
 import { createClient, BkError } from './client.js';
 import * as C from './collectors.js';
 import { classify, summarize } from './rpo.js';
+import { syncPlatform, latestSeq } from './platform.js';
 import { stateOf, loadLatest, saveSnapshot, saveJobs, loadJobs, loadPushAssets, MAX_JOBS } from './state.js';
 
 export const HIGH_USAGE_PCT = 85;
@@ -149,6 +150,7 @@ export async function collect(instance, ctx, { signal, force = false } = {}) {
   const cfg = instance.config ?? {};
   const every = Math.min(Math.max(Number(cfg.pollingIntervalSec) || 120, 30), 3600) * 1000;
   const now = Date.now();
+  if (cfg.providerType === 'ologicos' && latestSeq() > (st.platformSeq ?? 0)) st.dirty = true;
   if (!force && !st.dirty && st.lastAt && now - st.lastAt < every - 1000) return { status: st.snapshot?.status ?? 'unknown', skipped: true };
   if (st.running) return st.running;
   st.running = run(instance, ctx, signal, st, cfg, now).finally(() => { st.running = null; });
@@ -167,6 +169,7 @@ async function run(instance, ctx, signal, st, cfg, now) {
   let data; let code;
   try {
     if (cfg.providerType === 'webhook-push') data = await fetchPush(ctx, instance);
+    else if (cfg.providerType === 'ologicos') { await syncPlatform(ctx, instance); data = await fetchPush(ctx, instance); }
     else {
       const api = createClient(cfg, ctx, { signal });
       data = cfg.providerType === 'pbs' ? await fetchPbs(api, prev, now) : cfg.providerType === 'pve-backup' ? await fetchPve(api, prev, now) : cfg.providerType === 'truenas-sync' ? await fetchTn(api, prev) : (() => { throw new BkError('invalid_provider'); })();
@@ -186,8 +189,9 @@ async function run(instance, ctx, signal, st, cfg, now) {
 
   st.failures = 0;
   const highPct = (await ctx.getInstanceAlertThreshold?.(instance.id, 'backup-monitor.datastore-high-usage').catch(() => null)) ?? HIGH_USAGE_PCT;
-  const snap = buildSnapshot({ data, prev: st.snapshot ?? prev, now, maxAgeH, activeStores: st.activeStores, highPct });
-  diffEvents(snap, st, emit, { skipJobs: cfg.providerType === 'webhook-push' }); // push : l'échec est émis à la réception
+  // Source « OlogicOS » : la base fait foi pour l'historique, rien n'est repris du snapshot précédent (un actif retiré doit disparaître).
+  const snap = buildSnapshot({ data, prev: cfg.providerType === 'ologicos' ? null : st.snapshot ?? prev, now, maxAgeH, activeStores: st.activeStores, highPct });
+  diffEvents(snap, st, emit, { skipJobs: ['webhook-push', 'ologicos'].includes(cfg.providerType) }); // push : émis à la réception ; OlogicOS : par la source
   if (st.prevStatus === 'down') ctx.events.emit('backup-monitor.recovered', {}, { instanceId: instance.id, severity: 'info', persist: true });
   st.prevStatus = snap.status; st.snapshot = snap;
   await saveJobs(ctx, instance.id, snap.jobs);

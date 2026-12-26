@@ -1,6 +1,6 @@
 {
   "id": "mysql-manager",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minCoreVersion": "0.28.0",
   "apiVersion": 1,
   "collections": [
@@ -217,6 +217,7 @@
     }
   ],
   "alertDefinitions": [
+    {"eventKey": "mysql-manager.backup-failed", "label": {"fr": "Sauvegarde MySQL en échec", "en": "MySQL backup failed"}, "description": {"fr": "Une sauvegarde manuelle ou planifiée a échoué.", "en": "A manual or scheduled backup failed."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
     {"eventKey": "mysql-manager.down", "label": {"fr": "MySQL injoignable", "en": "MySQL unreachable"}, "description": {"fr": "Le serveur MySQL ne répond plus.", "en": "The MySQL server stopped responding."}, "defaultEnabled": true, "defaultSeverity": "critical", "defaultConsecutiveCount": 1},
     {"eventKey": "mysql-manager.connections-high", "label": {"fr": "Connexions presque saturées", "en": "Connections nearly exhausted"}, "description": {"fr": "L'utilisation des connexions dépasse le seuil de l'instance.", "en": "Connection usage exceeds the instance threshold."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
     {"eventKey": "mysql-manager.locks-blocking", "label": {"fr": "Verrous bloquants", "en": "Blocking locks"}, "description": {"fr": "Des sessions sont bloquées par un verrou prolongé.", "en": "Sessions are blocked by a long-held lock."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
@@ -232,7 +233,9 @@
     "mysql-manager.locks-cleared",
     "mysql-manager.cache-low-hit-ratio",
     "mysql-manager.cache-recovered",
-    "mysql-manager.action"
+    "mysql-manager.action",
+    "mysql-manager.backup-finished",
+    "mysql-manager.backup-failed"
   ],
   "mcp": {
     "tools": [

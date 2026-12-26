@@ -115,12 +115,14 @@
     "copied": "Copié",
     "examples": { "curl": "curl", "powershell": "PowerShell", "node": "Node.js" }
   },
-  "provider": { "pbs": "Proxmox Backup Server", "pve-backup": "Proxmox VE – tâches vzdump", "truenas-sync": "TrueNAS – réplication & CloudSync", "webhook-push": "Ingestion webhook (Carbonite, Restic, scripts)" },
+  "provider": { "pbs": "Proxmox Backup Server", "pve-backup": "Proxmox VE – tâches vzdump", "truenas-sync": "TrueNAS – réplication & CloudSync", "webhook-push": "Ingestion webhook (Carbonite, Restic, scripts)", "ologicos": "Sauvegardes faites par OlogicOS (bases de données)" },
   "settings": {
     "test": "Tester la connexion",
     "testing": "Test en cours…",
     "testOk": "Connexion réussie (version {{version}}).",
     "testPush": "Mode ingestion : aucune connexion sortante à tester.",
+    "testLocal": "Source interne : aucune connexion à tester.",
+    "localHint": "Affiche les bases sauvegardées par les gestionnaires de bases. Une base apparaît à sa première sauvegarde. Les bases d'une instance privée ne sont montrées que dans un moniteur privé du même propriétaire.",
     "testFail": "Échec : {{reason}}",
     "range": "Valeur entre {{min}} et {{max}}.",
     "tokenFormat": "Format attendu : utilisateur@realm!jeton",

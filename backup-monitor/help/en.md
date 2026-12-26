@@ -19,13 +19,22 @@ Usage, deduplication, starting a garbage collection.
 ### Webhook / API integration
 Ingestion URL and curl, PowerShell and Node.js examples. Fields: `assetId`, `assetName`, `assetType`, `status` (`success`, `warning`, `failed`), `sizeBytes`, `durationSec`, `errorMessage`, `timestamp`.
 
+### “OlogicOS” source (databases)
+Choose the **Backups made by OlogicOS** source type. No URL or token. The monitor receives manual and scheduled backups from the database managers (PostgreSQL for now).
+
+- A database appears at its first backup, successful or not. A database never backed up nor scheduled is not listed.
+- Set the RPO above the schedule frequency (26 h for a daily backup).
+- Databases of a private instance are only shown in a private monitor of the same owner.
+- The failure alert is raised by the database manager; the monitor alerts when a backup is too old.
+- A backup finishing right before an OlogicOS restart may be missed; the next one will be picked up.
+
 ### Widget
 Protected, stale and failed assets and last success.
 
 ## Configuration
 | Field | Purpose |
 | --- | --- |
-| Source type | `pbs`, `pve-backup`, `truenas-sync` or `webhook-push`. |
+| Source type | `pbs`, `pve-backup`, `truenas-sync`, `webhook-push` or `ologicos`. |
 | API URL, token ID and secret | Polled sources (`user@realm!token`). |
 | Ignore certificate errors | Enabled by default. |
 | Maximum backup age – RPO (hours) | 26. |

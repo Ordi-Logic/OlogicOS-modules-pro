@@ -115,12 +115,14 @@
     "copied": "Copied",
     "examples": { "curl": "curl", "powershell": "PowerShell", "node": "Node.js" }
   },
-  "provider": { "pbs": "Proxmox Backup Server", "pve-backup": "Proxmox VE – vzdump jobs", "truenas-sync": "TrueNAS – replication & CloudSync", "webhook-push": "Webhook ingestion (Carbonite, Restic, scripts)" },
+  "provider": { "pbs": "Proxmox Backup Server", "pve-backup": "Proxmox VE – vzdump jobs", "truenas-sync": "TrueNAS – replication & CloudSync", "webhook-push": "Webhook ingestion (Carbonite, Restic, scripts)", "ologicos": "Backups made by OlogicOS (databases)" },
   "settings": {
     "test": "Test connection",
     "testing": "Testing…",
     "testOk": "Connection successful (version {{version}}).",
     "testPush": "Ingestion mode: no outbound connection to test.",
+    "testLocal": "Internal source: no connection to test.",
+    "localHint": "Shows the databases backed up by the database managers. A database appears at its first backup. Databases of a private instance are only shown in a private monitor of the same owner.",
     "testFail": "Failed: {{reason}}",
     "range": "Value between {{min}} and {{max}}.",
     "tokenFormat": "Expected format: user@realm!token",

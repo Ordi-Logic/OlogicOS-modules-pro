@@ -246,7 +246,8 @@
     "LOCK_TIMEOUT": "Lock wait timeout exceeded.",
     "UNAVAILABLE": "Feature unavailable on this server (mysqldump / mariadb-dump missing).",
     "TOO_LARGE": "Export too large.",
-    "error": "Error."
+    "error": "Error.",
+    "TARGET_CHANGED": "Server or account changed: save the schedule again."
   },
   "events": {
     "metrics": "Metrics",
@@ -258,7 +259,9 @@
     "locks-cleared": "InnoDB lock cleared",
     "cache-low-hit-ratio": "Low InnoDB Buffer Pool Hit Ratio",
     "cache-recovered": "InnoDB Buffer Pool Hit Ratio recovered",
-    "action": "Administration action"
+    "action": "Administration action",
+    "backup-finished": "Backup finished",
+    "backup-failed": "Backup failed"
   },
   "unit": {
     "b": "B",
@@ -314,6 +317,15 @@
     "storage": "Storage",
     "path": "Folder",
     "choose": "Choose a storage",
-    "noStorage": "No writable storage: add one in the file manager."
+    "noStorage": "No writable storage: add one in the file manager.",
+    "schedule": {
+      "title": "Schedule",
+      "intro": "Automatically backs up the checked databases. Retention only deletes files created by the schedule. Uncheck every database to disable it.",
+      "every": "Every (hours)",
+      "keep": "Backups to keep",
+      "saved": "Schedule saved.",
+      "disabled": "Schedule disabled."
+    },
+    "pruned": "removed by retention"
   }
 }
