@@ -83,7 +83,9 @@ export function buildPaths(sources, exposures, findings, merged = mergeHosts(sou
   const paths = new Map();
   const add = (host, entry, confirmed, own = []) => {
     if (!host) return;
-    const weak = [...new Set([...own, ...findings.filter((f) => f.hostId === host.id)])];
+    // Un autre port de la même machine n'a rien à voir avec cette entrée ; les faiblesses de la machine, si.
+    const concerns = (f) => f.hostId === host.id && (f.kind !== 'port.risky' || !entry.port || f.data.port === entry.port);
+    const weak = [...new Set([...own, ...findings.filter(concerns)])];
     const id = hash(`${host.id}|${entry.type}|${entry.label}|${entry.port ?? ''}`);
     if (paths.get(id)?.confirmed || (paths.has(id) && !confirmed)) return;
     const severity = SEVERITIES.find((x) => weak.some((f) => f.severity === x)) ?? null;
@@ -106,6 +108,58 @@ export function buildPaths(sources, exposures, findings, merged = mergeHosts(sou
   }
   const rank = (p) => (p.severity ? SEVERITIES.indexOf(p.severity) : SEVERITIES.length);
   return [...paths.values()].sort((a, b) => Number(b.confirmed) - Number(a.confirmed) || rank(a) - rank(b));
+}
+
+// ── Risques acceptés ───────────────────────────────────────────────────────────────────────
+const hostKeys = (finding, merged) => {
+  const h = merged.hosts.find((x) => x.id === finding.hostId);
+  return { names: h ? [...h.names].sort() : [], ips: h ? [...h.ips].sort() : [] };
+};
+
+/** Règle qui accepte ce constat : ce port sur toutes les machines, ou ce constat sur cette machine seulement. */
+export function acceptRule(finding, merged, scope) {
+  const base = scope === 'port'
+    ? { kind: finding.kind, port: finding.data.port, all: true }
+    : { kind: finding.kind, port: finding.data.port ?? null, all: false, findingId: finding.id, ...hostKeys(finding, merged) };
+  return { id: hash(stable(base)), severity: finding.severity, ...base };
+}
+
+/**
+ * Première règle couvrant le constat, la plus précise d'abord. Un port se reconnaît au nom de la machine (deux sources = deux
+ * identifiants), à l'IP seulement si un des deux côtés n'a pas de nom. Un constat devenu plus grave n'est plus couvert.
+ */
+export function matchAccept(finding, keys, rules) {
+  const shared = (a = [], b = []) => a.some((x) => b.includes(x));
+  const same = (r) => {
+    if (r.kind !== finding.kind || SEVERITIES.indexOf(finding.severity) < SEVERITIES.indexOf(r.severity)) return false;
+    if (finding.kind !== 'port.risky') return r.findingId === finding.id;
+    if (r.port !== finding.data.port) return false;
+    if (r.all) return true;
+    if (r.names?.length && keys.names.length) return shared(r.names, keys.names);
+    if (r.ips?.length && keys.ips.length) return shared(r.ips, keys.ips);
+    return r.findingId === finding.id;
+  };
+  return rules.filter(same).sort((a, b) => Number(a.all) - Number(b.all))[0] ?? null;
+}
+
+/**
+ * Sépare les constats actifs des constats acceptés. Un port accepté revient s'il est l'entrée d'un chemin confirmé depuis
+ * Internet (`exposed`) : « normal sur le réseau interne » ne vaut pas pour une exposition publique.
+ */
+export function analyze(sources, exposures, rules) {
+  const merged = mergeHosts(sources);
+  const all = buildFindings(sources, merged);
+  const entered = new Set(buildPaths(sources, exposures, all, merged).filter((p) => p.confirmed)
+    // Règle WAN ou redirection sans port précis : tous les ports de la machine sont concernés.
+    .filter((p) => p.entry.port || p.entry.type !== 'published').map((p) => `${p.host.id}|${p.entry.port ?? '*'}`));
+  const findings = []; const accepted = [];
+  for (const f of all) {
+    const exposed = f.kind === 'port.risky' && (entered.has(`${f.hostId}|${f.data.port}`) || entered.has(`${f.hostId}|*`));
+    const rule = exposed ? null : matchAccept(f, hostKeys(f, merged), rules);
+    if (rule) accepted.push({ finding: f, rule });
+    else findings.push(exposed ? { ...f, exposed } : f);
+  }
+  return { merged, findings, accepted, paths: buildPaths(sources, exposures, findings, merged) };
 }
 
 export const countBySeverity = (items) => Object.fromEntries(SEVERITIES.map((s) => [s, items.filter((f) => f.severity === s).length]));

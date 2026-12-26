@@ -1,6 +1,6 @@
 // Moteur : collecte (système), lecture filtrée par lecteur, corrections approuvées.
 import { collectSources } from './facts.js';
-import { buildFindings, buildPaths, countBySeverity, mergeHosts, score } from './rules.js';
+import { acceptRule, analyze, buildFindings, countBySeverity, score } from './rules.js';
 import { fixFor } from './fixes.js';
 
 const HISTORY_EVERY_MS = 3_600_000;
@@ -13,15 +13,22 @@ export function createEngine(ctx, store, { now = () => Date.now() } = {}) {
 
   const load = async () => (sources ??= await store.loadSources());
 
+  async function listExposures() {
+    let all = [];
+    try { all = (await ctx.exposure?.list?.()) ?? []; } catch { /* registre indisponible */ }
+    return all.map((x) => ({ instanceId: String(x.instanceId), moduleId: x.moduleId, host: x.host ?? x['hôte'], port: x.port, subdomain: x.subdomain ?? x['sous-domaine'], domain: x.domain }));
+  }
+
   async function collect({ signal, only } = {}) {
     const previous = await load();
     sources = await collectSources(ctx, { signal, previous, only });
     builtAt = now();
     await store.saveSources(sources);
-    const findings = buildFindings(sources);
-    const critical = new Set(findings.filter((f) => f.severity === 'critical').map((f) => f.id));
-    const fresh = knownCritical ? [...critical].filter((id) => !knownCritical.has(id)).length : 0;
-    knownCritical = critical;
+    const { findings, accepted } = analyze(sources, await listExposures(), await store.loadAccepted());
+    const isCritical = (f) => f.severity === 'critical';
+    const fresh = knownCritical ? findings.filter((f) => isCritical(f) && !knownCritical.has(f.id)).length : 0;
+    // Les acceptés sont mémorisés aussi : les rétablir n'annonce pas un « nouveau » risque.
+    knownCritical = new Set([...findings, ...accepted.map((a) => a.finding)].filter(isCritical).map((f) => f.id));
     // Événements sans aucun nom : ils ne sont pas filtrés par propriétaire d'instance.
     ctx.events.emit('security-shield.scanned', { sources: sources.length }, {});
     if (fresh) ctx.events.emit('security-shield.new-critical', { count: fresh }, { severity: 'warning', persist: true });
@@ -52,14 +59,9 @@ export function createEngine(ctx, store, { now = () => Date.now() } = {}) {
   async function view(principal) {
     const ids = await visibleIds(principal);
     const mine = (await load()).filter((s) => ids.has(s.instanceId));
-    let exposures = [];
-    try { exposures = (await ctx.exposure?.list?.()) ?? []; } catch { /* registre indisponible */ }
-    exposures = exposures.filter((x) => ids.has(String(x.instanceId)) || (x.moduleId === 'core' && principal.role === 'admin'))
-      .map((x) => ({ host: x.host ?? x['hôte'], port: x.port, subdomain: x.subdomain ?? x['sous-domaine'], domain: x.domain }));
-    const merged = mergeHosts(mine);
-    const findings = buildFindings(mine, merged);
+    const exposures = (await listExposures()).filter((x) => ids.has(x.instanceId) || (x.moduleId === 'core' && principal.role === 'admin'));
     return {
-      ids, findings, paths: buildPaths(mine, exposures, findings, merged),
+      ids, ...analyze(mine, exposures, await store.loadAccepted()),
       sources: mine.map(({ facts, ...s }) => ({ ...s, blind: facts?.blind ?? [] })), withData: mine.filter((s) => s.facts).length,
     };
   }
@@ -85,6 +87,38 @@ export function createEngine(ctx, store, { now = () => Date.now() } = {}) {
       const items = h.items.filter((i) => ids.has(i.instanceId));
       return { ts: new Date(h.ts).toISOString(), score: score(items, ids.size), counts: countBySeverity(items) };
     });
+  }
+
+  const changed = () => ctx.events.emit('security-shield.scanned', {}, {});
+  const adminView = async (principal) => {
+    if (principal.role !== 'admin') throw fail('FORBIDDEN');
+    return view(principal);
+  };
+
+  async function accepted(principal) {
+    const v = await adminView(principal);
+    return v.accepted.map(({ finding, rule }) => ({ ruleId: rule.id, scope: rule.all ? 'port' : 'host', by: rule.by, at: rule.at, finding: publicFinding(finding, false) }));
+  }
+
+  /** `host` : ce constat sur cette machine. `port` : ce port sur toutes les machines. Vaut pour tous les lecteurs. */
+  async function accept(principal, findingId, scope) {
+    const v = await adminView(principal);
+    const finding = v.findings.find((f) => f.id === findingId);
+    if (!finding) throw fail('FINDING_NOT_FOUND');
+    if (finding.exposed) throw fail('EXPOSED');
+    if (scope === 'port' && finding.kind !== 'port.risky') throw fail('NOT_ACCEPTABLE');
+    const rule = { ...acceptRule(finding, v.merged, scope), by: principal.actor, at: new Date(now()).toISOString() };
+    await store.addAccepted(rule);
+    changed();
+    return { ruleId: rule.id };
+  }
+
+  async function restore(principal, ruleId) {
+    const v = await adminView(principal);
+    if (!v.accepted.some((a) => a.rule.id === ruleId)) throw fail('RULE_NOT_FOUND');
+    await store.removeAccepted(ruleId);
+    changed();
+    return { ruleId };
   }
 
   async function plan(principal, findingId) {
@@ -141,7 +175,7 @@ export function createEngine(ctx, store, { now = () => Date.now() } = {}) {
   }
 
   return {
-    build, summary, findings, paths, history, preview, apply,
+    build, summary, findings, paths, history, preview, apply, accepted, accept, restore,
     runs: async (principal) => {
       const ids = await visibleIds(principal);
       const pick = (r) => (r && ids.has(r.instanceId) ? r : null);

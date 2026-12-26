@@ -11,7 +11,8 @@ import { createCrypto } from '../../../core/backend/src/crypto/index.js';
 import { hashPassword } from '../../../core/backend/src/auth/password.js';
 import { memoryRepos } from '../../../core/backend/src/test-helpers.js';
 import { sanitizeFacts } from '../backend/facts.js';
-import { buildFindings, buildPaths, score } from '../backend/rules.js';
+import { acceptRule, analyze, buildFindings, buildPaths, score } from '../backend/rules.js';
+import { createEngine } from '../backend/engine.js';
 import { fixFor } from '../backend/fixes.js';
 
 const UUID = '11111111-2222-3333-4444-555555555555';
@@ -77,6 +78,57 @@ test('corrections : catalogue fermé, arguments validés, module source imposé'
   assert.equal(fixFor({ ...f, ref: { uuid: 'x; rm' } }), null);
   assert.equal(fixFor({ ...f, moduleId: 'pirate' }), null);
   assert.equal(fixFor({ moduleId: 'cloudflare', instanceId: 'i', kind: 'tls.weak', ref: { zone: 'a.com', setting: 'development_mode' } }), null);
+});
+
+const nas = (instanceId, name = 'nas', ip = '10.0.0.9') => src(instanceId, 'm', { hosts: [{ key: 'h', name, ips: [ip], ports: [{ port: 139 }, { port: 5900 }] }] });
+const kinds = (list) => list.map((f) => `${f.host}:${f.data.port}`).sort();
+
+test('chemins : un autre port de la même machine n’est pas joint à l’entrée', () => {
+  const s = [src('i', 'm', { hosts: [{ key: 'h', name: 'nas', ips: ['10.0.0.9'], ports: [{ port: 139 }] }], weaknesses: [{ kind: 'updates.security', host: 'h', data: { count: 1 } }] })];
+  const [p] = buildPaths(s, [{ host: '10.0.0.9', subdomain: 'plex', port: 32400 }], buildFindings(s));
+  assert.deepEqual(p.findingIds, buildFindings(s).filter((f) => f.kind === 'updates.security').map((f) => f.id));
+  assert.equal(buildPaths(s, [{ host: '10.0.0.9', subdomain: 'smb', port: 139 }], buildFindings(s))[0].findingIds.length, 2);
+});
+
+test('risques acceptés : machine ou port, doublon de source, exposition Internet', () => {
+  const s = [nas('a'), nas('b', 'pc', '10.0.0.10')];
+  const base = analyze(s, [], []);
+  const f = base.findings.find((x) => x.host === 'nas' && x.data.port === 139);
+  const host = acceptRule(f, base.merged, 'host');
+  assert.deepEqual(kinds(analyze(s, [], [host]).findings), ['nas:5900', 'pc:139', 'pc:5900']);
+  assert.deepEqual(kinds(analyze(s, [], [acceptRule(f, base.merged, 'port')]).findings), ['nas:5900', 'pc:5900']);
+  // Autre source, même machine : toujours accepté. Même IP reprise par une autre machine : signalé.
+  assert.equal(analyze([nas('z')], [], [host]).accepted.length, 1);
+  assert.equal(analyze([nas('a', 'intrus')], [], [host]).accepted.length, 0);
+  const dns = src('c', 'cf', { entries: [{ type: 'dns', name: 'f.example.com', ips: [], proxied: false }] });
+  const open = analyze([...s, dns], [{ host: '10.0.0.9', subdomain: 'f', port: 139 }], [host]);
+  assert.equal(open.accepted.length, 0);
+  assert.equal(open.findings.find((x) => x.id === f.id).exposed, true);
+});
+
+test('acceptation : admin, visibilité, score, rétablissement', async () => {
+  let rules = [];
+  const store = {
+    loadSources: async () => [nas('mine'), nas('theirs', 'secret', '10.0.0.77')],
+    loadAccepted: async () => rules,
+    addAccepted: async (r) => { rules = [...rules.filter((x) => x.id !== r.id), r]; },
+    removeAccepted: async (id) => { rules = rules.filter((x) => x.id !== id); },
+  };
+  const ctx = { events: { emit() {} }, mcp: { callTool: async (_n, _a, p) => ({ found: true, value: (p.role === 'admin' ? ['mine'] : []).map((instanceId) => ({ instanceId })) }) } };
+  const engine = createEngine(ctx, store);
+  const admin = { actor: 'ana', role: 'admin' };
+  const before = await engine.summary(admin);
+  const f = (await engine.findings(admin)).find((x) => x.data.port === 139);
+  await assert.rejects(engine.accept({ role: 'operator' }, f.id, 'host'), { code: 'FORBIDDEN' });
+  const { ruleId } = await engine.accept(admin, f.id, 'port');
+  assert.ok((await engine.summary(admin)).score > before.score);
+  assert.ok(!(await engine.findings(admin)).some((x) => x.id === f.id));
+  const list = await engine.accepted(admin);
+  assert.deepEqual(list.map((a) => [a.finding.host, a.scope, a.by]), [['nas', 'port', 'ana']]);
+  assert.ok(!JSON.stringify(list).includes('secret'));
+  await assert.rejects(engine.restore(admin, '0'.repeat(24)), { code: 'RULE_NOT_FOUND' });
+  await engine.restore(admin, ruleId);
+  assert.equal((await engine.summary(admin)).score, before.score);
 });
 
 // ── Serveur réel ───────────────────────────────────────────────────────────────────────────
@@ -162,6 +214,19 @@ test('corrections : admin seulement, confirmation obligatoire, vérifiée par un
   assert.equal(last.status, 'fixed');
   assert.deepEqual(globalThis.__SHIELD.calls, ['public-srv']);
   assert.ok(!(await api('GET', '/findings')).body.findings.some((x) => x.id === f.id));
+});
+
+test('acceptation : routes réservées à l’administrateur, sans base = 503', async () => {
+  const { api } = await setup();
+  const [f] = (await api('GET', '/findings')).body.findings;
+  for (const who of ['operator', 'viewer']) {
+    assert.equal((await api('GET', '/accepted', who)).status, 403);
+    assert.equal((await api('POST', `/findings/${f.id}/accept`, who, { scope: 'host' })).status, 403);
+    assert.equal((await api('DELETE', `/accepted/${'0'.repeat(24)}`, who)).status, 403);
+  }
+  assert.equal((await api('GET', '/accepted')).status, 200);
+  assert.equal((await api('POST', `/findings/${f.id}/accept`, 'admin', { scope: 'tout' })).status, 400);
+  assert.equal((await api('POST', `/findings/${f.id}/accept`, 'admin', { scope: 'host' })).status, 503);
 });
 
 test('correction sans effet : « unverified », jamais « fixed »', async () => {

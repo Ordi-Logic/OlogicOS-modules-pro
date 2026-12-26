@@ -30,6 +30,7 @@
   "tabs": {
     "paths": "Chemins d'attaque",
     "findings": "Constats",
+    "accepted": "Acceptés",
     "history": "Historique"
   },
   "scan": "Collecter maintenant",
@@ -45,9 +46,10 @@
     "possible": "Exposition possible",
     "wan-rule": "règle de pare-feu WAN",
     "published": "service publié",
-    "clean": "Aucune faiblesse connue sur cet hôte.",
+    "clean": "Aucune faiblesse connue sur ce point d'entrée ni sur la machine elle-même.",
     "none": "Aucun chemin d'attaque détecté dans les sources lues.",
-    "nat": "redirection de port"
+    "nat": "redirection de port",
+    "noIssue": "rien à signaler"
   },
   "fix": {
     "button": "Corriger",
@@ -79,7 +81,10 @@
     "NOT_FIXABLE": "Ce constat se corrige à la main.",
     "FINDING_NOT_FOUND": "Ce constat n'existe plus.",
     "UNAVAILABLE": "Données indisponibles.",
-    "generic": "L'opération a échoué."
+    "generic": "L'opération a échoué.",
+    "EXPOSED": "Ce port est exposé sur Internet : il ne peut pas être accepté.",
+    "NOT_ACCEPTABLE": "Ce constat ne s'accepte que machine par machine.",
+    "RULE_NOT_FOUND": "Cette acceptation n'existe plus."
   },
   "finding": {
     "updates_security": {
@@ -140,5 +145,20 @@
   "eventActions": {},
   "blind": {
     "port-forwards": "{{name}} : les redirections de ports (NAT) n'ont pas été lues. Il faut OPNsense 26.1 ou plus récent et le droit d'API « Firewall: NAT: Destination NAT »."
+  },
+  "accept": {
+    "button": "Accepter",
+    "title": "Accepter ce risque",
+    "help": "Le constat ne sera plus signalé ni compté dans le score, pour tous les utilisateurs. Vous pourrez le rétablir dans l'onglet Acceptés.",
+    "thisHost": "Cette machine",
+    "allHosts": "Port {{port}} sur toutes les machines",
+    "none": "Aucun risque accepté parmi les constats actuels.",
+    "restore": "Rétablir",
+    "by": "accepté par {{name}} le {{date}}",
+    "exposed": "Exposé sur Internet : ce port ne peut pas être accepté.",
+    "scope": {
+      "host": "Cette machine",
+      "port": "Toutes les machines"
+    }
   }
 }
