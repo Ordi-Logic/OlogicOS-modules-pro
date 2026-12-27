@@ -22,7 +22,7 @@ function Status({ id }: { id: string }) {
   const { data: s } = usePolled<Stats>(`${base}/instances/${id}/stats?range=${range}`, 20_000);
   const [msg, setMsg] = useState<string | null>(null);
   const apply = async () => { setMsg(null); try { await apiFetch(`${base}/instances/${id}/apply`, { method: 'POST', json: {} }); await reload(); } catch (e) { setMsg(errCode(e)); } };
-  if (error) return <div className="p-3"><Err code={error} /></div>;
+  if (error && !st) return <div className="p-3"><Err code={error} /></div>;
   if (!st) return <p className="p-3 text-sm text-hud-muted">…</p>;
   const T = s?.totals;
   const kpi = (label: string, v: string | number) => <div className="rounded-md border border-hud-border p-2"><p className="text-xs text-hud-muted">{label}</p><p className="text-lg tabular-nums">{v}</p></div>;

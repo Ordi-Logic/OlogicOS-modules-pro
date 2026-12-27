@@ -15,7 +15,7 @@ function Status({ id }: { id: string }) {
   const { data: st, error, reload } = usePolled<ShareStatus>(`${base}/instances/${id}/status`, 8_000);
   const [msg, setMsg] = useState<string | null>(null);
   const apply = async () => { setMsg(null); try { await apiFetch(`${base}/instances/${id}/apply`, { method: 'POST', json: {} }); await reload(); } catch (e) { setMsg(t(`errors.${errCode(e)}`, { defaultValue: errCode(e) })); } };
-  if (error) return <p className="p-3 text-sm text-hud-danger" role="alert">{t(`errors.${error}`, { defaultValue: error })}</p>;
+  if (error && !st) return <p className="p-3 text-sm text-hud-danger" role="alert">{t(`errors.${error}`, { defaultValue: error })}</p>;
   if (!st) return <p className="p-3 text-sm text-hud-muted">…</p>;
   return (
     <div className="flex flex-col gap-3 p-3" data-testid="smb-status">

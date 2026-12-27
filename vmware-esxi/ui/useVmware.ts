@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
-import { apiFetch, ApiError, useModuleEvents, type InstanceStatus } from '@ologicos/sdk';
+import { apiFetch, useModuleSnapshot, ApiError, type InstanceStatus } from '@ologicos/sdk';
 
 export const base = (id: string) => `/api/modules/vmware-esxi/instances/${id}`;
 export const enc = encodeURIComponent;
@@ -42,31 +42,19 @@ export interface CreateOptions { datastores: { id: string; name: string; freeB: 
 
 /** Dernier snapshot, rechargé à chaque événement `vmware-esxi.metrics` de l'instance. */
 export function useSnapshot(instanceId: string | undefined) {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [error, setError] = useState(false);
-  const last = useRef(0);
-  const current = useRef(instanceId);
-  current.current = instanceId;
-
-  const load = useCallback(async () => {
-    if (!instanceId) return;
-    last.current = Date.now();
-    try {
-      const r = await apiFetch<{ snapshot: Snapshot | null }>(`${base(instanceId)}/latest`);
-      if (current.current === instanceId) { setSnapshot(r.snapshot); setError(false); }
-    } catch { if (current.current === instanceId) setError(true); }
+  const fetch = useCallback(async (signal: AbortSignal) => {
+    const l = await apiFetch<{ snapshot: Snapshot | null }>(`${base(instanceId!)}/latest`, { signal });
+    return { snapshot: l.snapshot };
   }, [instanceId]);
-
-  useEffect(() => { setSnapshot(null); setError(false); void load(); }, [load]);
-  useModuleEvents('vmware-esxi', instanceId, (e) => {
-    if (e.type === 'vmware-esxi.metrics' && Date.now() - last.current >= 2000) void load();
-  });
+  const { data, error: failure, reload } = useModuleSnapshot({ moduleId: 'vmware-esxi', instanceId, fetch, events: 'vmware-esxi.metrics' });
   const refresh = useCallback(async () => {
     if (!instanceId) return;
     await apiFetch(`${base(instanceId)}/refresh`, { method: 'POST' }).catch(() => undefined);
-    await load();
-  }, [instanceId, load]);
-  return { snapshot, error, reload: load, refresh, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
+    await reload();
+  }, [instanceId, reload]);
+  const snapshot = data?.snapshot ?? null;
+  const error = failure !== null;
+  return { snapshot, error, reload, refresh, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
 }
 
 export type TaskState = 'running' | 'ok' | 'error';

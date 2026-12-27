@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import type { TFunction } from 'i18next';
-import { apiFetch, useModuleEvents, type InstanceStatus } from '@ologicos/sdk';
+import { apiFetch, useLiveData, useModuleSnapshot, type InstanceStatus } from '@ologicos/sdk';
 
 export const MODULE = 'server-oob';
 export const base = (id: string) => `/api/modules/${MODULE}/instances/${id}`;
@@ -29,46 +29,27 @@ export interface Sample { ts: string; watts: number | null; inlet: number | null
 
 const THROTTLE_MS = 2000;
 
+const NO_SAMPLES: Sample[] = [];
+
 /** Dernier snapshot + historique ; rechargés (throttle 2 s) à chaque événement `server-oob.metrics` de l'instance. */
 export function useSnapshot(instanceId: string | undefined) {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [samples, setSamples] = useState<Sample[]>([]);
-  const [error, setError] = useState(false);
-  const [lastEventAt, setLastEventAt] = useState(0);
-  const alive = useRef(true);
-  const last = useRef(0);
-
-  const load = useCallback(async () => {
-    if (!instanceId) return;
-    last.current = Date.now();
-    try {
-      const [l, h] = await Promise.all([
-        apiFetch<{ snapshot: Snapshot | null }>(`${base(instanceId)}/latest`),
-        apiFetch<{ samples: Sample[] }>(`${base(instanceId)}/history?limit=120`),
-      ]);
-      if (!alive.current) return;
-      setSnapshot(l.snapshot); setSamples(h.samples); setError(false);
-    } catch { if (alive.current) setError(true); }
+  const fetch = useCallback(async (signal: AbortSignal) => {
+    const [l, h] = await Promise.all([
+      apiFetch<{ snapshot: Snapshot | null }>(`${base(instanceId!)}/latest`, { signal }),
+      apiFetch<{ samples: Sample[] }>(`${base(instanceId!)}/history?limit=120`, { signal }),
+    ]);
+    return { snapshot: l.snapshot, samples: h.samples };
   }, [instanceId]);
-
-  useEffect(() => {
-    alive.current = true; setSnapshot(null); setSamples([]); setError(false);
-    void load();
-    return () => { alive.current = false; };
-  }, [load]);
-  useModuleEvents(MODULE, instanceId, (e) => {
-    if (e.type !== `${MODULE}.metrics`) return;
-    setLastEventAt(Date.now());
-    if (Date.now() - last.current >= THROTTLE_MS) void load();
-  });
-
+  const { data, error: failure, lastEventAt, reload } = useModuleSnapshot({ moduleId: MODULE, instanceId, fetch, events: `${MODULE}.metrics`, throttleMs: THROTTLE_MS });
   const refresh = useCallback(async () => {
     if (!instanceId) return;
     await apiFetch(`${base(instanceId)}/refresh`, { method: 'POST', json: {} }).catch(() => undefined);
-    await load();
-  }, [instanceId, load]);
-
-  return { snapshot, samples, error, lastEventAt, reload: load, refresh, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
+    await reload();
+  }, [instanceId, reload]);
+  const snapshot = data?.snapshot ?? null;
+  const samples = data?.samples ?? NO_SAMPLES;
+  const error = failure !== null;
+  return { snapshot, samples, error, lastEventAt, reload, refresh, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
 }
 
 export { useAction } from '@ologicos/sdk';
@@ -101,24 +82,14 @@ export function consolidate(rows: Row[]) {
   };
 }
 
+const NO_ROWS: Row[] = [];
+
 /** Relecture périodique du dernier snapshot de chaque instance (aucun appel BMC). */
 export function useAllSnapshots(instances: { id: string; name: string }[], enabled = true) {
-  const [items, setItems] = useState<Row[]>([]);
-  const key = instances.map((i) => i.id).join(',');
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    const load = async () => {
-      const r = await Promise.all(instances.map(async (i) => {
-        try { return { id: i.id, name: i.name, snapshot: (await apiFetch<{ snapshot: Snapshot | null }>(`${base(i.id)}/latest`)).snapshot }; }
-        catch { return { id: i.id, name: i.name, snapshot: null }; }
-      }));
-      if (alive) setItems(r);
-    };
-    void load();
-    const timer = setInterval(() => void load(), 10_000);
-    return () => { alive = false; clearInterval(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, enabled]);
-  return items;
+  const load = async (signal: AbortSignal): Promise<Row[]> => Promise.all(instances.map(async (i) => {
+    try { return { id: i.id, name: i.name, snapshot: (await apiFetch<{ snapshot: Snapshot | null }>(`${base(i.id)}/latest`, { signal })).snapshot }; }
+    catch { return { id: i.id, name: i.name, snapshot: null }; }
+  }));
+  const { data } = useLiveData(enabled ? load : null, { key: instances.map((i) => i.id).join(','), everyMs: 10_000 });
+  return data ?? NO_ROWS;
 }

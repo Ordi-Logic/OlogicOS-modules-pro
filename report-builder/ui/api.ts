@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { apiDownload, apiFetch, useInstances, useModuleEvents } from '@ologicos/sdk';
+import { useRef } from 'react';
+import { apiDownload, apiFetch, useInstances, useLiveData, useModuleEvents, useReportStale } from '@ologicos/sdk';
 import type { ArchiveSummary, DbInstance, DbModuleId, DbSchema, DbSectionConfig, Delivery, DeliveryResult, PrintDelivery, PrinterOption, Doc, Lang, MetricSource, Overview, Preset, SourceInfo, Template, TemplateInput } from './types';
 
 export const MODULE_ID = 'report-builder';
@@ -48,11 +48,12 @@ export function useReportInstance(initial?: string) {
 
 /** Charge une ressource ; se rafraîchit sur les événements du module (génération / modèles modifiés). */
 export function useLoad<T>(instanceId: string | undefined, load: (iid: string) => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const reload = useCallback(() => (instanceId ? load(instanceId).then((d) => { setData(d); setError(false); }).catch(() => setError(true)) : Promise.resolve()), [instanceId, ...deps]);
-  useEffect(() => { void reload(); }, [reload]);
-  useModuleEvents(MODULE_ID, instanceId, () => { void reload(); });
-  return { data, error, reload };
+  const { data, error, reload, invalidate, updatedAt, stale } = useLiveData<T>(instanceId ? () => load(instanceId) : null, { key: `${instanceId}|${JSON.stringify(deps)}`, timeoutMs: 60_000 });
+  useModuleEvents(MODULE_ID, instanceId, () => invalidate());
+  useReportStale(stale, updatedAt);
+  // Un changement de filtre garde la liste précédente jusqu'à la nouvelle réponse (jamais celle d'une autre instance).
+  const kept = useRef<{ instanceId: string | undefined; data: T | null }>({ instanceId, data: null });
+  if (kept.current.instanceId !== instanceId) kept.current = { instanceId, data: null };
+  if (data !== undefined) kept.current.data = data;
+  return { data: kept.current.data, error: error !== null, reload };
 }
