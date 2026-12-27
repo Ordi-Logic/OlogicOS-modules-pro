@@ -11,9 +11,9 @@
         "fr": "Règles « si événement alors actions » entre tous les modules : outils MCP, notifications, webhooks, planification.",
         "en": "\"If event then actions\" rules across all modules: MCP tools, notifications, webhooks, scheduling."
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "automation",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.37.0",
       "singleton": true,
       "interactions": [],
       "dependencies": []
@@ -28,9 +28,9 @@
         "fr": "Supervision des sauvegardes (PBS, Proxmox VE, TrueNAS, ingestion webhook) : santé, fraîcheur RPO, déduplication et vérification d'intégrité",
         "en": "Backup monitoring (PBS, Proxmox VE, TrueNAS, webhook ingestion): health, RPO freshness, deduplication and integrity verification"
       },
-      "version": "1.1.1",
+      "version": "1.1.2",
       "category": "backup",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -45,9 +45,9 @@
         "fr": "Supervision et administration d'un contrôleur Wi-Fi Cisco Mobility Express (AireOS), de ses points d'accès, SSID et clients Wi-Fi",
         "en": "Monitoring and administration of a Cisco Mobility Express wireless controller (AireOS), its access points, SSIDs and Wi-Fi clients"
       },
-      "version": "1.0.3",
+      "version": "1.0.4",
       "category": "network",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -79,9 +79,9 @@
         "fr": "Supervision, exploration des données, gestion des index et diagnostic de performance d'instances MongoDB (standalone ou replica set)",
         "en": "Monitoring, data exploration, index management and performance diagnostics for MongoDB instances (standalone or replica set)"
       },
-      "version": "1.3.1",
+      "version": "1.3.2",
       "category": "database",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": [
@@ -98,9 +98,9 @@
         "fr": "Supervision, verrous InnoDB, requêtes lentes, processus, maintenance des tables et exploration SQL sécurisée de serveurs MySQL 8/9 et MariaDB 10.5 à 11",
         "en": "Monitoring, InnoDB locks, slow queries, processes, table maintenance and safe SQL exploration for MySQL 8/9 and MariaDB 10.5 to 11 servers"
       },
-      "version": "1.3.1",
+      "version": "1.3.2",
       "category": "database",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -115,9 +115,9 @@
         "fr": "Supervision et administration de switches L2/L3 et routeurs (Cisco IOS, Cisco Small Business, TP-Link Omada, SNMP générique) pilotées par profils matériels",
         "en": "Monitoring and administration of L2/L3 switches and routers (Cisco IOS, Cisco Small Business, TP-Link Omada, generic SNMP) driven by hardware profiles"
       },
-      "version": "1.1.2",
+      "version": "1.1.3",
       "category": "network",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -191,9 +191,9 @@
         "fr": "Supervision, verrous, requêtes lentes, sessions, maintenance et exploration SQL sécurisée de serveurs PostgreSQL 13 à 17+",
         "en": "Monitoring, locks, slow queries, sessions, maintenance and safe SQL exploration for PostgreSQL 13 to 17+ servers"
       },
-      "version": "1.3.2",
+      "version": "1.3.3",
       "category": "database",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -208,9 +208,9 @@
         "fr": "Rapports multi-modules archivés, imprimables et exportables (PDF, HTML, Markdown).",
         "en": "Archived multi-module reports, printable and exportable (PDF, HTML, Markdown)."
       },
-      "version": "1.0.4",
+      "version": "1.0.5",
       "category": "analytics",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": true,
       "interactions": [],
       "dependencies": [
@@ -244,9 +244,9 @@
         "fr": "Supervision matérielle, thermique et alimentation de serveurs physiques via leur BMC (Redfish et IPMI over LAN)",
         "en": "Hardware, thermal and power supervision of physical servers through their BMC (Redfish and IPMI over LAN)"
       },
-      "version": "1.0.3",
+      "version": "1.0.4",
       "category": "hardware",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -261,9 +261,9 @@
         "fr": "Serveur SFTP (SSH File Transfer Protocol) : une racine et des sous-dossiers montés depuis les sources du gestionnaire de fichiers, avec mot de passe ou clé SSH.",
         "en": "SFTP (SSH File Transfer Protocol) server: an optional root and sub-folders mounted from the file manager sources, with password or SSH key authentication."
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "server",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -278,9 +278,9 @@
         "fr": "Partage de fichiers Windows (SMB 2/3) dont chaque dossier provient d'une source du gestionnaire de fichiers, avec ses propres droits. Public ou protégé par comptes.",
         "en": "Windows file sharing (SMB 2/3) where each folder comes from a file-manager source with its own permissions. Public or protected by accounts."
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "server",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -295,9 +295,9 @@
         "fr": "Supervision, performance (DMV), sauvegardes, index, activité et SQL Server Agent d'instances Microsoft SQL Server",
         "en": "Monitoring, performance (DMVs), backups, indexes, activity and SQL Server Agent for Microsoft SQL Server instances"
       },
-      "version": "1.3.1",
+      "version": "1.3.2",
       "category": "database",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -329,9 +329,9 @@
         "fr": "Serveur TFTP (UDP) exposant une seule source du gestionnaire de fichiers, pensé pour le boot réseau PXE/iPXE : modèles prêts à déployer (netboot.xyz, iPXE, pxelinux, GRUB, WinPE) et aide à la configuration du DHCP.",
         "en": "TFTP server (UDP) exposing a single file manager source, built for PXE/iPXE network boot: ready-to-deploy templates (netboot.xyz, iPXE, pxelinux, GRUB, WinPE) and DHCP configuration help."
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "server",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -365,9 +365,9 @@
         "fr": "Supervision et administration d'hôtes VMware ESXi et de vCenter : VM, stockage, réseau",
         "en": "Monitor and manage VMware ESXi hosts and vCenter: VMs, storage, networking"
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "virtualization",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.37.0",
       "singleton": false,
       "interactions": [],
       "dependencies": [

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import type { TFunction } from 'i18next';
-import { apiFetch, useModuleEvents, type InstanceStatus } from '@ologicos/sdk';
+import { apiFetch, useModuleSnapshot, type InstanceStatus } from '@ologicos/sdk';
 
 export const MODULE = 'mongodb-manager';
 export const base = (id: string) => `/api/modules/${MODULE}/instances/${id}`;
@@ -28,47 +28,28 @@ export interface PlanSummary { stage: string | null; collScan: boolean; usesInde
 const THROTTLE_MS = 2000;
 export const OP_KEYS = ['insert', 'query', 'update', 'delete'] as const;
 
+const NO_SAMPLES: Sample[] = [];
+
 /** Dernier snapshot + historique ; rechargés (throttle 2 s) à chaque événement `mongodb-manager.metrics`. */
 export function useSnapshot(instanceId: string | undefined) {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [samples, setSamples] = useState<Sample[]>([]);
-  const [readOnly, setReadOnly] = useState(true);
-  const [error, setError] = useState(false);
-  const [lastEventAt, setLastEventAt] = useState(0);
-  const alive = useRef(true);
-  const last = useRef(0);
-
-  const load = useCallback(async () => {
-    if (!instanceId) return;
-    last.current = Date.now();
-    try {
-      const [l, h] = await Promise.all([
-        apiFetch<{ snapshot: Snapshot | null; readOnlyMode: boolean }>(`${base(instanceId)}/latest`),
-        apiFetch<{ samples: Sample[] }>(`${base(instanceId)}/history?limit=120`),
-      ]);
-      if (!alive.current) return;
-      setSnapshot(l.snapshot); setReadOnly(l.readOnlyMode !== false); setSamples(h.samples); setError(false);
-    } catch { if (alive.current) setError(true); }
+  const fetch = useCallback(async (signal: AbortSignal) => {
+    const [l, h] = await Promise.all([
+      apiFetch<{ snapshot: Snapshot | null; readOnlyMode: boolean }>(`${base(instanceId!)}/latest`, { signal }),
+      apiFetch<{ samples: Sample[] }>(`${base(instanceId!)}/history?limit=120`, { signal }),
+    ]);
+    return { snapshot: l.snapshot, readOnly: l.readOnlyMode !== false, samples: h.samples };
   }, [instanceId]);
-
-  useEffect(() => {
-    alive.current = true; setSnapshot(null); setSamples([]); setError(false);
-    void load();
-    return () => { alive.current = false; };
-  }, [load]);
-  useModuleEvents(MODULE, instanceId, (e) => {
-    if (e.type !== `${MODULE}.metrics`) return;
-    setLastEventAt(Date.now());
-    if (Date.now() - last.current >= THROTTLE_MS) void load();
-  });
-
+  const { data, error: failure, lastEventAt, reload } = useModuleSnapshot({ moduleId: MODULE, instanceId, fetch, events: `${MODULE}.metrics`, throttleMs: THROTTLE_MS });
   const refresh = useCallback(async () => {
     if (!instanceId) return;
     await apiFetch(`${base(instanceId)}/refresh`, { method: 'POST', json: {} }).catch(() => undefined);
-    await load();
-  }, [instanceId, load]);
-
-  return { snapshot, samples, readOnly, error, lastEventAt, reload: load, refresh, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
+    await reload();
+  }, [instanceId, reload]);
+  const snapshot = data?.snapshot ?? null;
+  const samples = data?.samples ?? NO_SAMPLES;
+  const readOnly = data?.readOnly ?? true;
+  const error = failure !== null;
+  return { snapshot, samples, readOnly, error, lastEventAt, reload, refresh, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
 }
 
 export { useAction } from '@ologicos/sdk';

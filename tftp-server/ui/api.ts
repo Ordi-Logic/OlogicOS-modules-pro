@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
-import { apiFetch, ApiError } from '@ologicos/sdk';
+import { apiFetch, ApiError, useLiveData, useReportStale } from '@ologicos/sdk';
 
 export const base = '/api/modules/tftp-server';
 
@@ -23,23 +22,11 @@ export interface DhcpHints {
 
 export const errCode = (e: unknown) => (e instanceof ApiError ? e.message : 'FAILED');
 
-/** GET périodique d'une route du module. `path` null = inactif. */
+/** GET périodique d'une route du module, en pause hors écran. `path` null = inactif ; `refreshMs` 0 = une seule lecture. */
 export function usePolled<T>(path: string | null, refreshMs = 10_000) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => {
-    if (!path) return Promise.resolve();
-    return apiFetch<T>(path).then((d) => { setData(d); setError(null); }).catch((e) => setError(errCode(e)));
-  }, [path]);
-  useEffect(() => {
-    setData(null); setError(null);
-    if (!path) return undefined;
-    void load();
-    if (!refreshMs) return undefined;
-    const id = setInterval(() => void load(), refreshMs);
-    return () => clearInterval(id);
-  }, [path, load, refreshMs]);
-  return { data, error, reload: load };
+  const { data, error, reload, updatedAt, stale } = useLiveData<T>(path ? (signal) => apiFetch<T>(path, { signal }) : null, { key: path ?? '', everyMs: refreshMs });
+  useReportStale(stale, updatedAt);
+  return { data: data ?? null, error: error ? errCode(error) : null, reload };
 }
 
 export const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KiB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MiB` : `${(n / 1073741824).toFixed(2)} GiB`);

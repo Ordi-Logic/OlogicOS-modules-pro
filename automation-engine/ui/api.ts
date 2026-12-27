@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiFetch, ApiError, useModuleEvents } from '@ologicos/sdk';
+import { apiFetch, ApiError, useLiveData, useModuleEvents, useReportStale } from '@ologicos/sdk';
 
 export const MODULE = 'automation-engine';
 export const B = `/api/modules/${MODULE}`;
@@ -49,19 +48,12 @@ export const toFailure = (e: unknown): Failure => (e instanceof ApiError ? { cod
 
 /** GET avec rechargement manuel et sur événements du module. */
 export function useLoad<T>(path: string | null, refreshOnEvents = true) {
-  const [data, setData] = useState<T | undefined>();
-  const [error, setError] = useState(false);
-  const seq = useRef(0);
-  const load = useCallback(async () => {
-    if (!path) return;
-    const n = ++seq.current;
-    try { const r = await apiFetch<T>(path); if (n === seq.current) { setData(r); setError(false); } } catch { if (n === seq.current) setError(true); }
-  }, [path]);
-  useEffect(() => { void load(); }, [load]);
+  const { data, error, reload, invalidate, updatedAt, stale } = useLiveData<T>(path ? (signal) => apiFetch<T>(path, { signal }) : null, { key: path ?? '' });
   useModuleEvents(MODULE, undefined, (e) => {
-    if (refreshOnEvents && (e.type === 'automation-engine.run-updated' || e.type === 'automation-engine.rule-changed')) void load();
+    if (refreshOnEvents && (e.type === 'automation-engine.run-updated' || e.type === 'automation-engine.rule-changed')) invalidate();
   });
-  return { data, error, reload: load };
+  useReportStale(stale, updatedAt);
+  return { data, error: error !== null, reload };
 }
 
 export const post = <T,>(path: string, json?: unknown) => apiFetch<T>(`${B}${path}`, { method: 'POST', json: json ?? {} });
