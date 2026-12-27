@@ -15,14 +15,16 @@ async function container(ctx, loc) {
   return { d, id: found.Id };
 }
 
-async function putDocker(ctx, instanceId, loc, content) {
+async function putDocker(ctx, instanceId, loc, content, mode = 0o644) {
   const { d, id } = await container(ctx, loc);
-  try { await d.putArchive(id, { path: loc.dynamicDir, files: [{ name: fileName(instanceId), content, mode: 0o644 }] }); }
+  try { await d.putArchive(id, { path: loc.dynamicDir, files: [{ name: fileName(instanceId), content, mode }] }); }
   catch { throw new TraefikError('DIR_NOT_WRITABLE'); } // dossier absent ou monté en lecture seule
 }
 
 export async function apply(ctx, instanceId, loc, files) {
-  if (loc.publishVia === 'docker') return putDocker(ctx, instanceId, loc, files.dynamic.content);
+  // Un fichier qui porte des clés privées n'est jamais lisible par tous.
+  const { secret } = files.dynamic;
+  if (loc.publishVia === 'docker') return putDocker(ctx, instanceId, loc, files.dynamic.content, secret ? 0o600 : 0o644);
   const data = Buffer.from(files.dynamic.content, 'utf8').toString('base64');
   // Lisible comme le reste du dossier : Traefik ne tourne pas toujours en root.
   await run(ctx, loc, `set -e
@@ -31,7 +33,7 @@ D='${loc.dynamicDir}'
 F="$D/${fileName(instanceId)}"
 echo '${data}' | base64 -d > "$F.tmp"
 chown --reference="$D" "$F.tmp" 2>/dev/null || true
-if [ -n "$(find "$D" -maxdepth 0 -perm -004)" ]; then chmod 644 "$F.tmp"; else chmod 640 "$F.tmp"; fi
+${secret ? 'chmod 640 "$F.tmp"' : 'if [ -n "$(find "$D" -maxdepth 0 -perm -004)" ]; then chmod 644 "$F.tmp"; else chmod 640 "$F.tmp"; fi'}
 mv -f "$F.tmp" "$F"
 `);
 }

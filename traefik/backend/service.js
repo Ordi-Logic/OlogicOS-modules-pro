@@ -115,15 +115,27 @@ export function createService(ctx, { targets = { docker: dockerTarget, native: n
     await setState(inst.id, { certs, certCheckedAt: new Date(now()) });
   }
 
+  /** Certificats partagés du coffre (option de l'instance) ; une entrée illisible est ignorée. */
+  async function vaultCertificates(cfg) {
+    if (!cfg.useVaultCerts || !ctx.certificates) return [];
+    const out = [];
+    for (const c of await ctx.certificates.list()) {
+      try { out.push(await ctx.certificates.resolve(c.id)); } catch { ctx.logger?.warn?.({ id: c.id }, 'traefik: certificat du coffre illisible'); }
+    }
+    // Une clé protégée par mot de passe est inutilisable par Traefik.
+    return out.filter((c) => !c.passphrase);
+  }
+
   async function plan(inst) {
     const cfg = { ...normConfig(inst.config), instanceId: inst.id };
     const exposures = ctx.exposure ? await ctx.exposure.list() : [];
     const plugins = cfg.mode === 'external' ? [] : await pluginsOf(inst.id);
     if (plugins.length && !supportsPlugins(cfg.version)) throw new TraefikError('PLUGIN_VERSION');
     const all = (await objects(inst.id)).map((o) => opened(inst.id, o));
-    const { config, published, skipped, ports, tlsHosts } = renderDynamic(cfg, all, exposures, plugins);
-    const dynamic = { name: 'dynamic.yml', content: toYaml(config), mode: 0o600 };
-    const sensitive = all.some((o) => o.spec.type === 'plugin');
+    const certificates = await vaultCertificates(cfg);
+    const { config, published, skipped, ports, tlsHosts } = renderDynamic(cfg, all, exposures, plugins, certificates);
+    const dynamic = { name: 'dynamic.yml', content: toYaml(config), mode: 0o600, secret: certificates.length > 0 };
+    const sensitive = certificates.length > 0 || all.some((o) => o.spec.type === 'plugin');
     const common = { published, skipped, tlsHosts, sensitive, plugins: plugins.length, location: locationOf(cfg), dynamicHash: hash(dynamic.content) };
     if (cfg.mode === 'external') {
       // La cible couvre tout l'emplacement : le déplacer reste une action d'administrateur.

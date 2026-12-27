@@ -90,7 +90,7 @@ function normExternal(c) {
   return {
     ...out, extraDomains: extraDomains(c, baseDomain), httpEntryPoint: optional(c.httpEntryPoint, 'web', ENTRY_RE, 'httpEntryPoint'), httpsEntryPoint,
     certResolver: optional(c.certResolver, '', ENTRY_RE, 'certResolver'), httpsPort: port(c.httpsPort, 'httpsPort', 443),
-    baseDomain, acme: { challenge: 'none' }, autoExpose: c.autoExpose !== false, insecureUpstream: c.insecureUpstream === true,
+    baseDomain, acme: { challenge: 'none' }, useVaultCerts: c.useVaultCerts === true, autoExpose: c.autoExpose !== false, insecureUpstream: c.insecureUpstream === true,
   };
 }
 
@@ -125,7 +125,7 @@ export function normConfig(c = {}) {
     acme.token = String(c.dnsToken ?? '');
     if (!/^[\x21-\x7e]{8,512}$/.test(acme.token)) throw bad('dnsToken');
   }
-  return { mode, hostRef, version, httpPort, httpsPort, apiPort, apiPassword, apiHost, baseDomain, extraDomains: extra, acme, autoExpose: c.autoExpose !== false, insecureUpstream: c.insecureUpstream === true };
+  return { mode, hostRef, version, httpPort, httpsPort, apiPort, apiPassword, apiHost, baseDomain, extraDomains: extra, acme, useVaultCerts: c.useVaultCerts === true, autoExpose: c.autoExpose !== false, insecureUpstream: c.insecureUpstream === true };
 }
 
 /** `{SHA}…` : format htpasswd accepté par Traefik. Réservé aux mots de passe longs (API générée) ou saisis pour basicAuth. */

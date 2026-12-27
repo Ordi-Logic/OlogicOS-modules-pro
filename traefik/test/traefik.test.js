@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import Ajv from 'ajv';
 import { normConfig, normObject, normPlugin } from '../backend/validate.js';
@@ -346,4 +350,18 @@ test('plugins : refusés avant Traefik 3.5 et sur un Traefik existant ; plugin a
   await assert.rejects(service.installPlugin({ id: 'i1', config: ext() }, PLUGIN), { code: 'PLUGIN_UNSUPPORTED' });
   const objects = [normObject('service', { name: 's', urls: ['http://10.0.0.9'] }), normObject('router', { name: 'r', hosts: ['x.lan'], service: 's', middlewares: ['m'] }), normObject('middleware', { name: 'm', type: 'plugin', options: { plugin: 'demo', config: {} } })];
   assert.deepEqual(renderDynamic(normConfig(config()), objects).skipped.map((x) => x.reason), ['missing_middleware']);
+});
+
+test('certificats du coffre : contenu PEM dans tls.certificates, plus d\'ACME pour les noms couverts', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oltraefik-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=home.lan', '-addext', 'subjectAltName=DNS:*.home.lan'], { stdio: 'ignore' });
+  const pem = { certificatePem: readFileSync(join(dir, 'c.pem'), 'utf8'), privateKeyPem: readFileSync(join(dir, 'k.pem'), 'utf8') };
+  rmSync(dir, { recursive: true, force: true });
+  const cfg = { ...normConfig(config({ acmeChallenge: 'http', acmeEmail: 'a@b.io' })), instanceId: 'i1' };
+  const exposures = [exposure(), exposure({ instanceId: 'a2', instanceName: 'Ailleurs', domain: 'x.lan' })];
+  const { config: out } = renderDynamic({ ...cfg, extraDomains: ['x.lan'] }, [], exposures, [], [pem]);
+  assert.deepEqual(out.tls.certificates, [{ certFile: pem.certificatePem, keyFile: pem.privateKeyPem }]);
+  assert.deepEqual(out.http.routers['ol-adguard-home-a1-ui'].tls, {}, 'couvert par le joker');
+  assert.deepEqual(out.http.routers['ol-adguard-home-a2-ui'].tls, { certResolver: 'le' }, 'hors du certificat');
+  assert.equal(renderDynamic(cfg, [], exposures, [], []).config.tls, undefined);
 });

@@ -1,6 +1,6 @@
 {
   "id": "traefik",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
@@ -15,7 +15,8 @@
   "permissions": [
     "docker:federate",
     "ssh:federate",
-    "exposure:read"
+    "exposure:read",
+    "certificates:consume"
   ],
   "targetKey": "hostRef",
   "instanceConfig": {
@@ -96,6 +97,12 @@
         "key": "insecureUpstream",
         "type": "boolean",
         "label": "module.fields.insecureUpstream",
+        "default": false
+      },
+      {
+        "key": "useVaultCerts",
+        "type": "boolean",
+        "label": "module.fields.useVaultCerts",
         "default": false
       },
       {

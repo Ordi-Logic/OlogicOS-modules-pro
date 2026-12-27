@@ -57,6 +57,7 @@ export default function Settings({ instance, defaults, onClose }: SettingsProps)
   }));
   const [autoExpose, setAutoExpose] = useState(c.autoExpose !== false);
   const [insecure, setInsecure] = useState(c.insecureUpstream === true);
+  const [useVaultCerts, setUseVaultCerts] = useState(c.useVaultCerts === true);
   const [hosts, setHosts] = useState<{ docker: Host[]; ssh: Host[] }>({ docker: [], ssh: [] });
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -67,7 +68,7 @@ export default function Settings({ instance, defaults, onClose }: SettingsProps)
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true); setErr(null);
-    const config: Record<string, unknown> = { mode: v.mode, hostRef: v.hostRef, autoExpose, insecureUpstream: insecure };
+    const config: Record<string, unknown> = { mode: v.mode, hostRef: v.hostRef, autoExpose, insecureUpstream: insecure, useVaultCerts };
     if (external) {
       for (const k of EXTERNAL_TEXT) config[k] = (v[k] ?? '').trim();
       Object.assign(config, { insecureApi, httpsPort: Number(v.httpsPort) });
@@ -136,6 +137,7 @@ export default function Settings({ instance, defaults, onClose }: SettingsProps)
               {domainChips}
               {check('autoExpose', autoExpose, setAutoExpose)}
               {check('insecureUpstream', insecure, setInsecure)}
+          {check('useVaultCerts', useVaultCerts, setUseVaultCerts)}
             </>
           )}
           {field('httpsPort', 'number')}
@@ -151,6 +153,7 @@ export default function Settings({ instance, defaults, onClose }: SettingsProps)
               {domainChips}
           {check('autoExpose', autoExpose, setAutoExpose)}
           {check('insecureUpstream', insecure, setInsecure)}
+          {check('useVaultCerts', useVaultCerts, setUseVaultCerts)}
           {select('acmeChallenge', ['none', 'http', 'tls', 'dns'].map((o) => [o, t(`options.${o}`)]))}
           {v.acmeChallenge !== 'none' && field('acmeEmail', 'email')}
           {v.acmeChallenge === 'dns' && <>{select('dnsProvider', ['cloudflare', 'digitalocean', 'hetzner', 'gandiv5', 'duckdns'].map((o) => [o, o]))}{secret('dnsToken')}</>}
