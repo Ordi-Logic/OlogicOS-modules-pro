@@ -32,6 +32,9 @@ Routeurs et services actifs.
 ### Widget
 État, routes publiées et erreurs.
 
+### Certificats OlogicOS
+Option « Utiliser les certificats OlogicOS partagés du coffre-fort » : les certificats du module Certificats visibles « partagés » sont installés dans Traefik et remplacés à chaque renouvellement. Une route dont tous les noms sont couverts n'utilise plus Let's Encrypt de Traefik. Les clés privées sont copiées sur la machine de Traefik.
+
 ## Configuration
 | Champ | Rôle |
 | --- | --- |

@@ -14,6 +14,7 @@
       "baseDomain": "Base domain",
       "autoExpose": "Publish exposed services",
       "insecureUpstream": "Accept self-signed upstream certificates",
+      "useVaultCerts": "Use the shared OlogicOS certificates from the vault (private keys are sent to Traefik)",
       "acmeChallenge": "Let's Encrypt certificates",
       "acmeEmail": "ACME e-mail",
       "dnsProvider": "DNS provider",

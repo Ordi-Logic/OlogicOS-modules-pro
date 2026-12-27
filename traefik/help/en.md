@@ -32,6 +32,9 @@ Active routers and services.
 ### Widget
 State, published routes and errors.
 
+### OlogicOS certificates
+Option "Use the shared OlogicOS certificates from the vault": the shared certificates of the Certificates module are installed in Traefik and replaced at each renewal. A route whose names are all covered no longer uses Traefik's own Let's Encrypt. Private keys are copied to the Traefik machine.
+
 ## Configuration
 | Field | Purpose |
 | --- | --- |

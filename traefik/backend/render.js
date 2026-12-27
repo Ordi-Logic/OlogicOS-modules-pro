@@ -1,4 +1,5 @@
 // Rendu de la configuration Traefik : objets JS → JSON (sous-ensemble strict de YAML, donc aucune injection possible).
+import { X509Certificate } from 'node:crypto';
 import { AUTO_PREFIX, DNS_PROVIDERS, htpasswdSha, isHost } from './validate.js';
 
 export const API_USER = 'ologicos';
@@ -53,10 +54,13 @@ const middlewareBody = ({ type, options }) => {
 };
 
 /**
- * renderDynamic(cfg, objets manuels, expositions) → { config, published, skipped, ports (TCP/UDP), tlsHosts }.
+ * renderDynamic(cfg, objets manuels, expositions, plugins, certificats du coffre) → { config, published, skipped, ports (TCP/UDP), tlsHosts }.
  * Les objets auto-gérés sont préfixés `ol-` (interdit aux objets manuels) ; le fichier est entièrement reconstruit à chaque fois.
  */
-export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
+export function renderDynamic(cfg, objects = [], exposures = [], plugins = [], certificates = []) {
+  // Certificats OlogicOS : Traefik les choisit par SNI ; une route qu'ils couvrent entièrement ne passe plus par l'ACME.
+  const parsed = certificates.map((c) => new X509Certificate(c.certificatePem));
+  const covered = (hosts) => hosts.length > 0 && hosts.every((h) => parsed.some((x) => x.checkHost(h) !== undefined));
   const routers = {};
   const services = {};
   // Traefik existant : fichier ajouté à côté d'autres, d'où les noms préfixés et l'absence de routeur d'API.
@@ -77,9 +81,9 @@ export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
   }
 
   const resolver = external ? cfg.certResolver : (cfg.acme.challenge === 'none' ? '' : 'le');
-  const addRouter = (key, { rule, service, tls, mws }) => {
+  const addRouter = (key, { rule, hosts, service, tls, mws }) => {
     const point = tls ? entry.https : entry.http;
-    routers[key] = { rule, service, ...(point ? { entryPoints: [point] } : {}), ...(mws.length ? { middlewares: mws } : {}), ...(tls ? { tls: resolver ? { certResolver: resolver } : {} } : {}) };
+    routers[key] = { rule, service, ...(point ? { entryPoints: [point] } : {}), ...(mws.length ? { middlewares: mws } : {}), ...(tls ? { tls: resolver && !covered(hosts) ? { certResolver: resolver } : {} } : {}) };
     if (tls && entry.http) routers[`${key}-redirect`] = { rule, service, entryPoints: [entry.http], middlewares: [redirect] };
   };
 
@@ -98,7 +102,7 @@ export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
     // Un middleware disparu (ex. authentification) ne doit jamais ouvrir la route : le routeur est écarté.
     if (!o.spec.middlewares.every((m) => Object.hasOwn(middlewares, own(m)))) { skipped.push({ name: o.name, reason: 'missing_middleware' }); continue; }
     o.spec.hosts.forEach((h) => { usedHosts.add(h); if (o.spec.tls) tlsHosts.add(h); });
-    addRouter(own(o.name), { rule: hostRule(o.spec.hosts, o.spec.pathPrefix), service: own(o.spec.service), tls: o.spec.tls, mws: o.spec.middlewares.map(own) });
+    addRouter(own(o.name), { rule: hostRule(o.spec.hosts, o.spec.pathPrefix), hosts: o.spec.hosts, service: own(o.spec.service), tls: o.spec.tls, mws: o.spec.middlewares.map(own) });
   }
 
   const published = [];
@@ -145,7 +149,7 @@ export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
       }
       if (x.protocol === 'https' && cfg.insecureUpstream) { serversTransports['ol-insecure'] = { insecureSkipVerify: true }; lb.serversTransport = 'ol-insecure'; }
       services[key] = { loadBalancer: lb };
-      addRouter(key, { rule: hostRule([host]), service: key, tls: x.tls !== false, mws });
+      addRouter(key, { rule: hostRule([host]), hosts: [host], service: key, tls: x.tls !== false, mws });
       if (x.tls !== false) tlsHosts.add(host);
       published.push({ ...source, url: `${x.tls !== false ? 'https' : 'http'}://${host}` });
     }
@@ -157,6 +161,8 @@ export function renderDynamic(cfg, objects = [], exposures = [], plugins = []) {
   if (Object.keys(services).length) http.services = services;
   if (Object.keys(serversTransports).length) http.serversTransports = serversTransports;
   const config = { http };
+  // `certFile`/`keyFile` acceptent le contenu PEM : aucun fichier supplémentaire à gérer sur la cible.
+  if (certificates.length) config.tls = { certificates: certificates.map((c) => ({ certFile: c.certificatePem, keyFile: c.privateKeyPem })) };
   for (const proto of ['tcp', 'udp']) if (Object.keys(stream[proto].routers).length) config[proto] = stream[proto];
   return { config, published, skipped, ports: ports.sort((a, b) => a.port - b.port || a.proto.localeCompare(b.proto)), tlsHosts: [...tlsHosts].sort() };
 }
