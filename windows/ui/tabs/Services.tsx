@@ -24,7 +24,7 @@ export default function Services({ instanceId, canAct, onChanged }: { instanceId
   const shown = (list ?? []).filter((s) => (filter === 'stopped' ? s.state === 'Stopped' : filter === 'monitored' ? s.monitored : true)
     && (!q || s.name.toLowerCase().includes(q) || (s.displayName ?? '').toLowerCase().includes(q)));
   const cancel = useCallback(() => setPending(null), []);
-  const doAct = () => pending && void act.run(() => post(`${API}/${instanceId}/services/${encodeURIComponent(pending.name)}/${pending.action}`))
+  const doAct = () => pending && void act.run(() => post(`${API}/${instanceId}/services/${encodeURIComponent(pending.name)}/${pending.action}`), { success: true })
     .then((r) => { if (r) { setPending(null); void load(); onChanged(); } });
   const th = 'px-2 py-1 text-left text-xs font-normal text-hud-muted';
 

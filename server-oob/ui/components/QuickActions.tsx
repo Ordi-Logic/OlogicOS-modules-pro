@@ -20,7 +20,7 @@ export default function QuickActions({ instanceId, snapshot, onChanged }: { inst
         {POWER_ACTIONS.map((a) => <option key={a} value={a}>{t(`actions.power.${a}`)}</option>)}
       </select>
       <Button data-testid="oob-power-btn" onClick={() => setConfirm(true)}>{t('actions.apply')}</Button>
-      <Button data-testid="oob-led-btn" aria-pressed={ledOn} disabled={led.busy} onClick={() => void led.run(() => post(`${base(instanceId)}/led`, { on: !ledOn })).then(onChanged)}>
+      <Button data-testid="oob-led-btn" aria-pressed={ledOn} disabled={led.busy} onClick={() => void led.run(() => post(`${base(instanceId)}/led`, { on: !ledOn }), { success: true }).then(onChanged)}>
         {ledOn ? t('actions.ledOff') : t('actions.ledOn')}
       </Button>
       {led.error && <span role="alert" className="text-xs text-hud-danger">{errText(t, led.error)}</span>}
@@ -29,7 +29,7 @@ export default function QuickActions({ instanceId, snapshot, onChanged }: { inst
           title={t('actions.confirmTitle', { action: t(`actions.power.${action}`) })}
           warning={t(`actions.warn.${action}`)} confirmLabel={t('actions.confirm')} busy={power.busy} error={errText(t, power.error)}
           onCancel={() => setConfirm(false)}
-          onConfirm={() => void power.run(() => post(`${base(instanceId)}/power`, { action })).then((r) => { if (r) { setConfirm(false); onChanged(); } })} />)}
+          onConfirm={() => void power.run(() => post(`${base(instanceId)}/power`, { action }), { success: true }).then((r) => { if (r) { setConfirm(false); onChanged(); } })} />)}
     </div>
   );
 }

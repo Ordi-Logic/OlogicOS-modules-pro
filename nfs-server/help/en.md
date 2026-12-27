@@ -44,3 +44,4 @@ NFSv3 does not prove a client's identity: the real barrier is the allowed IP add
 | Read-only source | Remove write access from the export. |
 | Port already in use | Choose another one. |
 | No mapping | Add a uid line or accept anonymous. |
+- The “Data as of …” badge means refreshing is failing: the status tab shows the last data received until the service is back.

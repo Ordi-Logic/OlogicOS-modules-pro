@@ -101,6 +101,7 @@
     "save": "Save",
     "close": "Close editor",
     "unsaved": "Unsaved changes",
+    "saved": "Charts saved",
     "saveError": "Save failed.",
     "columns": "Columns",
     "charts": "Charts",

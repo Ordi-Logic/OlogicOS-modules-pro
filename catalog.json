@@ -28,9 +28,9 @@
         "fr": "Supervision des sauvegardes (PBS, Proxmox VE, TrueNAS, ingestion webhook) : santé, fraîcheur RPO, déduplication et vérification d'intégrité",
         "en": "Backup monitoring (PBS, Proxmox VE, TrueNAS, webhook ingestion): health, RPO freshness, deduplication and integrity verification"
       },
-      "version": "1.1.0",
+      "version": "1.1.1",
       "category": "backup",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -45,9 +45,9 @@
         "fr": "Supervision et administration d'un contrôleur Wi-Fi Cisco Mobility Express (AireOS), de ses points d'accès, SSID et clients Wi-Fi",
         "en": "Monitoring and administration of a Cisco Mobility Express wireless controller (AireOS), its access points, SSIDs and Wi-Fi clients"
       },
-      "version": "1.0.2",
+      "version": "1.0.3",
       "category": "network",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -62,9 +62,9 @@
         "fr": "Graphiques composites multi-modules : superposez des métriques de n'importe quel module/instance sur une grille temporelle commune, avec double axe Y, seuils et modèles.",
         "en": "Cross-module composite charts: overlay metrics from any module/instance on a common time grid, with dual Y axes, thresholds and templates."
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "analytics",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -79,9 +79,9 @@
         "fr": "Supervision, exploration des données, gestion des index et diagnostic de performance d'instances MongoDB (standalone ou replica set)",
         "en": "Monitoring, data exploration, index management and performance diagnostics for MongoDB instances (standalone or replica set)"
       },
-      "version": "1.3.0",
+      "version": "1.3.1",
       "category": "database",
-      "minCoreVersion": "0.28.0",
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": [
@@ -98,9 +98,9 @@
         "fr": "Supervision, verrous InnoDB, requêtes lentes, processus, maintenance des tables et exploration SQL sécurisée de serveurs MySQL 8/9 et MariaDB 10.5 à 11",
         "en": "Monitoring, InnoDB locks, slow queries, processes, table maintenance and safe SQL exploration for MySQL 8/9 and MariaDB 10.5 to 11 servers"
       },
-      "version": "1.3.0",
+      "version": "1.3.1",
       "category": "database",
-      "minCoreVersion": "0.28.0",
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -115,9 +115,9 @@
         "fr": "Supervision et administration de switches L2/L3 et routeurs (Cisco IOS, Cisco Small Business, TP-Link Omada, SNMP générique) pilotées par profils matériels",
         "en": "Monitoring and administration of L2/L3 switches and routers (Cisco IOS, Cisco Small Business, TP-Link Omada, generic SNMP) driven by hardware profiles"
       },
-      "version": "1.1.1",
+      "version": "1.1.2",
       "category": "network",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -149,9 +149,9 @@
         "fr": "Export NFSv3 (sans démon externe) dont chaque dossier provient d'une source du gestionnaire de fichiers. Autorisation par adresse IP et correspondance uid/gid vers des comptes OlogicOS. Délégable à un satellite, avec ou sans réplication.",
         "en": "NFSv3 export (no external daemon) where each folder comes from a file-manager source. Authorisation by IP address and uid/gid mapping to OlogicOS accounts. Can be delegated to a satellite, replicated or not."
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "server",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -191,9 +191,9 @@
         "fr": "Supervision, verrous, requêtes lentes, sessions, maintenance et exploration SQL sécurisée de serveurs PostgreSQL 13 à 17+",
         "en": "Monitoring, locks, slow queries, sessions, maintenance and safe SQL exploration for PostgreSQL 13 to 17+ servers"
       },
-      "version": "1.3.1",
+      "version": "1.3.2",
       "category": "database",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -208,9 +208,9 @@
         "fr": "Rapports multi-modules archivés, imprimables et exportables (PDF, HTML, Markdown).",
         "en": "Archived multi-module reports, printable and exportable (PDF, HTML, Markdown)."
       },
-      "version": "1.0.3",
+      "version": "1.0.4",
       "category": "analytics",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": true,
       "interactions": [],
       "dependencies": [
@@ -244,9 +244,9 @@
         "fr": "Supervision matérielle, thermique et alimentation de serveurs physiques via leur BMC (Redfish et IPMI over LAN)",
         "en": "Hardware, thermal and power supervision of physical servers through their BMC (Redfish and IPMI over LAN)"
       },
-      "version": "1.0.2",
+      "version": "1.0.3",
       "category": "hardware",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -295,9 +295,9 @@
         "fr": "Supervision, performance (DMV), sauvegardes, index, activité et SQL Server Agent d'instances Microsoft SQL Server",
         "en": "Monitoring, performance (DMVs), backups, indexes, activity and SQL Server Agent for Microsoft SQL Server instances"
       },
-      "version": "1.3.0",
+      "version": "1.3.1",
       "category": "database",
-      "minCoreVersion": "0.27.0",
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -384,9 +384,9 @@
         "fr": "Supervision sans agent de serveurs et postes Windows (WinRM HTTPS + JEA ou OpenSSH).",
         "en": "Agentless monitoring of Windows servers and workstations (WinRM HTTPS + JEA or OpenSSH)."
       },
-      "version": "1.2.0",
+      "version": "1.2.1",
       "category": "system",
-      "minCoreVersion": "0.28.0",
+      "minCoreVersion": "0.36.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []

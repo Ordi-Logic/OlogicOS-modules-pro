@@ -50,7 +50,7 @@ export default function Dhcp({ instanceId, canAct, canReserve }: { instanceId: s
     const call = kind === 'release' ? () => post(`${base(instanceId)}/dhcp/clear-binding`, { ip: b?.ip })
       : kind === 'reserve' ? () => post(`${base(instanceId)}/dhcp/reserve`, { ip: b?.ip, mac: b?.mac, ...(b?.hostname ? { hostname: b.hostname } : {}), save })
         : () => post(`${base(instanceId)}/dhcp/clear-conflicts`);
-    void act.run(call).then((r) => { if (r) { setConfirm(null); void reload(true); } });
+    void act.run(call, { success: true }).then((r) => { if (r) { setConfirm(null); void reload(true); } });
   };
 
   return (

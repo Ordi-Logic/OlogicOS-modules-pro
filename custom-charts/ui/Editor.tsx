@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, IconButton, inputClass } from '@ologicos/sdk';
+import { Button, IconButton, inputClass, useAction } from '@ologicos/sdk';
 import { BoardGrid } from './ChartPanel';
 import { fetchCatalog, fetchEvents, fetchTemplates, fetchValue, saveBoard, useQueryData } from './api';
 import { DbSeriesFields, emptyDb, isDbSeriesReady } from './DbSource';
@@ -148,7 +148,7 @@ export function Editor({ instanceId, initial, refreshSec, onSaved, onClose, lang
   const [range, setRange] = useState<Range>('1h');
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [templates, setTemplates] = useState<TemplateInfo[]>([]);
-  const [saving, setSaving] = useState<'idle' | 'busy' | 'error'>('idle');
+  const saving = useAction();
   const [hover, setHover] = useState<number | null>(null);
   const dragFrom = useRef<number | null>(null);
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(initial), [draft, initial]);
@@ -172,18 +172,22 @@ export function Editor({ instanceId, initial, refreshSec, onSaved, onClose, lang
   const patchSeries = (si: number, s: SeriesDef) => chart && patchChart(sel, { series: chart.series.map((x, k) => (k === si ? s : x)) });
 
   const save = async () => {
-    setSaving('busy');
-    try { onSaved(await saveBoard(instanceId, draft)); setSaving('idle'); } catch { setSaving('error'); }
+    const sent = draft;
+    const saved = await saving.run(() => saveBoard(instanceId, sent), { success: t('editor.saved') });
+    if (!saved) return;
+    // Le serveur renvoie le tableau validé : le brouillon s'y aligne, sauf s'il a encore été modifié entre-temps.
+    setDraft((d) => (d === sent ? saved : d));
+    onSaved(saved);
   };
   const applyTemplate = (tpl: TemplateInfo) => setDraft((d) => ({ ...d, cols: tpl.board.cols, charts: [...d.charts, ...tpl.board.charts.map((c, i) => ({ ...emptyChart(i), ...c, id: `${c.id}${Date.now().toString(36)}` }))].slice(0, 6) }));
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2" data-testid="charts-editor">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={() => void save()} disabled={!dirty || saving === 'busy'}>{t('editor.save')}</Button>
+        <Button variant="primary" onClick={() => void save()} disabled={!dirty || saving.busy}>{t('editor.save')}</Button>
         <Button onClick={onClose}>{t('editor.close')}</Button>
         {dirty && <span className="text-xs text-hud-warn" data-testid="dirty">{t('editor.unsaved')}</span>}
-        {saving === 'error' && <span className="text-xs text-hud-danger">{t('editor.saveError')}</span>}
+        {saving.error && <span className="text-xs text-hud-danger">{t('editor.saveError')}</span>}
         <label className="ml-auto flex items-center gap-1 text-xs text-hud-muted">{t('editor.columns')}
           <select className={`${selCls} w-16`} value={draft.cols} onChange={(e) => setDraft({ ...draft, cols: Number(e.target.value) as Board['cols'] })}>{[1, 2, 3, 4].map((c) => <option key={c} value={c}>{c}</option>)}</select>
         </label>

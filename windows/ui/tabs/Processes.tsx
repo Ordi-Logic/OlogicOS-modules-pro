@@ -25,7 +25,7 @@ export default function Processes({ instanceId, canAct }: { instanceId: string; 
   const cancel = useCallback(() => setPending(null), []);
   const confirm = () => pending && void act.run(() => (pending.kind === 'stop'
     ? post(`${API}/${instanceId}/processes/${pending.proc.pid}/stop`, { name: pending.proc.name })
-    : post(`${API}/${instanceId}/sessions/${pending.session.id}/${pending.kind}`)))
+    : post(`${API}/${instanceId}/sessions/${pending.session.id}/${pending.kind}`)), { success: true })
     .then((r) => { if (r) { setPending(null); load(); } });
   const q = search.trim().toLowerCase();
   const shown = (procs ?? []).filter((p) => !q || `${p.name} ${p.user ?? ''} ${p.pid}`.toLowerCase().includes(q));

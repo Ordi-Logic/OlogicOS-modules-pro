@@ -37,9 +37,9 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
     return () => clearTimeout(timer);
   }, [data, load]);
 
-  const start = () => void run(() => post(`${base(instanceId)}/backups`, { database: db, ...(path ? { path } : {}) })).then(load);
+  const start = () => void run(() => post(`${base(instanceId)}/backups`, { database: db, ...(path ? { path } : {}) }), { success: true }).then(load);
 
-  const act = (backupId: string, action: 'verify' | 'restore', json?: unknown) => void run(() => post(`${base(instanceId)}/backups/${backupId}/${action}`, json))
+  const act = (backupId: string, action: 'verify' | 'restore', json?: unknown) => void run(() => post(`${base(instanceId)}/backups/${backupId}/${action}`, json), { success: true })
     .then((r) => { if (r !== undefined) { setRestoring(null); setNewName(''); } return load(); });
 
   return (

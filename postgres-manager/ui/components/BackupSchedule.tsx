@@ -23,7 +23,7 @@ export default function BackupSchedule({ instanceId, names, storages, schedule, 
   const valid = Number.isInteger(h) && h >= 1 && h <= 720 && Number.isInteger(k) && k >= 1 && k <= 100 && (!databases.length || !!storage);
 
   const toggle = (name: string) => { setSaved(false); setDatabases((cur) => (cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name])); };
-  const save = () => void run(() => apiFetch(`${base(instanceId)}/backup-schedule`, { method: 'PUT', json: { databases, intervalHours: h, keep: k, ...(storage ? { storage } : {}), path, ...(verify || schedule.verify ? { verify } : {}) } }))
+  const save = () => void run(() => apiFetch(`${base(instanceId)}/backup-schedule`, { method: 'PUT', json: { databases, intervalHours: h, keep: k, ...(storage ? { storage } : {}), path, ...(verify || schedule.verify ? { verify } : {}) } }), { success: true })
     .then((r) => { if (r !== undefined) { setSaved(true); onSaved(); } });
 
   return (

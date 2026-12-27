@@ -15,7 +15,7 @@ export default function Tasks({ instanceId, canAct }: { instanceId: string; canA
   const [pending, setPending] = useState<{ task: Task; action: Act } | null>(null);
   const act = useAction();
   const cancel = useCallback(() => setPending(null), []);
-  const doAct = () => pending && void act.run(() => post(`${API}/${instanceId}/tasks/action`, { action: pending.action, path: pending.task.path, name: pending.task.name }))
+  const doAct = () => pending && void act.run(() => post(`${API}/${instanceId}/tasks/action`, { action: pending.action, path: pending.task.path, name: pending.task.name }), { success: true })
     .then((r) => { if (r) { setPending(null); void inv.reload(); } });
   const q = search.trim().toLowerCase();
   const all = inv.data?.tasks ?? [];

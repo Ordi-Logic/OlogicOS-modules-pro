@@ -11,7 +11,7 @@ export default function Thermal({ snapshot: s, instanceId, canAct, onChanged }: 
   const act = useAction();
   useEffect(() => { setMode(fc.mode); if (fc.percent) setPct(fc.percent); }, [fc.mode, fc.percent]);
   const blocked = !fc.supported ? 'unsupported' : !fc.enabled ? 'disabled' : null;
-  const apply = () => void act.run(() => post(`${base(instanceId)}/fans`, mode === 'auto' ? { mode } : { mode, percent: pct })).then((r) => { if (r) onChanged(); });
+  const apply = () => void act.run(() => post(`${base(instanceId)}/fans`, mode === 'auto' ? { mode } : { mode, percent: pct }), { success: true }).then((r) => { if (r) onChanged(); });
   return (
     <div className="flex flex-col gap-4" data-testid="oob-thermal">
       <HudPanel title={t('thermal.control')}>

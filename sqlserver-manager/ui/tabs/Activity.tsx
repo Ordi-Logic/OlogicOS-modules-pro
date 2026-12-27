@@ -31,7 +31,7 @@ export default function Activity({ instanceId, canWrite }: { instanceId: string;
   const kill = (spid: number) => {
     if (!canWrite || typed !== String(spid)) return;
     setKilling(null); setTyped('');
-    void run(() => post(`${base(instanceId)}/sessions/kill`, { spid, confirm: spid })).then((r) => { if (r) void load(); });
+    void run(() => post(`${base(instanceId)}/sessions/kill`, { spid, confirm: spid }), { success: true }).then((r) => { if (r) void load(); });
   };
 
   return (

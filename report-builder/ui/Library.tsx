@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, HudPanel, inputClass, useAuthRole } from '@ologicos/sdk';
+import { Button, HudPanel, inputClass, useAuthRole, useAction } from '@ologicos/sdk';
 import { api, useLoad } from './api';
 import type { Lang, Preset, Template, TemplateInput } from './types';
 
@@ -70,6 +70,7 @@ export default function Library({ instanceId, templates, lang, onEdit, onNew, on
   const canWrite = useAuthRole(['admin', 'operator']);
   const presets = useLoad(instanceId, api.presets);
   const [open, setOpen] = useState<string | null>(null);
+  const act = useAction();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
 
@@ -86,8 +87,8 @@ export default function Library({ instanceId, templates, lang, onEdit, onNew, on
     setBusy(true); setMsg(null);
     try { const tpl = templates.find((x) => x.name.en === p.name.en) ?? await api.clonePreset(instanceId, p.presetId); reload(); await run(tpl.id, opts); } catch { setMsg({ kind: 'error', text: t('library.generateError') }); setBusy(false); }
   };
-  const toggleFav = async (tpl: Template) => { const { id, updatedAt, ...rest } = tpl; void updatedAt; await api.saveTemplate(instanceId, { ...rest, favorite: !tpl.favorite }, id).catch(() => undefined); reload(); };
-  const remove = async (tpl: Template) => { if (window.confirm(t('library.confirmDelete'))) { await api.deleteTemplate(instanceId, tpl.id).catch(() => undefined); reload(); } };
+  const toggleFav = async (tpl: Template) => { const { id, updatedAt, ...rest } = tpl; void updatedAt; await act.run(() => api.saveTemplate(instanceId, { ...rest, favorite: !tpl.favorite }, id), { success: true }); reload(); };
+  const remove = async (tpl: Template) => { if (window.confirm(t('library.confirmDelete'))) { await act.run(() => api.deleteTemplate(instanceId, tpl.id), { success: true }); reload(); } };
   const usesAi = (x: { sections: { type: string; config: { ai?: boolean } }[] }) => x.sections.some((s) => s.type === 'executive-summary' && s.config.ai);
 
   return (

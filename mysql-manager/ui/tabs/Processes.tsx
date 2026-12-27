@@ -52,7 +52,7 @@ export default function Processes({ instanceId, canAct }: { instanceId: string; 
     if (!canAct || !pending || typed !== String(pending.id)) return;
     const { id, action } = pending;
     setPending(null); setTyped('');
-    void run(() => post(`${base(instanceId)}/sessions/${action}`, { processId: id, confirm: id })).then((r) => { if (r) void load(); });
+    void run(() => post(`${base(instanceId)}/sessions/${action}`, { processId: id, confirm: id }), { success: true }).then((r) => { if (r) void load(); });
   };
 
   return (

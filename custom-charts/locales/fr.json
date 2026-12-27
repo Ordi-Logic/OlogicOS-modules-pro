@@ -101,6 +101,7 @@
     "save": "Enregistrer",
     "close": "Fermer l'éditeur",
     "unsaved": "Modifications non enregistrées",
+    "saved": "Graphiques enregistrés",
     "saveError": "Échec de l'enregistrement.",
     "columns": "Colonnes",
     "charts": "Graphiques",

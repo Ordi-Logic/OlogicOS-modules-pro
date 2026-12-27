@@ -43,7 +43,7 @@ export default function Activity({ instanceId, canAct }: { instanceId: string; c
     if (!canAct || !pending || typed !== String(pending.pid)) return;
     const { pid, action } = pending;
     setPending(null); setTyped('');
-    void run(() => post(`${base(instanceId)}/sessions/${action}`, { pid, confirm: pid })).then((r) => { if (r) void load(); });
+    void run(() => post(`${base(instanceId)}/sessions/${action}`, { pid, confirm: pid }), { success: true }).then((r) => { if (r) void load(); });
   };
 
   return (
