@@ -30,9 +30,17 @@ Réservé aux administrateurs. Choisir une base, éventuellement un dossier **su
 #### Planification
 Cocher les bases, choisir la fréquence en heures et éventuellement un dossier sur le serveur SQL, puis « Enregistrer ».
 
+- L'option **Tester la restauration** vérifie chaque sauvegarde planifiée ; un échec émet l'alerte « Test de restauration SQL Server en échec ».
 - Aucune rétention : les fichiers `.bak` restent sur le serveur SQL, prévoyez leur purge.
 - Si l'hôte, le port, l'instance SQL ou l'utilisateur change, la planification est suspendue jusqu'à son réenregistrement.
 - Tout échec émet l'alerte « Sauvegarde SQL Server en échec ». Le suivi de fraîcheur se fait dans « Sauvegardes & Intégrité » (source « OlogicOS »).
+
+#### Tester et restaurer
+- **Tester** restaure la sauvegarde dans une base temporaire `ologicos_verify_…`, compte les tables, puis supprime cette base.
+- **Restaurer** crée une **nouvelle** base. Une base existante n'est jamais écrasée.
+- Il faut désactiver le mode lecture seule de l'instance, et un compte autorisé à créer des bases.
+- Le `.bak` reste sur le serveur SQL : OlogicOS ne peut pas en relever l'empreinte, c'est `CHECKSUM` qui détecte un fichier altéré. S'il a été déplacé ou purgé, la restauration échoue.
+- Les bases contenant des données FILESTREAM ou des catalogues plein texte se restaurent à la main.
 
 ### Widget
 PLE, req/s, blocages, sauvegardes en retard et jobs en échec.

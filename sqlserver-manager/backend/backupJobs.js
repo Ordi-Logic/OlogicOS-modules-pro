@@ -8,9 +8,9 @@ const CONCURRENCY = 2;
 const MAX_QUEUED = 20;
 const KEEP = 50;
 const fail = (code) => Object.assign(new Error(code), { code });
-const col = (ctx, id) => { try { return ctx.db?.forInstance(id).collection('backups') ?? null; } catch { return null; } };
 
-export function createBackupJobs() {
+export function createBackupJobs({ collection = 'backups' } = {}) {
+  const col = (ctx, id) => { try { return ctx.db?.forInstance(id).collection(collection) ?? null; } catch { return null; } };
   const jobs = new Map(); // id → { view, ctx, run, onDone, ac, done }
   const queue = [];
   let running = 0;
@@ -46,12 +46,12 @@ export function createBackupJobs() {
 
   return {
     /** run(jobCtx) → { storage?, path, bytes?, durationMs, location? } ; onDone(view) pour l'audit. Une seule sauvegarde active par base. */
-    start(ctx, { instanceId, database, by = 'mcp', run, onDone }) {
+    start(ctx, { instanceId, database, by = 'mcp', meta = {}, run, onDone }) {
       if (queue.length >= MAX_QUEUED) throw fail('QUOTA');
       for (const j of jobs.values()) if (!j.view.endedAt && j.view.instanceId === instanceId && j.view.database === database) throw fail('BUSY');
       let resolve;
       const done = new Promise((r) => { resolve = r; });
-      const job = { ctx, run, onDone, resolve, ac: new AbortController(), view: { id: randomUUID(), instanceId, database, by, status: 'queued', error: null, createdAt: new Date().toISOString(), startedAt: null, endedAt: null } };
+      const job = { ctx, run, onDone, resolve, ac: new AbortController(), view: { id: randomUUID(), instanceId, database, by, status: 'queued', error: null, createdAt: new Date().toISOString(), startedAt: null, endedAt: null, ...meta } };
       jobs.set(job.view.id, job);
       persist(job);
       queue.push(job);
@@ -62,6 +62,12 @@ export function createBackupJobs() {
     async waitFor(id, done, ms = WAIT_MS) {
       let timer;
       try { return await Promise.race([done, new Promise((r) => { timer = setTimeout(() => r({ ...jobs.get(id).view }), ms); })]); } finally { clearTimeout(timer); }
+    },
+    /** Ajoute des champs à un job terminé (résultat d'un test de restauration). */
+    async annotate(ctx, instanceId, id, patch) {
+      const live = jobs.get(id);
+      if (live?.view.instanceId === instanceId) Object.assign(live.view, patch);
+      try { await col(ctx, instanceId)?.updateOne({ id }, { $set: patch }); } catch (e) { ctx.logger?.warn?.({ err: e.message }, 'Sauvegarde non annotée'); }
     },
     /** Un job `queued`/`running` absent de la mémoire (redémarrage) est `interrupted`. */
     async get(ctx, instanceId, id) {
@@ -85,4 +91,7 @@ export function createBackupJobs() {
 }
 
 export const backupJobs = createBackupJobs();
-export const summary = (v) => ({ backupId: v.id, status: v.status, database: v.database, ...(v.path ? { path: v.path } : {}), ...(v.storage ? { storage: v.storage } : {}), ...(v.location ? { location: v.location } : {}), ...(v.bytes != null ? { bytes: v.bytes } : {}), ...(v.durationMs != null ? { durationMs: v.durationMs } : {}), ...(v.error ? { error: v.error } : {}), createdAt: v.createdAt, endedAt: v.endedAt });
+/** Seules les sauvegardes réussies de l'historique, vérifiables, sont restaurables. */
+export const isRestorable = (v) => v?.status === 'done' && v.location === 'sql-server-local' && !!v.path;
+export const restoreSummary = (v) => ({ restoreId: v.id, kind: v.kind, backupId: v.backupId, status: v.status, database: v.database, ...(v.tables != null ? { tables: v.tables } : {}), ...(v.leftover ? { leftover: v.leftover } : {}), ...(v.error ? { error: v.error } : {}), createdAt: v.createdAt, endedAt: v.endedAt });
+export const summary = (v) => ({ ...(isRestorable(v) ? { restorable: true } : {}), ...(v.verifyStatus ? { verifyStatus: v.verifyStatus, verifiedAt: v.verifiedAt, ...(v.verifyError ? { verifyError: v.verifyError } : {}), ...(v.tables != null ? { tables: v.tables } : {}) } : {}), backupId: v.id, status: v.status, database: v.database, ...(v.path ? { path: v.path } : {}), ...(v.storage ? { storage: v.storage } : {}), ...(v.location ? { location: v.location } : {}), ...(v.bytes != null ? { bytes: v.bytes } : {}), ...(v.durationMs != null ? { durationMs: v.durationMs } : {}), ...(v.error ? { error: v.error } : {}), createdAt: v.createdAt, endedAt: v.endedAt });

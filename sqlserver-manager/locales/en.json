@@ -228,7 +228,11 @@
     "INVALID_OBJECT": "SQL object not found (version or permissions).",
     "DEADLOCK": "Deadlock: the operation was rolled back by SQL Server.",
     "error": "Unexpected error.",
-    "TARGET_CHANGED": "Server or account changed: save the schedule again."
+    "TARGET_CHANGED": "Server or account changed: save the schedule again.",
+    "EXISTS": "A database with this name already exists.",
+    "NOT_RESTORABLE": "This backup cannot be restored from OlogicOS.",
+    "CHECKSUM_MISMATCH": "The file changed since the backup: restore refused.",
+    "RESTORE_FAILED": "The restore failed."
   },
   "events": {
     "metrics": "Metrics",
@@ -246,7 +250,8 @@
     "job-recovered": "SQL Agent job recovered",
     "action": "Administration action",
     "backup-finished": "Backup finished",
-    "backup-failed": "Backup failed"
+    "backup-failed": "Backup failed",
+    "restore-test-failed": "Restore test failed"
   },
   "unit": {
     "mb": "MB",
@@ -304,7 +309,23 @@
       "intro": "Automatically backs up the checked databases. The .bak files stay on the SQL server and are not deleted: plan their cleanup. Uncheck every database to disable the schedule.",
       "every": "Every (hours)",
       "saved": "Schedule saved.",
-      "disabled": "Schedule disabled."
+      "disabled": "Schedule disabled.",
+      "verify": "Test the restore after each backup"
+    },
+    "restore": {
+      "actions": "Actions",
+      "test": "Test",
+      "restore": "Restore",
+      "newName": "New database name",
+      "create": "Create and restore",
+      "cancel": "Cancel",
+      "verified": "Restore tested ({{tables}} tables)",
+      "verifyFailed": "Test failed",
+      "writeHint": "To test or restore, turn off the instance read-only mode.",
+      "history": "Restores and tests",
+      "kindRestore": "Restore",
+      "kindVerify": "Test",
+      "leftover": "Database to delete manually: {{name}}"
     }
   }
 }

@@ -23,7 +23,7 @@ test('manifeste : connecteur mongo, URI chiffrée, readOnlyMode vrai par défaut
   for (const t of m.mcp.tools) assert.match(t.name, /^mongodb_manager_/);
   assert.equal(m.mcp.tools.filter((t) => t.readOnly === true && !t.internal).length, 5);
   assert.deepEqual(m.mcp.tools.filter((t) => t.internal).map((t) => [t.name, t.readOnly]), [['mongodb_manager_report_extract', true], ['mongodb_manager_report_introspect', true]]);
-  assert.deepEqual(m.mcp.tools.filter((t) => t.destructive === true).map((t) => t.name), ['mongodb_manager_run_write_operation', 'mongodb_manager_kill_operation']);
+  assert.deepEqual(m.mcp.tools.filter((t) => t.destructive === true).map((t) => t.name), ['mongodb_manager_restore_backup', 'mongodb_manager_run_write_operation', 'mongodb_manager_kill_operation']);
   assert.ok(m.mcp.tools.find((t) => t.name.endsWith('run_readonly_query')).inputSchema.properties.limit.maximum === 25);
 });
 

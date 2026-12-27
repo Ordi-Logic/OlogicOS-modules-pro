@@ -1,6 +1,6 @@
 {
   "id": "mysql-manager",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minCoreVersion": "0.28.0",
   "apiVersion": 1,
   "collections": [
@@ -16,6 +16,7 @@
   "permissions": ["storage:access"],
   "copilot": {
     "recipes": [
+      {"id": "mysql-restore", "description": "Restore a MySQL backup into a new database, or test that a backup can be restored", "triggers": ["restaurer mysql", "restore mysql", "tester la sauvegarde mysql", "verify mysql backup"], "tools": ["mysql_manager_get_backup_status", "mysql_manager_verify_backup", "mysql_manager_restore_backup"], "steps": ["`mysql_manager_get_backup_status` without id: pick a backup marked `restorable`.", "To test: `mysql_manager_verify_backup` with the backupId. To restore: `mysql_manager_restore_backup` with a NEW database name (human approval); existing databases are never overwritten.", "If the status is `running`, poll `mysql_manager_get_backup_status` with the restoreId."]},
       {"id": "mysql-backup", "description": "Back up a MySQL/MariaDB database to a system storage", "triggers": ["sauvegarde mysql", "backup mysql", "sauvegarde mariadb", "backup mariadb"], "tools": ["mysql_manager_backup_database", "mysql_manager_get_backup_status", "file_manager_list_storages"], "steps": ["If the storage is unknown, list the storages with `file_manager_list_storages` and ask the user which one.", "`mysql_manager_backup_database` with the database (and `storage`, `path` if given). If the status is `running`, poll `mysql_manager_get_backup_status` with the backupId until done or failed; report the path and size."]},
       {"id": "mysql-diagnostic", "description": "MySQL/MariaDB diagnosis: health, running queries, locks and schema; kill a runaway query on request", "triggers": ["mysql lent", "mariadb lent", "mysql slow", "mariadb slow", "santé mysql", "verrou mysql", "mysql lock", "mysql health"], "tools": ["mysql_manager_get_server_health", "mysql_manager_get_active_processes_and_locks", "mysql_manager_inspect_schema", "mysql_manager_run_readonly_query", "mysql_manager_kill_process"], "steps": ["`mysql_manager_get_server_health`: engine and version, connection usage, uptime.", "`mysql_manager_get_active_processes_and_locks`: slow queries (> 5 s) and blocking InnoDB transactions.", "If needed, `mysql_manager_inspect_schema` and a read-only `mysql_manager_run_readonly_query` (EXPLAIN) to understand the query.", "Only after the user agrees, `mysql_manager_kill_process` (KILL QUERY preferred over KILL CONNECTION; human approval), then re-check the locks."]}
     ],
@@ -218,6 +219,7 @@
   ],
   "alertDefinitions": [
     {"eventKey": "mysql-manager.backup-failed", "label": {"fr": "Sauvegarde MySQL en échec", "en": "MySQL backup failed"}, "description": {"fr": "Une sauvegarde manuelle ou planifiée a échoué.", "en": "A manual or scheduled backup failed."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
+    {"eventKey": "mysql-manager.restore-test-failed", "label": {"fr": "Test de restauration MySQL en échec", "en": "MySQL restore test failed"}, "description": {"fr": "Une sauvegarde n'a pas pu être restaurée dans la base de test.", "en": "A backup could not be restored into the test database."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
     {"eventKey": "mysql-manager.down", "label": {"fr": "MySQL injoignable", "en": "MySQL unreachable"}, "description": {"fr": "Le serveur MySQL ne répond plus.", "en": "The MySQL server stopped responding."}, "defaultEnabled": true, "defaultSeverity": "critical", "defaultConsecutiveCount": 1},
     {"eventKey": "mysql-manager.connections-high", "label": {"fr": "Connexions presque saturées", "en": "Connections nearly exhausted"}, "description": {"fr": "L'utilisation des connexions dépasse le seuil de l'instance.", "en": "Connection usage exceeds the instance threshold."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
     {"eventKey": "mysql-manager.locks-blocking", "label": {"fr": "Verrous bloquants", "en": "Blocking locks"}, "description": {"fr": "Des sessions sont bloquées par un verrou prolongé.", "en": "Sessions are blocked by a long-held lock."}, "defaultEnabled": true, "defaultSeverity": "warning", "defaultConsecutiveCount": 1},
@@ -235,7 +237,8 @@
     "mysql-manager.cache-recovered",
     "mysql-manager.action",
     "mysql-manager.backup-finished",
-    "mysql-manager.backup-failed"
+    "mysql-manager.backup-failed",
+    "mysql-manager.restore-test-failed"
   ],
   "mcp": {
     "tools": [
@@ -340,10 +343,12 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "backupId": {"type": "string", "description": "Identifiant renvoyé par l'outil de sauvegarde."}
+            "backupId": {"type": "string", "description": "Identifiant renvoyé par l'outil de sauvegarde."}, "restoreId": {"type": "string", "description": "Identifiant renvoyé par l'outil de restauration ou de test."}
           }
         }
       },
+      {"name": "mysql_manager_restore_backup", "description": "Restaure une sauvegarde restaurable (voir mysql_manager_get_backup_status) dans une NOUVELLE base ; une base existante n'est jamais écrasée. Exige que l'écriture soit autorisée sur l'instance. Asynchrone au-delà de ~20 s (restoreId).", "handler": "restoreBackup", "destructive": true, "adminOnly": true, "inputSchema": {"type": "object", "required": ["backupId", "targetDatabase"], "additionalProperties": false, "properties": {"backupId": {"type": "string", "maxLength": 64}, "targetDatabase": {"type": "string", "minLength": 1, "maxLength": 63, "description": "Nom de la base à créer : lettres, chiffres, _ et -."}}}},
+      {"name": "mysql_manager_verify_backup", "description": "Teste qu'une sauvegarde se restaure : restauration dans une base temporaire, comptage, puis suppression de cette base. Exige que l'écriture soit autorisée sur l'instance. Asynchrone au-delà de ~20 s (restoreId).", "handler": "verifyBackup", "destructive": false, "adminOnly": true, "inputSchema": {"type": "object", "required": ["backupId"], "additionalProperties": false, "properties": {"backupId": {"type": "string", "maxLength": 64}}}},
       {
         "name": "mysql_manager_backup_database",
         "description": "Sauvegarde une base MySQL/MariaDB (mysqldump/mariadb-dump) directement dans un dépôt de stockage du système (références via file_manager_list_storages). Sans `storage`, utilise le dépôt de sauvegarde par défaut de l'instance. Asynchrone : si la sauvegarde dépasse ~20 s, renvoie un `backupId` à suivre avec mysql_manager_get_backup_status. Écrit un nouveau fichier .sql.gz horodaté, sans jamais écraser ni modifier la base.",

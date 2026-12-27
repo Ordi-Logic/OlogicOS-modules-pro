@@ -7,7 +7,8 @@ import { assertWritable } from './routes.js';
 import * as M from './maintenance.js';
 import * as V from './validate.js';
 import { runBackup } from './backup.js';
-import { backupJobs, summary } from './backupJobs.js';
+import { backupJobs, summary, restoreSummary } from './backupJobs.js';
+import { restoreJobs, startRestore, startVerify } from './restore.js';
 import { finishBackup } from './schedule.js';
 
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e.code ?? 'error'); } };
@@ -101,13 +102,29 @@ export const backupDatabase = (args, ctx) => guard(async () => {
 
 export const getBackupStatus = (args, ctx) => guard(async () => {
   const instanceId = ctx.instance.id;
+  if (args.restoreId) {
+    const v = await restoreJobs.get(ctx, instanceId, String(args.restoreId));
+    if (!v) throw new V.SqlErr('NOT_FOUND');
+    return { instanceId, ...restoreSummary(v) };
+  }
   if (args.backupId) {
     const v = await backupJobs.get(ctx, instanceId, String(args.backupId));
     if (!v) throw new V.SqlErr('NOT_FOUND');
     return { instanceId, ...summary(v) };
   }
-  return { instanceId, backups: (await backupJobs.list(ctx, instanceId)).map(summary) };
+  return { instanceId, backups: (await backupJobs.list(ctx, instanceId)).map(summary), restores: (await restoreJobs.list(ctx, instanceId)).map(restoreSummary) };
 });
+
+// Restauration vers une NOUVELLE base, ou test dans une base temporaire : asynchrones comme la sauvegarde.
+const follow = async (ctx, { view, done }) => {
+  const result = await restoreJobs.waitFor(view.id, done);
+  if (result.status === 'failed') throw new V.SqlErr(result.error);
+  return { instanceId: ctx.instance.id, ...restoreSummary(result) };
+};
+const callerAi = (ctx) => ({ role: ctx.principal?.role ?? null, ai: true });
+
+export const restoreBackup = (args, ctx) => guard(async () => follow(ctx, await startRestore(ctx, ctx.instance, String(args.backupId), args.targetDatabase, { caller: callerAi(ctx), by: 'mcp' })));
+export const verifyBackup = (args, ctx) => guard(async () => follow(ctx, await startVerify(ctx, ctx.instance, String(args.backupId), { caller: callerAi(ctx), by: 'mcp' })));
 
 // Services internes de report-builder (déclarés `internal` : jamais exposés à /mcp ni au Co-Pilote).
 export { reportExtract, reportIntrospect } from './report.js';

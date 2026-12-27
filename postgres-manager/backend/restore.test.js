@@ -139,7 +139,9 @@ test('pg_dump : un nom de base en forme de chaîne de connexion est cité', asyn
   resetProbe();
   const calls = [];
   const spawn = (cmd, args) => { calls.push(args); const c = new EventEmitter(); c.stdout = Readable.from([]); return c; };
-  await startDump({ host: 'pg1', username: 'u', password: 'p' }, { database: "host=evil.lab a'b" }, { spawn, probe: async () => true, timeoutMs: 10 });
+  const d = await startDump({ host: 'pg1', username: 'u', password: 'p' }, { database: "host=evil.lab a'b" }, { spawn, probe: async () => true, timeoutMs: 10 });
+  d.stream.on('error', () => {}); // le faux processus ne finit jamais : le délai expire pendant le test, pas après
+  await assert.rejects(d.done, { code: 'TIMEOUT' });
   assert.equal(calls[0][calls[0].indexOf('--dbname') + 1], "dbname='host=evil.lab a\\'b'");
   resetProbe();
 });

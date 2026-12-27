@@ -1,6 +1,7 @@
 // Sauvegardes depuis l'interface : mêmes moteur et file que les outils MCP (backup.js, backupJobs.js). Réservé aux administrateurs.
 import { runBackup } from './backup.js';
-import { backupJobs, summary } from './backupJobs.js';
+import { backupJobs, summary, restoreSummary } from './backupJobs.js';
+import { assertWritable, restoreJobs, startRestore, startVerify } from './restore.js';
 import { audit } from './state.js';
 import { checkServerDir } from './backup.js';
 import { finishBackup, getSchedule, saveSchedule } from './schedule.js';
@@ -8,7 +9,7 @@ import * as V from './validate.js';
 
 const str = (max) => ({ type: 'string', minLength: 1, maxLength: max });
 const params = { type: 'object', required: ['id'], properties: { id: str(64) } };
-const STATUS = { invalid_input: 400, NO_STORAGE: 400, FORBIDDEN: 403, READ_ONLY: 403, NOT_FOUND: 404, BUSY: 409, DISABLED: 409, QUOTA: 429 };
+const STATUS = { invalid_input: 400, NO_STORAGE: 400, FORBIDDEN: 403, READ_ONLY: 403, NOT_FOUND: 404, BUSY: 409, EXISTS: 409, NOT_RESTORABLE: 409, UNAVAILABLE: 501, read_only: 403, DISABLED: 409, QUOTA: 429 };
 const fail = (code) => new V.SqlErr(code);
 
 export function createBackupRoutes(ctx) {
@@ -26,7 +27,8 @@ export function createBackupRoutes(ctx) {
   router.get('/instances/:id/backups', { schema: { params }, ...adminOnly }, guard(async (inst) => {
     const backups = (await backupJobs.list(ctx, inst.id)).map(summary);
     const { target, ...schedule } = await getSchedule(ctx, inst.id);
-    return { backups, schedule, defaultPath: inst.config?.backupPath ?? '' };
+    const restores = (await restoreJobs.list(ctx, inst.id)).map(restoreSummary);
+    return { backups, restores, writeEnabled: inst.config?.readOnlyMode === false, schedule, defaultPath: inst.config?.backupPath ?? '' };
   }));
 
   // Planification : `databases` vide la désactive.
@@ -35,14 +37,15 @@ export function createBackupRoutes(ctx) {
       params,
       body: {
         type: 'object', required: ['databases', 'intervalHours'], additionalProperties: false,
-        properties: { databases: { type: 'array', maxItems: 20, items: str(130) }, intervalHours: { type: 'integer', minimum: 1, maximum: 720 }, path: { type: 'string', maxLength: 400 } },
+        properties: { databases: { type: 'array', maxItems: 20, items: str(130) }, intervalHours: { type: 'integer', minimum: 1, maximum: 720 }, path: { type: 'string', maxLength: 400 }, verify: { type: 'boolean' } },
       },
     }, ...adminOnly,
   }, guard(async (inst, req) => {
     const by = req.currentUser && String(req.currentUser._id ?? req.currentUser.id);
-    const { databases, intervalHours, path } = req.body;
+    const { databases, intervalHours, path, verify } = req.body;
     databases.forEach(checkDatabase);
-    const { target, ...schedule } = await saveSchedule(ctx, inst, { databases, intervalHours, path: path ? checkServerDir(path) : '' });
+    if (verify && databases.length) assertWritable(inst);
+    const { target, ...schedule } = await saveSchedule(ctx, inst, { databases, intervalHours, path: path ? checkServerDir(path) : '', verify });
     await audit(ctx, inst, 'backup.schedule', databases.join(',') || '-', 'ok', by);
     return { schedule };
   }));
@@ -64,5 +67,23 @@ export function createBackupRoutes(ctx) {
       reply.code(202);
       return summary(view);
     } catch (e) { await audit(ctx, inst, 'backup', database, e.code ?? 'error', by); throw e; }
+  }));
+
+  const backupParams = { type: 'object', required: ['id', 'backupId'], properties: { id: str(64), backupId: str(64) } };
+  const userOf = (req) => req.currentUser && String(req.currentUser._id ?? req.currentUser.id);
+  const callerFor = (req) => ({ role: req.currentUser?.role ?? null });
+
+  router.post('/instances/:id/backups/:backupId/restore', {
+    schema: { params: backupParams, body: { type: 'object', required: ['database'], additionalProperties: false, properties: { database: str(101) } } }, ...adminOnly,
+  }, guard(async (inst, req, reply) => {
+    const { view } = await startRestore(ctx, inst, req.params.backupId, req.body.database, { caller: callerFor(req), by: 'ui', user: userOf(req) });
+    reply.code(202);
+    return restoreSummary(view);
+  }));
+
+  router.post('/instances/:id/backups/:backupId/verify', { schema: { params: backupParams }, ...adminOnly }, guard(async (inst, req, reply) => {
+    const { view } = await startVerify(ctx, inst, req.params.backupId, { caller: callerFor(req), by: 'ui', user: userOf(req) });
+    reply.code(202);
+    return restoreSummary(view);
   }));
 }

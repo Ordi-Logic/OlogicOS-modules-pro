@@ -59,6 +59,7 @@ export async function startDump(cfg, { database, format = 'custom' }, { spawn = 
   const env = pgEnv(cfg);
   const child = spawn(bin, args, { env, stdio: ['ignore', 'pipe', 'ignore'], shell: false });
   const out = new PassThrough();
+  out.on('error', () => {}); // le processus peut échouer avant que l'appelant ne lise le flux : `done` porte le code
   let bytes = 0; let settled = false;
   const done = new Promise((resolve, reject) => {
     const fail = (code) => { if (settled) return; settled = true; clearTimeout(timer); child.kill?.('SIGKILL'); out.destroy(new Error(code)); reject(new PgErr(code)); };

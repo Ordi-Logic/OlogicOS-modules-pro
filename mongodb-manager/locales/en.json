@@ -85,14 +85,19 @@
     "TOO_LARGE": "Backup too large.",
     "AUTH": "Authentication failed or permission denied.", "TIMEOUT": "Timed out.", "CONNECT": "Cannot connect to the server.", "TLS": "TLS error (certificate).",
     "invalid_input": "Invalid input (JSON, operator or limit not allowed).", "invalid_target": "Invalid connection URI.", "read_only": "Read-only mode is enabled on this instance.",
-    "FORBIDDEN": "Access to this database is reserved for administrators.", "NOT_FOUND": "Namespace not found.", "INDEX_ERROR": "Index error (conflict or invalid specification).", "error": "Unexpected error."
+    "FORBIDDEN": "Access to this database is reserved for administrators.", "NOT_FOUND": "Namespace not found.", "INDEX_ERROR": "Index error (conflict or invalid specification).", "error": "Unexpected error.",
+    "EXISTS": "A database with this name already exists.",
+    "NOT_RESTORABLE": "This backup cannot be restored from OlogicOS.",
+    "CHECKSUM_MISMATCH": "The file changed since the backup: restore refused.",
+    "RESTORE_FAILED": "The restore failed."
   },
   "events": {
     "backup-finished": "Backup finished",
     "backup-failed": "Backup failed",
     "metrics": "Metrics", "down": "Instance unreachable", "recovered": "Instance recovered", "member-down": "Replica set member down", "member-recovered": "Replica set member recovered",
     "replication-lag": "Replication lag", "replication-recovered": "Replication lag resolved", "connections-high": "Connection pool saturated", "connections-recovered": "Connection pool back to normal",
-    "slow-op": "Slow operation", "action": "Administrative action"
+    "slow-op": "Slow operation", "action": "Administrative action",
+    "restore-test-failed": "Restore test failed"
   },
   "unit": { "b": "B", "kb": "KB", "mb": "MB", "gb": "GB", "tb": "TB", "pb": "PB", "day": "d", "hour": "h", "min": "min", "sec": "s" },
   "eventDetails": {
@@ -112,7 +117,7 @@
     "op.kill": "Killed operation {{target}}"
   },
   "backups": {
-    "schedule": {"title": "Schedule", "intro": "Automatically backs up the checked databases. Retention only deletes files created by the schedule. Uncheck every database to disable it.", "every": "Every (hours)", "keep": "Backups to keep", "saved": "Schedule saved.", "disabled": "Schedule disabled."},
+    "schedule": {"title": "Schedule", "intro": "Automatically backs up the checked databases. Retention only deletes files created by the schedule. Uncheck every database to disable it.", "every": "Every (hours)", "keep": "Backups to keep", "saved": "Schedule saved.", "disabled": "Schedule disabled.", "verify": "Test the restore after each backup"},
     "pruned": "removed by retention",
     "intro": "Backs up the selected database to a system storage, as a new timestamped file. The database is not modified.",
     "database": "Database",
@@ -132,6 +137,21 @@
     "storage": "Storage",
     "path": "Folder",
     "choose": "Choose a storage",
-    "noStorage": "No writable storage: add one in the file manager."
+    "noStorage": "No writable storage: add one in the file manager.",
+    "restore": {
+      "actions": "Actions",
+      "test": "Test",
+      "restore": "Restore",
+      "newName": "New database name",
+      "create": "Create and restore",
+      "cancel": "Cancel",
+      "verified": "Restore tested ({{tables}} collections)",
+      "verifyFailed": "Test failed",
+      "writeHint": "To test or restore, turn off the instance read-only mode.",
+      "history": "Restores and tests",
+      "kindRestore": "Restore",
+      "kindVerify": "Test",
+      "leftover": "Database to delete manually: {{name}}"
+    }
   }
 }

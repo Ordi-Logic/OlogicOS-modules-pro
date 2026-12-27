@@ -22,6 +22,9 @@ export async function pickBinary(flavor, probe = probeBinary) {
   return null;
 }
 
+/** Vrai pour le `mysqldump` d'Oracle (le `mysqldump` de Debian est un alias de mariadb-dump, qui refuse ses options). */
+export const isOracleDump = (bin, run = execFile) => new Promise((resolve) => run(bin, ['--version'], { timeout: 5000 }, (err, stdout) => resolve(!err && !/mariadb/i.test(String(stdout)))));
+
 /** Options TLS selon le client : MariaDB (--ssl / --skip-ssl-verify-server-cert) ou MySQL (--ssl-mode). */
 export function tlsArgs(bin, cfg) {
   if (cfg.sslEnabled !== true) return [];
@@ -34,18 +37,21 @@ export function tlsArgs(bin, cfg) {
  * Lance l'export (SQL compressé gzip). → { stream, filename, mime, done } ; `done` se résout/rejette à la fin du processus (code 0 requis).
  * deps : { spawn, probe } injectables pour les tests.
  */
-export async function startDump(cfg, { database, flavor = 'mysql' }, { spawn = nodeSpawn, probe = probeBinary, timeoutMs = DUMP_TIMEOUT_MS, maxBytes = DUMP_MAX_BYTES } = {}) {
+export async function startDump(cfg, { database, flavor = 'mysql' }, { spawn = nodeSpawn, probe = probeBinary, oracle = isOracleDump, timeoutMs = DUMP_TIMEOUT_MS, maxBytes = DUMP_MAX_BYTES } = {}) {
   checkDbName(database);
   const bin = await pickBinary(flavor, probe);
   if (!bin) throw new MyErr('UNAVAILABLE');
   const port = Number(cfg.port) || 3306;
+  // Sans cela, un serveur à GTID écrit un réglage global dans la sauvegarde, que la restauration refuse.
+  const gtid = bin === 'mysqldump' && (await oracle(bin)) ? ['--set-gtid-purged=OFF'] : [];
   const args = [
-    '--host', String(cfg.host), '--port', String(port), '--user', String(cfg.username), '--connect-timeout=8',
-    '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--default-character-set=utf8mb4', ...tlsArgs(bin, cfg), '--', database,
+    '--host', String(cfg.host), '--port', String(port), '--user', String(cfg.username),
+    '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--default-character-set=utf8mb4', ...gtid, ...tlsArgs(bin, cfg), '--', database,
   ];
   const env = { PATH: process.env.PATH ?? '', MYSQL_PWD: String(cfg.password ?? '') };
   const child = spawn(bin, args, { env, stdio: ['ignore', 'pipe', 'ignore'], shell: false });
   const out = new PassThrough();
+  out.on('error', () => {}); // le processus peut échouer avant que l'appelant ne lise le flux : `done` porte le code
   let bytes = 0; let settled = false;
   const done = new Promise((resolve, reject) => {
     const fail = (code) => { if (settled) return; settled = true; clearTimeout(timer); child.kill?.('SIGKILL'); out.destroy(new Error(code)); reject(new MyErr(code)); };

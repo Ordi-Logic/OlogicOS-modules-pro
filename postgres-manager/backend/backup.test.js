@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Readable } from 'node:stream';
+import { Readable, PassThrough } from 'node:stream';
 import { runBackup, checkDir } from './backup.js';
 
 const mkCtx = ({ writeFails = false } = {}) => {
@@ -40,4 +40,18 @@ test('échec du dump : le code du processus prime et le fichier partiel est supp
   await assert.rejects(runBackup(ctx, { config: {} }, { database: 'db', storage: 'file-manager:1' }, caller, { dump: bad }), { code: 'TOO_LARGE' });
   assert.deepEqual(calls.removed, ['/f.sql.gz']);
   assert.equal(calls.closed, 1);
+});
+
+test('dump en échec avant la lecture du flux (dossier en cours de création) : erreur rendue, sans crash du processus', async () => {
+  const stream = new PassThrough();
+  stream.on('error', () => {}); // comme startDump
+  const done = Promise.reject(Object.assign(new Error('error'), { code: 'error' }));
+  done.catch(() => {});
+  const handle = {
+    mkdir: async () => { stream.destroy(new Error('error')); await new Promise(setImmediate); },
+    write: async (_path, source) => { for await (const chunk of source) void chunk; },
+    remove: async () => {}, close: async () => {},
+  };
+  const ctx = { storage: { list: async () => [{ ref: 'r', name: 'r' }], open: async () => handle } };
+  await assert.rejects(runBackup(ctx, { config: {} }, { database: 'db', storage: 'r', path: '/d' }, {}, { dump: async () => ({ stream, filename: 'f', done }) }), { code: 'error' });
 });
