@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { Button, apiFetch } from '@ologicos/sdk';
 import { base, errText, useAction } from '../useSqlServer';
 
-export interface Schedule { databases: string[]; intervalHours: number; path: string }
+export interface Schedule { databases: string[]; intervalHours: number; path: string; verify?: boolean }
 
 const field = 'rounded-md border border-hud-border bg-hud-surface px-2 py-1 text-sm text-hud-text';
 
-export default function BackupSchedule({ instanceId, names, schedule, onSaved }: { instanceId: string; names: string[]; schedule: Schedule; onSaved: () => void }) {
+export default function BackupSchedule({ instanceId, names, schedule, writeEnabled, onSaved }: { writeEnabled?: boolean; instanceId: string; names: string[]; schedule: Schedule; onSaved: () => void }) {
   const { t } = useTranslation('mod:sqlserver-manager');
   const [databases, setDatabases] = useState(schedule.databases);
   const [hours, setHours] = useState(String(schedule.intervalHours));
   const [path, setPath] = useState(schedule.path);
+  const [verify, setVerify] = useState(schedule.verify === true);
   const [saved, setSaved] = useState(false);
   const { run, busy, error } = useAction();
   // Une base planifiée puis supprimée reste affichée pour pouvoir la décocher.
@@ -20,7 +21,7 @@ export default function BackupSchedule({ instanceId, names, schedule, onSaved }:
   const valid = Number.isInteger(h) && h >= 1 && h <= 720;
 
   const toggle = (name: string) => { setSaved(false); setDatabases((cur) => (cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name])); };
-  const save = () => void run(() => apiFetch(`${base(instanceId)}/backup-schedule`, { method: 'PUT', json: { databases, intervalHours: h, path } }))
+  const save = () => void run(() => apiFetch(`${base(instanceId)}/backup-schedule`, { method: 'PUT', json: { databases, intervalHours: h, path, ...(verify || schedule.verify ? { verify } : {}) } }))
     .then((r) => { if (r !== undefined) { setSaved(true); onSaved(); } });
 
   return (
@@ -39,6 +40,10 @@ export default function BackupSchedule({ instanceId, names, schedule, onSaved }:
         </label>
         <Button disabled={!valid || busy} onClick={save}>{t('save')}</Button>
       </div>
+      <label className="flex items-center gap-1 text-sm">
+        <input type="checkbox" checked={verify} disabled={!writeEnabled && !verify} onChange={() => { setVerify(!verify); setSaved(false); }} data-testid="mssql-schedule-verify" />
+        {t('backups.schedule.verify')}
+      </label>
       {saved && <p role="status" className="text-sm text-hud-ok">{t(databases.length ? 'backups.schedule.saved' : 'backups.schedule.disabled')}</p>}
       {error && <p role="alert" className="text-sm text-hud-danger">{errText(t, error)}</p>}
     </fieldset>

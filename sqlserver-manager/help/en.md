@@ -30,9 +30,17 @@ Administrators only. Choose a database, optionally a folder **on the SQL Server 
 #### Schedule
 Check the databases, pick the frequency in hours and optionally a folder on the SQL server, then “Save”.
 
+- The **Test the restore** option checks each scheduled backup; a failure raises the “SQL Server restore test failed” alert.
 - No retention: the `.bak` files stay on the SQL server, plan their cleanup.
 - If the host, port, SQL instance or user changes, the schedule is suspended until saved again.
 - Every failure raises the “SQL Server backup failed” alert. Freshness is tracked in “Backups & Integrity” (“OlogicOS” source).
+
+#### Test and restore
+- **Test** restores the backup into a temporary `ologicos_verify_…` database, counts the tables, then drops it.
+- **Restore** creates a **new** database. An existing database is never overwritten.
+- The instance read-only mode must be off, with an account allowed to create databases.
+- The `.bak` stays on the SQL server: OlogicOS cannot fingerprint it, `CHECKSUM` detects an altered file. If it was moved or purged, the restore fails.
+- Databases with FILESTREAM data or full-text catalogs are restored manually.
 
 ### Widget
 PLE, req/s, blocking, overdue backups and failed jobs.

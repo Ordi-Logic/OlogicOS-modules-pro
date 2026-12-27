@@ -4,12 +4,14 @@ import { Button, apiFetch } from '@ologicos/sdk';
 import BackupSchedule, { type Schedule } from '../components/BackupSchedule';
 import { base, errText, fmtBytes, post, useAction } from '../useMongo';
 
-interface Backup { backupId: string; status: string; database: string; path?: string; bytes?: number; error?: string; pruned?: boolean; createdAt: string }
-interface Data { backups: Backup[]; storages: { ref: string; name: string }[]; defaultStorage: string | null; defaultPath: string; schedule?: Schedule }
+interface Backup { backupId: string; status: string; database: string; path?: string; bytes?: number; error?: string; pruned?: boolean; createdAt: string; restorable?: boolean; verifyStatus?: 'ok' | 'failed'; verifyError?: string; tables?: number }
+interface Restore { restoreId: string; kind: 'restore' | 'verify'; status: string; database: string; error?: string; leftover?: string; createdAt: string }
+interface Data { backups: Backup[]; storages: { ref: string; name: string }[]; defaultStorage: string | null; defaultPath: string; schedule?: Schedule; restores?: Restore[]; writeEnabled?: boolean }
 
 const SYSTEM = /^(admin|local|config)$/i;
 const POLL_MS = 3000;
 const field = 'rounded-md border border-hud-border bg-hud-surface px-2 py-1 text-sm text-hud-text';
+const active = (x: { status: string }) => x.status === 'queued' || x.status === 'running';
 const color: Record<string, string> = { done: 'text-hud-ok', failed: 'text-hud-danger', interrupted: 'text-hud-warn' };
 
 export default function Backups({ instanceId, databases }: { instanceId: string; databases: string[] }) {
@@ -20,6 +22,8 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
   const [path, setPath] = useState('');
   const [data, setData] = useState<Data | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
   const { run, busy, error } = useAction();
   const db = names.includes(database) ? database : names[0] ?? '';
   const fallback = data?.storages?.find((s) => s.ref === data.defaultStorage || s.name === data.defaultStorage)?.ref ?? '';
@@ -29,14 +33,17 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
     try { setData(await apiFetch<Data>(`${base(instanceId)}/backups`)); setLoadError(false); } catch { setLoadError(true); }
   }, [instanceId]);
   useEffect(() => { void load(); }, [load]);
-  // Suivi tant qu'une sauvegarde est en file ou en cours.
+  // Suivi tant qu'une sauvegarde, une restauration ou un test est en file ou en cours.
   useEffect(() => {
-    if (!data?.backups?.some((b) => b.status === 'queued' || b.status === 'running')) return;
+    if (!data?.backups?.some(active) && !data?.restores?.some(active)) return;
     const timer = setTimeout(() => void load(), POLL_MS);
     return () => clearTimeout(timer);
   }, [data, load]);
 
   const start = () => void run(() => post(`${base(instanceId)}/backups`, { database: db, storage: target, ...(path ? { path } : {}) })).then(load);
+
+  const act = (backupId: string, action: 'verify' | 'restore', json?: unknown) => void run(() => post(`${base(instanceId)}/backups/${backupId}/${action}`, json))
+    .then((r) => { if (r !== undefined) { setRestoring(null); setNewName(''); } return load(); });
 
   return (
     <div className="flex flex-col gap-3">
@@ -61,11 +68,11 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
       {data && !data.storages?.length && <p role="alert" className="text-sm text-hud-warn">{t('backups.noStorage')}</p>}
       {error && <p role="alert" className="text-sm text-hud-danger">{errText(t, error)}</p>}
       {loadError && <p role="alert" className="text-sm text-hud-danger">{t('loadError')}</p>}
-      {data?.schedule && <BackupSchedule instanceId={instanceId} names={names} storages={data.storages ?? []} schedule={data.schedule} onSaved={() => void load()} />}
+      {data?.schedule && <BackupSchedule instanceId={instanceId} names={names} storages={data.storages ?? []} schedule={data.schedule} writeEnabled={data.writeEnabled} onSaved={() => void load()} />}
       {data && !data.backups?.length && <p className="text-sm text-hud-muted">{t('backups.none')}</p>}
       {!!data?.backups?.length && (
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-hud-muted"><th className="py-1.5 pr-3">{t('backups.date')}</th><th className="pr-3">{t('backups.database')}</th><th className="pr-3">{t('backups.status')}</th><th>{t('backups.file')}</th></tr></thead>
+          <thead><tr className="text-left text-hud-muted"><th className="py-1.5 pr-3">{t('backups.date')}</th><th className="pr-3">{t('backups.database')}</th><th className="pr-3">{t('backups.status')}</th><th className="pr-3">{t('backups.file')}</th><th>{t('backups.restore.actions')}</th></tr></thead>
           <tbody>
             {data.backups.map((b) => (
               <tr key={b.backupId} className="border-t border-hud-border">
@@ -73,9 +80,37 @@ export default function Backups({ instanceId, databases }: { instanceId: string;
                 <td className="pr-3">{b.database}</td>
                 <td className={`pr-3 ${color[b.status] ?? 'text-hud-muted'}`}>{t(`backups.state.${b.status}`)}{b.error ? ` : ${errText(t, b.error)}` : ''}</td>
                 <td className="break-all">{b.path ?? '—'}{b.bytes != null ? ` (${fmtBytes(b.bytes, t)})` : ''}{b.pruned ? ` · ${t('backups.pruned')}` : ''}</td>
+                <td>
+                  {b.verifyStatus === 'ok' && <p className="text-hud-ok">{t('backups.restore.verified', { tables: b.tables })}</p>}
+                  {b.verifyStatus === 'failed' && <p className="text-hud-danger">{t('backups.restore.verifyFailed')}{b.verifyError ? ` : ${errText(t, b.verifyError)}` : ''}</p>}
+                  {b.restorable && restoring !== b.backupId && (
+                    <div className="flex gap-2">
+                      <Button disabled={!data.writeEnabled || busy} onClick={() => act(b.backupId, 'verify')}>{t('backups.restore.test')}</Button>
+                      <Button disabled={!data.writeEnabled || busy} onClick={() => { setRestoring(b.backupId); setNewName(`${b.database}_restore`); }}>{t('backups.restore.restore')}</Button>
+                    </div>)}
+                  {b.restorable && restoring === b.backupId && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input className={field} aria-label={t('backups.restore.newName')} value={newName} maxLength={63} onChange={(e) => setNewName(e.target.value)} />
+                      <Button disabled={!newName || busy} onClick={() => act(b.backupId, 'restore', { database: newName })}>{t('backups.restore.create')}</Button>
+                      <Button disabled={busy} onClick={() => setRestoring(null)}>{t('backups.restore.cancel')}</Button>
+                    </div>)}
+                </td>
               </tr>))}
           </tbody>
         </table>)}
+      {data && !data.writeEnabled && data.backups?.some((b) => b.restorable) && <p className="text-xs text-hud-muted">{t('backups.restore.writeHint')}</p>}
+      {!!data?.restores?.length && (
+        <div className="text-sm">
+          <h4 className="text-hud-muted">{t('backups.restore.history')}</h4>
+          <ul>
+            {data.restores.map((r) => (
+              <li key={r.restoreId} className="border-t border-hud-border py-1">
+                {new Date(r.createdAt).toLocaleString(i18n.language)} · {t(r.kind === 'verify' ? 'backups.restore.kindVerify' : 'backups.restore.kindRestore')} · {r.database} ·{' '}
+                <span className={color[r.status] ?? 'text-hud-muted'}>{t(`backups.state.${r.status}`)}{r.error ? ` : ${errText(t, r.error)}` : ''}</span>
+                {r.leftover && <span className="text-hud-warn"> · {t('backups.restore.leftover', { name: r.leftover })}</span>}
+              </li>))}
+          </ul>
+        </div>)}
     </div>
   );
 }

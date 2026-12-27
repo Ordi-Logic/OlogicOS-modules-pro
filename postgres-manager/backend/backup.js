@@ -1,7 +1,7 @@
 // Sauvegarde d'une base vers un dépôt du gestionnaire de stockage (ctx.storage). Le flux de pg_dump est écrit directement
 // dans le dépôt : rien n'est conservé sur disque côté backend. Erreurs = codes uniquement, jamais de secret.
 import { createHash } from 'node:crypto';
-import { Transform } from 'node:stream';
+import { Transform, pipeline } from 'node:stream';
 import { startDump, serverMajor, pgBin } from './dump.js';
 import { PgErr } from './validate.js';
 
@@ -44,8 +44,8 @@ export async function runBackup(ctx, instance, args, caller, { dump = startDump 
     // Empreinte du fichier écrit : revérifiée avant toute restauration.
     const hash = createHash('sha256');
     const meter = new Transform({ transform(chunk, _enc, cb) { hash.update(chunk); cb(null, chunk); } });
-    d.stream.on('error', (e) => meter.destroy(e));
-    d.stream.pipe(meter);
+    meter.on('error', () => {});
+    pipeline(d.stream, meter, () => {}); // flux déjà en échec (dossier en cours de création) : `meter` est détruit aussi
     // Le flux est consommé par l'écriture ; `done` porte le code de sortie (TIMEOUT, TOO_LARGE, UNAVAILABLE…).
     const [w, done] = await Promise.allSettled([h.write(target, meter, { overwrite: false, signal: ctx.signal }), d.done]);
     if (done.status === 'rejected') throw done.reason; // le code du processus prime sur l'erreur de flux

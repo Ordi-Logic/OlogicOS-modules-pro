@@ -19,14 +19,22 @@ Lister, créer (unique, sparse, TTL) et supprimer.
 Voir les opérations en cours et les interrompre.
 
 ### Sauvegardes
-Réservé aux administrateurs. Choisir une base, un dépôt et éventuellement un dossier, puis « Sauvegarder ». Le dépôt et le dossier par défaut de l'instance sont repris s'ils sont configurés. L'historique affiche l'état, le chemin et la taille. La restauration se fait avec les outils natifs de la base.
+Réservé aux administrateurs. Choisir une base, un dépôt et éventuellement un dossier, puis « Sauvegarder ». Le dépôt et le dossier par défaut de l'instance sont repris s'ils sont configurés. L'historique affiche l'état, le chemin et la taille. Les sauvegardes sont des archives `mongodump` (`.archive.gz`).
 
 #### Planification
 Cocher les bases, choisir la fréquence en heures, le nombre de sauvegardes à conserver et un dépôt, puis « Enregistrer ». La planification écrit dans le dépôt avec les droits d'un administrateur.
 
+- L'option **Tester la restauration** vérifie chaque sauvegarde planifiée ; un échec émet l'alerte « Test de restauration MongoDB en échec ».
 - La rétention supprime les plus anciens fichiers **planifiés**, seulement après une nouvelle réussite. Les sauvegardes manuelles ne sont jamais supprimées.
 - Si les hôtes ou l'utilisateur de l'URI changent, la planification est suspendue jusqu'à son réenregistrement.
 - Tout échec émet l'alerte « Sauvegarde MongoDB en échec ». Le suivi de fraîcheur se fait dans « Sauvegardes & Intégrité » (source « OlogicOS »).
+
+#### Tester et restaurer
+- **Tester** restaure la sauvegarde dans une base temporaire `ologicos_verify_…`, compte les collections, puis supprime cette base.
+- **Restaurer** crée une **nouvelle** base. Une base existante n'est jamais écrasée.
+- Il faut désactiver le mode lecture seule de l'instance, et un compte autorisé à créer et supprimer des bases.
+- Les utilisateurs et rôles de la base d'origine ne sont pas restaurés.
+- L’empreinte du fichier est vérifiée avant toute restauration. Les sauvegardes faites avant cette version se restaurent avec les outils natifs.
 
 ### Widget
 Opérations par seconde, replica set et alertes.
@@ -44,6 +52,7 @@ L'explorateur et les actions sont réservés aux administrateurs et opérateurs.
 | Seuils : lag (s), pool (%), opération lente (s) | 10, 85 et 2. |
 
 ## Dépannage
+- **Fonction indisponible** : `mongodump` et `mongorestore` (paquet `mongodb-database-tools`) doivent être installés là où tourne OlogicOS (fournis par l'image Docker amd64).
 - **Mode lecture seule actif** : désactivez-le sur l'instance si nécessaire.
 - **Erreur d'index** : conflit avec un index existant ou spécification invalide.
 - **COLLSCAN** : créez un index sur les champs filtrés.

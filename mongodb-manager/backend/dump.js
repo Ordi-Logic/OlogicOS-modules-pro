@@ -42,6 +42,7 @@ export async function startDump(cfg, { database }, { spawn = nodeSpawn, probe = 
     child = spawn('mongodump', ['--config', conf, '--db', database, '--archive', '--gzip', '--quiet'], { env: { PATH: process.env.PATH ?? '' }, stdio: ['ignore', 'pipe', 'ignore'], shell: false });
   } catch (e) { await cleanup(); throw new MongoErr('UNAVAILABLE'); }
   const out = new PassThrough();
+  out.on('error', () => {}); // le processus peut échouer avant que l'appelant ne lise le flux : `done` porte le code
   let bytes = 0; let settled = false;
   const done = new Promise((resolve, reject) => {
     const fail = (code) => { if (settled) return; settled = true; clearTimeout(timer); child.kill?.('SIGKILL'); out.destroy(new Error(code)); cleanup(); reject(new MongoErr(code)); };
