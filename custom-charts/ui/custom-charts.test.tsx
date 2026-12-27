@@ -3,6 +3,9 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { getI18n } from 'react-i18next';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { useState } from 'react';
+import { useNotifications } from '../../../core/frontend/src/store/notifications';
+import { Editor } from './Editor';
 import fr from '../locales/fr.json';
 import en from '../locales/en.json';
 import { deltaPct, fmt, niceScale, pathOf, segments, stack } from './charts/scale';
@@ -119,5 +122,28 @@ describe('Widget', () => {
     const { default: Widget } = await import('./Widget');
     render(<Widget instanceId="b1" mode="single" />);
     await waitFor(() => expect(screen.getByTestId('charts-empty')).toBeInTheDocument());
+  });
+});
+
+describe('enregistrement du studio', () => {
+  it('s’aligne sur le tableau normalisé par le serveur et confirme', async () => {
+    // Le serveur complète des valeurs par défaut : sa réponse diffère du brouillon envoyé.
+    apiFetch.mockImplementation(async (url: string, init?: { method?: string; json?: Board }) => {
+      if (init?.method === 'PUT') return { ...init.json!, charts: init.json!.charts.map((c) => ({ ...c, description: '' })) };
+      if (url.endsWith('/query')) return result;
+      return url.endsWith('/catalog') ? { modules: [] } : [];
+    });
+    function Host() {
+      const [initial, setInitial] = useState(board);
+      return <Editor instanceId="b1" initial={initial} refreshSec={30} onSaved={setInitial} onClose={() => undefined} lang="fr" />;
+    }
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: fr.editor.addChart }));
+    expect(screen.getByTestId('dirty')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: fr.editor.save }));
+    await waitFor(() => expect(useNotifications.getState().notices).toHaveLength(1)).catch(() => undefined);
+    await waitFor(() => expect(screen.queryByTestId('dirty')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: fr.editor.save })).toBeDisabled();
+    expect(useNotifications.getState().notices[0]).toMatchObject({ kind: 'success', message: fr.editor.saved });
   });
 });

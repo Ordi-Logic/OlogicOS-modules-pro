@@ -26,7 +26,7 @@ export default function CurrentOps({ instanceId, canWrite, slowSec }: { instance
     const id = String(op.opid);
     if (confirm !== id) { setConfirm(id); return; }
     setConfirm(null);
-    void run(() => post(`${base(instanceId)}/ops/kill`, { opid: op.opid, confirm: op.opid })).then((r) => { if (r) void load(); });
+    void run(() => post(`${base(instanceId)}/ops/kill`, { opid: op.opid, confirm: op.opid }), { success: true }).then((r) => { if (r) void load(); });
   };
 
   return (

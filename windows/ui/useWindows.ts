@@ -129,17 +129,7 @@ export function useWindowsHost(instanceId: string | undefined) {
   return { snapshot, samples, error, reload: load, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
 }
 
-/** Exécute une action serveur ; expose l'état occupé et le code d'erreur (jamais de message brut). */
-export function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
-    setBusy(true); setError(null);
-    try { return await fn(); } catch (e) { setError(e instanceof ApiError ? e.message : 'error'); return undefined; } finally { setBusy(false); }
-  }, []);
-  const reset = useCallback(() => setError(null), []);
-  return { run, reset, busy, error };
-}
+export { useAction } from '@ologicos/sdk';
 export const post = <T,>(url: string, json?: unknown) => apiFetch<T>(url, { method: 'POST', json: json ?? {} });
 
 type T = TFunction<'mod:windows'>;

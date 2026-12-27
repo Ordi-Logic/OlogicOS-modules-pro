@@ -12,7 +12,7 @@ export default function HyperV({ instanceId, canAct, inv }: { instanceId: string
   const [pending, setPending] = useState<{ vm: Vm; action: Act } | null>(null);
   const act = useAction();
   const cancel = useCallback(() => setPending(null), []);
-  const doAct = () => pending && void act.run(() => post(`${API}/${instanceId}/hyperv/${pending.vm.id}/${pending.action}`))
+  const doAct = () => pending && void act.run(() => post(`${API}/${instanceId}/hyperv/${pending.vm.id}/${pending.action}`), { success: true })
     .then((r) => { if (r) { setPending(null); void inv.reload(); } });
   const vms = inv.data?.vms ?? [];
   const th = 'px-2 py-1 text-left text-xs font-normal text-hud-muted';

@@ -44,3 +44,4 @@ NFSv3 ne prouve pas l'identité d'un client : la vraie barrière est l'adresse I
 | Source en lecture seule | Retirez l'écriture de l'export. |
 | Port déjà utilisé | Choisissez-en un autre. |
 | Aucune correspondance | Ajoutez une ligne uid ou acceptez les anonymes. |
+- Le badge « Données datant de … » indique que l'actualisation échoue : l'onglet État affiche les dernières données reçues jusqu'au retour du service.

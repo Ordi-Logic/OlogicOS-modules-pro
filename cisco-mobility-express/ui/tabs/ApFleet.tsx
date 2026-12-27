@@ -36,7 +36,7 @@ function RadioDialog({ instanceId, ap, onClose, onChanged }: { instanceId: strin
   const body = { slot, ...(tx ? { txPowerLevel: tx === 'auto' ? 'auto' : Number(tx) } : {}), ...(ch ? { channel: ch === 'auto' ? 'auto' : Number(ch) } : {}) };
   return (
     <ConfirmDialog title={`${t('ap.radio.title')} — ${ap.name}`} warning={t('ap.radio.warn')} confirmLabel={t('ap.radio.apply')} busy={act.busy} disabled={!tx && !ch} error={errText(t, act.error)} onCancel={onClose}
-      onConfirm={() => void act.run(() => post(`${base(instanceId)}/aps/${encodeURIComponent(ap.name)}/radio`, body)).then((r) => { if (r) { onChanged(); onClose(); } })}>
+      onConfirm={() => void act.run(() => post(`${base(instanceId)}/aps/${encodeURIComponent(ap.name)}/radio`, body), { success: true }).then((r) => { if (r) { onChanged(); onClose(); } })}>
       <div className="mb-3 flex flex-col gap-2">
         <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('ap.radio.slot')}</span>
           <select className={SELECT} data-testid="cme-radio-slot" value={slot} onChange={(e) => { setSlot(Number(e.target.value)); setCh(''); }}>

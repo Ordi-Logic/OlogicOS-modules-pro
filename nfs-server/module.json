@@ -1,6 +1,7 @@
 {
   "id": "nfs-server",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "minCoreVersion": "0.36.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",

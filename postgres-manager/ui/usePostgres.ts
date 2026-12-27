@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
-import { apiFetch, ApiError, useModuleEvents, type InstanceStatus } from '@ologicos/sdk';
+import { apiFetch, useModuleEvents, type InstanceStatus } from '@ologicos/sdk';
 
 export const MODULE = 'postgres-manager';
 export const base = (id: string) => `/api/modules/${MODULE}/instances/${id}`;
@@ -90,16 +90,7 @@ export function useSnapshot(instanceId: string | undefined) {
   return { snapshot, samples, allowWrite, error, lastEventAt, reload: load, refresh, status: (snapshot?.status ?? 'unknown') as InstanceStatus };
 }
 
-/** Exécute un appel serveur ; expose l'état occupé et le code d'erreur (jamais de message brut). */
-export function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
-    setBusy(true); setError(null);
-    try { return await fn(); } catch (e) { setError(e instanceof ApiError ? e.message : 'error'); return undefined; } finally { setBusy(false); }
-  }, []);
-  return { run, busy, error };
-}
+export { useAction } from '@ologicos/sdk';
 
 export const post = <T,>(url: string, json?: unknown) => apiFetch<T>(url, { method: 'POST', json: json ?? {} });
 

@@ -27,13 +27,13 @@ export default function Indexes({ instanceId, selected, onSelect, canWrite }: { 
     e.preventDefault();
     if (!url || !canWrite) return;
     const options: Record<string, unknown> = { ...(unique ? { unique: true } : {}), ...(sparse ? { sparse: true } : {}), ...(ttl.trim() ? { expireAfterSeconds: Number(ttl) } : {}), ...(name.trim() ? { name: name.trim() } : {}) };
-    void run(() => post(url, { keys, options })).then((r) => { if (r) void load(); });
+    void run(() => post(url, { keys, options }), { success: true }).then((r) => { if (r) void load(); });
   };
   const drop = (n: string) => {
     if (!url || !canWrite) return;
     if (confirm !== n) { setConfirm(n); return; }
     setConfirm(null);
-    void run(() => del(`${url}/${enc(n)}`)).then((r) => { if (r) void load(); });
+    void run(() => del(`${url}/${enc(n)}`), { success: true }).then((r) => { if (r) void load(); });
   };
   const fmtKey = (k: IndexInfo['key']) => Object.entries(k).map(([f, d]) => `${f}: ${d}`).join(', ');
 
