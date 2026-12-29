@@ -52,7 +52,7 @@ L'explorateur et les actions sont réservés aux administrateurs et opérateurs.
 | Seuils : lag (s), pool (%), opération lente (s) | 10, 85 et 2. |
 
 ## Dépannage
-- **Fonction indisponible** : `mongodump` et `mongorestore` (paquet `mongodb-database-tools`) doivent être installés là où tourne OlogicOS (fournis par l'image Docker amd64).
+- **Fonction indisponible** : `mongodump` et `mongorestore` (paquet `mongodb-database-tools`) doivent être installés là où tourne OlogicOS (fournis par l'image Docker amd64 ; le script d'installation tente de les ajouter en mode local). Sinon, installez le paquet depuis le dépôt officiel MongoDB puis relancez l'opération.
 - **Mode lecture seule actif** : désactivez-le sur l'instance si nécessaire.
 - **Erreur d'index** : conflit avec un index existant ou spécification invalide.
 - **COLLSCAN** : créez un index sur les champs filtrés.
