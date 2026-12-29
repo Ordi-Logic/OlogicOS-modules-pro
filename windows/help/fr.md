@@ -62,3 +62,6 @@ Un hôte injoignable est affiché **Hors ligne** avec la date de la dernière do
 | Fonction absente sur l'hôte | Réexécutez le script de préparation. |
 | Empreinte différente | Vérifiez l'hôte. |
 | Résultat indéterminé | L'installation a pu continuer ; relancez une recherche. |
+
+### Extinction (MCP)
+L'outil `windows_shutdown_host` éteint l'hôte (administrateurs, validation humaine). En WinRM/JEA, **régénérez et réexécutez le script JEA** pour autoriser `Stop-OlogicComputer`.

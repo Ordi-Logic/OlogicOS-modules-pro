@@ -1,0 +1,151 @@
+{
+  "module": {
+    "name": "UPS",
+    "description": "UPS monitoring (NUT, SNMP), ordered machine shutdown and power-on",
+    "fields": {
+      "instanceName": "Name",
+      "source": "Source (NUT or SNMP)",
+      "host": "IPv4 address of the NUT server or network card",
+      "port": "Port (empty: 3493 NUT, 161 SNMP)",
+      "upsName": "NUT: UPS name (empty: the first one)",
+      "snmpVersion": "SNMP: version",
+      "snmpCommunity": "SNMP v2c: community",
+      "snmpV3User": "SNMPv3: user",
+      "snmpV3Level": "SNMPv3: security level",
+      "snmpV3AuthKey": "SNMPv3: authentication key",
+      "snmpV3PrivKey": "SNMPv3: privacy key"
+    }
+  },
+  "state": {
+    "mains": "On mains",
+    "battery": "On battery",
+    "lost": "Unreachable",
+    "unknown": "Waiting"
+  },
+  "charge": "Charge",
+  "runtime": "Runtime",
+  "load": "Load",
+  "model": "Model",
+  "minutes": "{{count}} min",
+  "instance": "UPS",
+  "noInstance": "Add a UPS to get started.",
+  "replaceBattery": "Replace the battery",
+  "refresh": "Refresh",
+  "cancel": "Cancel",
+  "armed": "Plan armed by {{name}}: machines will really be shut down",
+  "disarmed": "Plan disarmed: an outage only simulates the sequence",
+  "arm": "Arm",
+  "disarm": "Disarm",
+  "simulate": "Simulate",
+  "runNow": "Run now",
+  "cancelRun": "Stop the sequence",
+  "ask": {
+    "arm": {
+      "title": "Arm the plan",
+      "text": "During an outage, the machines in the plan will be shut down with no further confirmation, using your permissions."
+    },
+    "real": {
+      "title": "Shut down now",
+      "text": "Every machine in the plan will be shut down now, with no automatic power-on."
+    }
+  },
+  "run": {
+    "real": "Real sequence",
+    "simulated": "Simulation"
+  },
+  "phase": {
+    "shutting": "shutting down",
+    "waiting": "waiting for power",
+    "waking": "powering on",
+    "done": "done",
+    "aborted": "stopped"
+  },
+  "log": {
+    "started": "Sequence started",
+    "sent": "Shutdown command sent",
+    "off": "Off",
+    "skipped": "Already off",
+    "failed": "Shutdown failed",
+    "simulated": "Simulated",
+    "all-stopped": "All steps processed",
+    "power-restored": "Power back: remaining steps cancelled",
+    "waking": "Powering on (reverse order)",
+    "up": "Back on",
+    "wake-failed": "Power-on failed",
+    "completed": "Sequence completed",
+    "aborted": "New outage: power-on stopped",
+    "cancelled": "Sequence stopped by an administrator"
+  },
+  "reason": {
+    "onBattery": "time on battery",
+    "lowBattery": "low battery",
+    "runtime": "remaining runtime",
+    "charge": "remaining charge",
+    "manual": "manual start"
+  },
+  "kind": {
+    "linux": "Linux host",
+    "windows": "Windows host",
+    "truenas": "TrueNAS",
+    "proxmox-node": "Proxmox node",
+    "proxmox-guest": "VM or container"
+  },
+  "plan": {
+    "title": "Shutdown plan",
+    "onBatterySec": "After this many seconds on battery",
+    "runtimeBelowSec": "If runtime drops below (seconds)",
+    "chargeBelow": "If charge drops below (%)",
+    "lowBattery": "As soon as the UPS reports a low battery",
+    "wake": "Power back on when mains return",
+    "minCharge": "Minimum charge before power-on (%)",
+    "stableSec": "Mains stable for (seconds)",
+    "step": "Step {{n}}",
+    "timeoutSec": "Time limit (seconds)",
+    "up": "Up",
+    "down": "Down",
+    "remove": "Remove",
+    "addStep": "Add a step",
+    "addTarget": "Add to step",
+    "save": "Save the plan",
+    "disarmsOnSave": "Saving disarms the plan.",
+    "kind": "Type",
+    "source": "Instance",
+    "guest": "VM or container",
+    "node": "Node",
+    "scanner": "Network discovery (wake)",
+    "host": "Machine to wake"
+  },
+  "errors": {
+    "invalid_input": "Invalid values: check the delays, thresholds and machines.",
+    "empty_plan": "The plan has no steps.",
+    "not_armed": "Arm the plan first.",
+    "run_active": "A sequence is already running.",
+    "no_run": "No sequence is running.",
+    "plan_unavailable": "Some steps cannot run:",
+    "TIMEOUT": "Timed out",
+    "CONNECT": "Connection failed",
+    "AUTH": "Access denied",
+    "PROTOCOL": "Unexpected response",
+    "NOT_FOUND": "UPS not found on the server",
+    "INVALID_TARGET": "Address not allowed (private IPv4 expected)",
+    "SNMP_ERROR": "SNMP read failed",
+    "TOOL_UNAVAILABLE": "Tool unavailable (module missing)",
+    "ARMING_ADMIN_REVOKED": "The person who armed the plan is no longer an administrator: simulation only",
+    "error": "Error"
+  },
+  "events": {
+    "power-lost": "Power outage: on battery",
+    "power-restored": "Power restored",
+    "battery-low": "Low battery",
+    "battery-replace": "Battery needs replacing",
+    "comm-lost": "UPS unreachable",
+    "comm-restored": "UPS reachable again",
+    "shutdown-started": "Shutdown plan started",
+    "step-failed": "Plan step failed",
+    "step-unavailable": "Plan step cannot run",
+    "completed": "Sequence completed",
+    "action": "Plan action"
+  },
+  "eventDetails": {},
+  "eventActions": {}
+}

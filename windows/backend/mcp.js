@@ -123,6 +123,16 @@ export const rebootHost = (_a, ctx) => guard(async () => {
   } catch (e) { await audit(ctx, inst, 'host.reboot', '', e.code ?? 'error', 'mcp'); throw e; }
 });
 
+export const shutdownHost = (_a, ctx) => guard(async () => {
+  const inst = ctx.instance;
+  try {
+    assertAdmin(ctx);
+    const r = await U.shutdown(ctx, inst);
+    await audit(ctx, inst, 'host.shutdown', '', 'ok', 'mcp');
+    return { instanceId: inst.id, ...r };
+  } catch (e) { await audit(ctx, inst, 'host.shutdown', '', e.code ?? 'error', 'mcp'); throw e; }
+});
+
 // ── Inventaires ────────────────────────────────────────────────────────────────────────────
 /** Cache s'il est récent ; sinon interrogation de l'hôte, sans dépasser le délai d'un outil MCP. */
 async function inventory(ctx, domain) {

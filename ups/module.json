@@ -1,0 +1,348 @@
+{
+  "id": "ups",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "name": "module.name",
+  "description": "module.description",
+  "icon": "activity",
+  "category": "monitoring",
+  "connectors": [
+    "nut",
+    "snmp",
+    "net"
+  ],
+  "permissions": [
+    "mcp:invoke",
+    "instances:read",
+    "users:resolve"
+  ],
+  "satellite": {
+    "supported": false,
+    "reason": "Plan d'arrêt exécuté par le maître dans cette version."
+  },
+  "targetKey": "host",
+  "interactions": [
+    {
+      "module": "network-scanner",
+      "note": {
+        "fr": "Rallume les machines par Wake-on-LAN",
+        "en": "Powers machines back on with Wake-on-LAN"
+      }
+    },
+    {
+      "module": "proxmox-ve",
+      "note": {
+        "fr": "Arrête les VM, les conteneurs et les nœuds",
+        "en": "Shuts down VMs, containers and nodes"
+      }
+    },
+    {
+      "module": "linux-host-monitor",
+      "note": {
+        "fr": "Éteint les hôtes Linux",
+        "en": "Powers off Linux hosts"
+      }
+    },
+    {
+      "module": "windows",
+      "note": {
+        "fr": "Éteint les hôtes Windows",
+        "en": "Powers off Windows hosts"
+      }
+    },
+    {
+      "module": "truenas",
+      "note": {
+        "fr": "Éteint le serveur TrueNAS",
+        "en": "Powers off the TrueNAS server"
+      }
+    }
+  ],
+  "instanceConfig": {
+    "autoGenerateFromSchema": true,
+    "schema": [
+      {
+        "key": "instanceName",
+        "type": "string",
+        "label": "module.fields.instanceName",
+        "required": true
+      },
+      {
+        "key": "source",
+        "type": "select",
+        "label": "module.fields.source",
+        "options": [
+          "nut",
+          "snmp"
+        ],
+        "default": "nut"
+      },
+      {
+        "key": "host",
+        "type": "string",
+        "label": "module.fields.host",
+        "required": true
+      },
+      {
+        "key": "port",
+        "type": "number",
+        "label": "module.fields.port",
+        "min": 1,
+        "max": 65535
+      },
+      {
+        "key": "upsName",
+        "type": "string",
+        "label": "module.fields.upsName"
+      },
+      {
+        "key": "snmpVersion",
+        "type": "select",
+        "label": "module.fields.snmpVersion",
+        "options": [
+          "v2c",
+          "v3"
+        ],
+        "default": "v2c"
+      },
+      {
+        "key": "snmpCommunity",
+        "type": "secret",
+        "label": "module.fields.snmpCommunity",
+        "encrypted": true
+      },
+      {
+        "key": "snmpV3User",
+        "type": "string",
+        "label": "module.fields.snmpV3User"
+      },
+      {
+        "key": "snmpV3Level",
+        "type": "select",
+        "label": "module.fields.snmpV3Level",
+        "options": [
+          "authPriv",
+          "authNoPriv",
+          "noAuthNoPriv"
+        ],
+        "default": "authPriv"
+      },
+      {
+        "key": "snmpV3AuthKey",
+        "type": "secret",
+        "label": "module.fields.snmpV3AuthKey",
+        "encrypted": true
+      },
+      {
+        "key": "snmpV3PrivKey",
+        "type": "secret",
+        "label": "module.fields.snmpV3PrivKey",
+        "encrypted": true
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "id": "poll",
+      "handler": "poll",
+      "defaultInterval": "10s",
+      "configurable": true
+    },
+    {
+      "id": "verify-plan",
+      "handler": "verifyPlan",
+      "defaultInterval": "24h",
+      "configurable": true
+    }
+  ],
+  "events": [
+    "ups.power-lost",
+    "ups.power-restored",
+    "ups.battery-low",
+    "ups.battery-replace",
+    "ups.comm-lost",
+    "ups.comm-restored",
+    "ups.shutdown-started",
+    "ups.step-failed",
+    "ups.step-unavailable",
+    "ups.completed",
+    "ups.action"
+  ],
+  "alertDefinitions": [
+    {
+      "eventKey": "ups.power-lost",
+      "label": {
+        "fr": "Coupure de courant",
+        "en": "Power outage"
+      },
+      "description": {
+        "fr": "L'onduleur est passé sur batterie.",
+        "en": "The UPS switched to battery."
+      },
+      "defaultEnabled": true,
+      "defaultSeverity": "warning",
+      "defaultConsecutiveCount": 1
+    },
+    {
+      "eventKey": "ups.battery-low",
+      "label": {
+        "fr": "Batterie faible",
+        "en": "Low battery"
+      },
+      "description": {
+        "fr": "La batterie de l'onduleur est presque vide.",
+        "en": "The UPS battery is nearly empty."
+      },
+      "defaultEnabled": true,
+      "defaultSeverity": "critical",
+      "defaultConsecutiveCount": 1
+    },
+    {
+      "eventKey": "ups.battery-replace",
+      "label": {
+        "fr": "Batterie à remplacer",
+        "en": "Replace battery"
+      },
+      "description": {
+        "fr": "L'onduleur demande le remplacement de sa batterie.",
+        "en": "The UPS asks for a battery replacement."
+      },
+      "defaultEnabled": true,
+      "defaultSeverity": "warning",
+      "defaultConsecutiveCount": 1
+    },
+    {
+      "eventKey": "ups.comm-lost",
+      "label": {
+        "fr": "Onduleur injoignable",
+        "en": "UPS unreachable"
+      },
+      "description": {
+        "fr": "Trois lectures de suite ont échoué.",
+        "en": "Three reads in a row failed."
+      },
+      "defaultEnabled": true,
+      "defaultSeverity": "warning",
+      "defaultConsecutiveCount": 1
+    },
+    {
+      "eventKey": "ups.shutdown-started",
+      "label": {
+        "fr": "Plan d'arrêt lancé",
+        "en": "Shutdown plan started"
+      },
+      "description": {
+        "fr": "Une séquence d'arrêt a commencé (ou sa simulation).",
+        "en": "A shutdown sequence (or its simulation) started."
+      },
+      "defaultEnabled": true,
+      "defaultSeverity": "critical",
+      "defaultConsecutiveCount": 1
+    },
+    {
+      "eventKey": "ups.step-failed",
+      "label": {
+        "fr": "Étape en échec",
+        "en": "Step failed"
+      },
+      "description": {
+        "fr": "Une machine n'a pas pu être arrêtée ou rallumée.",
+        "en": "A machine could not be shut down or powered on."
+      },
+      "defaultEnabled": true,
+      "defaultSeverity": "warning",
+      "defaultConsecutiveCount": 1
+    },
+    {
+      "eventKey": "ups.step-unavailable",
+      "label": {
+        "fr": "Plan d'arrêt inexécutable",
+        "en": "Shutdown plan not runnable"
+      },
+      "description": {
+        "fr": "Le contrôle quotidien a trouvé une étape inexécutable.",
+        "en": "The daily check found a step that cannot run."
+      },
+      "defaultEnabled": true,
+      "defaultSeverity": "warning",
+      "defaultConsecutiveCount": 1
+    }
+  ],
+  "mcp": {
+    "tools": [
+      {
+        "name": "ups_get_status",
+        "description": "État d'un onduleur : secteur ou batterie, charge, autonomie, puissance, séquence d'arrêt en cours.",
+        "handler": "getStatus",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ups_get_plan",
+        "description": "Plan d'arrêt d'un onduleur : armé ou non, déclencheurs, étapes et rallumage.",
+        "handler": "getPlan",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ups_run_plan",
+        "description": "Lance le plan d'arrêt maintenant. `simulate` (défaut true) journalise sans rien éteindre ; `simulate: false` éteint réellement les machines (plan armé exigé, aucun rallumage automatique).",
+        "handler": "runPlan",
+        "destructive": true,
+        "adminOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "simulate": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "copilot": {
+    "recipes": [
+      {
+        "id": "power-check",
+        "description": "Check the UPS and review what would happen during a power outage",
+        "triggers": [
+          "état de l'onduleur",
+          "autonomie de l'onduleur",
+          "coupure de courant",
+          "plan d'arrêt",
+          "ups status",
+          "power outage",
+          "shutdown plan"
+        ],
+        "tools": [
+          "ups_get_status",
+          "ups_get_plan",
+          "ups_run_plan"
+        ],
+        "steps": [
+          "`ups_get_status`: mains or battery, charge, runtime, load.",
+          "`ups_get_plan`: say whether it is armed and list the steps in order; arming and editing are done in the UPS window.",
+          "To test the plan, `ups_run_plan` with simulate=true (human approval). Never use simulate=false unless the user explicitly asks to shut the machines down now."
+        ]
+      }
+    ]
+  },
+  "ui": {
+    "widget": {
+      "supportsAggregate": false,
+      "defaultMultiInstanceMode": "auto",
+      "minStackedHeight": 3
+    },
+    "workspace": {}
+  }
+}

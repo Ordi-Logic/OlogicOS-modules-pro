@@ -1,0 +1,151 @@
+{
+  "module": {
+    "name": "Onduleur",
+    "description": "Surveillance d'onduleur (NUT, SNMP), arrêt ordonné des machines et rallumage",
+    "fields": {
+      "instanceName": "Nom",
+      "source": "Source (NUT ou SNMP)",
+      "host": "Adresse IPv4 du serveur NUT ou de la carte réseau",
+      "port": "Port (vide : 3493 NUT, 161 SNMP)",
+      "upsName": "NUT : nom de l'onduleur (vide : le premier)",
+      "snmpVersion": "SNMP : version",
+      "snmpCommunity": "SNMP v2c : communauté",
+      "snmpV3User": "SNMPv3 : utilisateur",
+      "snmpV3Level": "SNMPv3 : niveau de sécurité",
+      "snmpV3AuthKey": "SNMPv3 : clé d'authentification",
+      "snmpV3PrivKey": "SNMPv3 : clé de chiffrement"
+    }
+  },
+  "state": {
+    "mains": "Sur secteur",
+    "battery": "Sur batterie",
+    "lost": "Injoignable",
+    "unknown": "En attente"
+  },
+  "charge": "Charge",
+  "runtime": "Autonomie",
+  "load": "Puissance utilisée",
+  "model": "Modèle",
+  "minutes": "{{count}} min",
+  "instance": "Onduleur",
+  "noInstance": "Ajoutez un onduleur pour commencer.",
+  "replaceBattery": "Batterie à remplacer",
+  "refresh": "Actualiser",
+  "cancel": "Annuler",
+  "armed": "Plan armé par {{name}} : les machines seront réellement éteintes",
+  "disarmed": "Plan désarmé : une coupure ne fait que simuler la séquence",
+  "arm": "Armer",
+  "disarm": "Désarmer",
+  "simulate": "Simuler",
+  "runNow": "Exécuter maintenant",
+  "cancelRun": "Arrêter la séquence",
+  "ask": {
+    "arm": {
+      "title": "Armer le plan",
+      "text": "Lors d'une coupure, les machines du plan seront éteintes sans autre confirmation, avec vos droits."
+    },
+    "real": {
+      "title": "Éteindre maintenant",
+      "text": "Toutes les machines du plan seront éteintes maintenant, sans rallumage automatique."
+    }
+  },
+  "run": {
+    "real": "Séquence réelle",
+    "simulated": "Simulation"
+  },
+  "phase": {
+    "shutting": "arrêt en cours",
+    "waiting": "en attente du courant",
+    "waking": "rallumage",
+    "done": "terminée",
+    "aborted": "interrompue"
+  },
+  "log": {
+    "started": "Séquence lancée",
+    "sent": "Ordre d'arrêt envoyé",
+    "off": "Éteinte",
+    "skipped": "Déjà éteinte",
+    "failed": "Échec de l'arrêt",
+    "simulated": "Simulée",
+    "all-stopped": "Toutes les étapes sont passées",
+    "power-restored": "Courant revenu : étapes restantes annulées",
+    "waking": "Rallumage (ordre inverse)",
+    "up": "Rallumée",
+    "wake-failed": "Échec du rallumage",
+    "completed": "Séquence terminée",
+    "aborted": "Nouvelle coupure : rallumage interrompu",
+    "cancelled": "Séquence arrêtée par un administrateur"
+  },
+  "reason": {
+    "onBattery": "durée sur batterie",
+    "lowBattery": "batterie faible",
+    "runtime": "autonomie restante",
+    "charge": "charge restante",
+    "manual": "lancement manuel"
+  },
+  "kind": {
+    "linux": "Hôte Linux",
+    "windows": "Hôte Windows",
+    "truenas": "TrueNAS",
+    "proxmox-node": "Nœud Proxmox",
+    "proxmox-guest": "VM ou conteneur"
+  },
+  "plan": {
+    "title": "Plan d'arrêt",
+    "onBatterySec": "Après tant de secondes sur batterie",
+    "runtimeBelowSec": "Si l'autonomie passe sous (secondes)",
+    "chargeBelow": "Si la charge passe sous (%)",
+    "lowBattery": "Dès que l'onduleur signale « batterie faible »",
+    "wake": "Rallumer au retour du courant",
+    "minCharge": "Charge minimale avant rallumage (%)",
+    "stableSec": "Secteur stable depuis (secondes)",
+    "step": "Étape {{n}}",
+    "timeoutSec": "Délai maximal (secondes)",
+    "up": "Monter",
+    "down": "Descendre",
+    "remove": "Retirer",
+    "addStep": "Ajouter une étape",
+    "addTarget": "Ajouter à l'étape",
+    "save": "Enregistrer le plan",
+    "disarmsOnSave": "L'enregistrement désarme le plan.",
+    "kind": "Type",
+    "source": "Instance",
+    "guest": "VM ou conteneur",
+    "node": "Nœud",
+    "scanner": "Découverte réseau (réveil)",
+    "host": "Machine à réveiller"
+  },
+  "errors": {
+    "invalid_input": "Valeurs invalides : vérifiez les délais, les seuils et les machines.",
+    "empty_plan": "Le plan n'a aucune étape.",
+    "not_armed": "Armez d'abord le plan.",
+    "run_active": "Une séquence est déjà en cours.",
+    "no_run": "Aucune séquence en cours.",
+    "plan_unavailable": "Certaines étapes ne peuvent pas s'exécuter :",
+    "TIMEOUT": "Délai dépassé",
+    "CONNECT": "Connexion impossible",
+    "AUTH": "Accès refusé",
+    "PROTOCOL": "Réponse inattendue",
+    "NOT_FOUND": "Onduleur introuvable sur le serveur",
+    "INVALID_TARGET": "Adresse non autorisée (IPv4 privée attendue)",
+    "SNMP_ERROR": "Lecture SNMP impossible",
+    "TOOL_UNAVAILABLE": "Outil indisponible (module absent)",
+    "ARMING_ADMIN_REVOKED": "La personne qui a armé le plan n'est plus administratrice : simulation seulement",
+    "error": "Erreur"
+  },
+  "events": {
+    "power-lost": "Coupure de courant : sur batterie",
+    "power-restored": "Courant rétabli",
+    "battery-low": "Batterie faible",
+    "battery-replace": "Batterie à remplacer",
+    "comm-lost": "Onduleur injoignable",
+    "comm-restored": "Onduleur de nouveau joignable",
+    "shutdown-started": "Plan d'arrêt lancé",
+    "step-failed": "Étape du plan en échec",
+    "step-unavailable": "Étape du plan inexécutable",
+    "completed": "Séquence terminée",
+    "action": "Action sur le plan"
+  },
+  "eventDetails": {},
+  "eventActions": {}
+}
