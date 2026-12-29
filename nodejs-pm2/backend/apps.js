@@ -8,6 +8,7 @@ import { templateFiles } from './templates.js';
 import { normSettings, detectSettings, buildEcosystem, signature } from './ecosystem.js';
 import { MAX_ENV_BYTES, redactWith, envObject } from './envfile.js';
 import { syncProjects, removeProject, setMounted } from './expose.js';
+import { forgetSource } from './source-store.js';
 import { OVERVIEW, LOGS } from './remote.js';
 
 export const KEEP_RELEASES = 5;
@@ -88,7 +89,7 @@ const switchCurrent = (ctx, instance, dir, id) => run(ctx, instance, `cd ${q(dir
 const currentOf = async (ctx, instance, dir) => (await run(ctx, instance, `readlink ${q(`${dir}/current`)} || true`)).stdout.trim().split('/').pop() || null;
 
 /** Déploie une archive (Buffer) ou les fichiers d'un modèle (`{ files }`) ; en cas d'échec, l'application reste (ou revient) sur la version précédente. */
-export async function deploy(ctx, instance, app, source, { step, write }) {
+export async function deploy(ctx, instance, app, source, { step, write }, { defaults } = {}) {
   const meta = Buffer.isBuffer(source) ? inspectZip(source) : null;
   const dir = dirOf(instance, app);
   const id = `${new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}-${randomBytes(2).toString('hex')}`;
@@ -123,7 +124,7 @@ rm -rf .unpack .upload.zip`, { timeoutMs: 5 * 60_000, onData: write, failCode: '
       assertPortFree(apps, app, settings.port);
     } else {
       const envText = (await readFile(ctx, instance, `${dir}/shared/.env`)) || (await readFile(ctx, instance, `${rel}/.env`));
-      settings = { ...detectSettings(pkg), port: choosePort(apps, app, envText) };
+      settings = { ...detectSettings(pkg), ...defaults, port: choosePort(apps, app, envText) };
       await saveSettings(ctx, instance, app, settings);
     }
 
@@ -185,6 +186,7 @@ export async function assertNewApp(ctx, instance, app) {
 export async function createApp(ctx, instance, app, template, io) {
   const files = templateFiles(template, appName(app));
   await assertNewApp(ctx, instance, app);
+  await forgetSource(ctx, instance, app);
   try {
     return await deploy(ctx, instance, app, { files }, io);
   } catch (e) {
@@ -270,6 +272,7 @@ export async function control(ctx, instance, name, action, { instances } = {}) {
   } else if (action === 'delete') {
     await run(ctx, instance, `pm2 delete ${q(name)} >/dev/null 2>&1 || true; pm2 save --force >/dev/null; rm -rf ${q(dir)}`, { timeoutMs: 120_000 });
     await removeProject(ctx, instance, name);
+    await forgetSource(ctx, instance, name);
   } else if (app && !running) {
     if (action === 'stop') return { ok: true };
     if (!app.current) throw new PmError('not_deployed');

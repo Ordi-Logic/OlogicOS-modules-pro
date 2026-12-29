@@ -75,7 +75,8 @@
     "confirmRollback": "Remettre la version {{release}} en service ?",
     "source": {
       "zip": "Envoyer un ZIP",
-      "template": "À partir d’un modèle"
+      "template": "À partir d’un modèle",
+      "github": "Depuis GitHub"
     },
     "template": "Modèle",
     "templates": {
@@ -84,7 +85,20 @@
       "empty": "Projet vide"
     },
     "create": "Créer le projet",
-    "templateHint": "Le projet est créé sur la machine, ses dépendances sont installées et il est lancé."
+    "templateHint": "Le projet est créé sur la machine, ses dépendances sont installées et il est lancé.",
+    "github": {
+      "hint": "Le serveur télécharge le dépôt et vérifie qu'il s'agit d'un projet Node.js (package.json à la racine). Dépôt privé : jeton GitHub en lecture seule, conservé chiffré pour les mises à jour.",
+      "repo": "Dépôt GitHub",
+      "ref": "Branche, tag ou commit",
+      "refDefault": "Branche par défaut",
+      "token": "Jeton GitHub",
+      "tokenPrivate": "Dépôt privé seulement",
+      "tokenKept": "Inchangé (jeton mémorisé)",
+      "load": "Charger le projet",
+      "current": "Source GitHub",
+      "update": "Mettre à jour",
+      "upToDate": "Déjà à jour"
+    }
   },
   "op": {
     "running": "En cours",
@@ -261,7 +275,16 @@
     "CONTAINER_NOT_MANAGED": "Un conteneur du même nom existe et n’appartient pas au module.",
     "app_exists": "Un projet ou un processus porte déjà ce nom.",
     "invalid_template": "Modèle inconnu",
-    "mount_unsupported": "Montage indisponible pour une machine gérée par un satellite."
+    "mount_unsupported": "Montage indisponible pour une machine gérée par un satellite.",
+    "invalid_repo": "Adresse de dépôt GitHub invalide",
+    "invalid_ref": "Branche, tag ou commit introuvable ou invalide",
+    "invalid_token": "Format de jeton GitHub invalide",
+    "repo_not_found": "Dépôt introuvable, ou privé et jeton absent ou sans accès",
+    "github_auth": "Jeton GitHub refusé (expiré ou droits insuffisants)",
+    "github_rate_limit": "Limite de requêtes GitHub atteinte : réessayez plus tard ou fournissez un jeton",
+    "github_unreachable": "GitHub injoignable ou réponse inattendue",
+    "not_node_project": "Ce dépôt n'est pas un projet Node.js lançable (scripts.start ou fichier d'entrée attendu)",
+    "no_github_source": "Aucune source GitHub mémorisée pour ce projet"
   },
   "eventDetails": {},
   "eventActions": {},
