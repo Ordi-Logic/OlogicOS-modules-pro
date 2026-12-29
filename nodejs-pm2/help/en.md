@@ -23,6 +23,8 @@ Not supported: monorepo subfolder, symbolic links, submodules, Git LFS, GitHub E
 ### .env
 Secret variables, masked; restart to apply.
 
+An update (ZIP or GitHub) keeps the server's `.env`, even if the package ships one. Other `.env.*` files of the running version are carried over, unless the package provides a file with the same name.
+
 ### Scripts
 Run the `package.json` scripts.
 

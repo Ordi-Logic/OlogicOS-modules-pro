@@ -5,7 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, utimesSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { keepEnvScript } from '../backend/apps.js';
 import { Readable } from 'node:stream';
 import { conformance } from '../../../core/backend/src/storage/conformance.js';
 import { makeHandle } from '../../../core/backend/src/storage/service.js';
@@ -496,4 +500,22 @@ test('GitHub : dépôt non Node.js refusé sans aucune écriture sur la cible', 
   // Le faux dépôt contient server.js, pas index.js : ni point d'entrée ni script de démarrage.
   assert.equal((await run({ repo: 'o/r' })).code, 'not_node_project');
   assert.ok(!ssh.w.calls.some((c) => /mkdir|cat >|unzip|rm -rf/.test(c.command)));
+});
+
+test('mise à jour : les .env de la version en service sont conservés', () => {
+  const app = mkdtempSync(join(tmpdir(), 'pm2-env-'));
+  cleanups.push(() => rmSync(app, { recursive: true, force: true }));
+  for (const d of ['shared', 'releases/old', 'releases/new']) mkdirSync(join(app, d), { recursive: true });
+  const put = (f, c, t) => { writeFileSync(join(app, f), c); if (t) utimesSync(join(app, f), t, t); };
+  put('shared/.env', 'A=ancien', 1000);
+  put('releases/old/.env', 'A=serveur', 2000);
+  put('releases/old/.env.local', 'L=1');
+  put('releases/old/.env.example', 'ancien');
+  put('releases/new/.env.example', 'nouveau');
+  execFileSync('sh', ['-ec', keepEnvScript('old')], { cwd: join(app, 'releases/new') });
+  const read = (f) => readFileSync(join(app, f), 'utf8');
+  assert.equal(read('shared/.env'), 'A=serveur');
+  assert.equal(read('releases/new/.env.local'), 'L=1');
+  assert.equal(read('releases/new/.env.example'), 'nouveau');
+  assert.equal(keepEnvScript(null), '');
 });

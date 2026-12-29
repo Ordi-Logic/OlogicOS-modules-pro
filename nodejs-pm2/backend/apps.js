@@ -88,6 +88,15 @@ const emit = (ctx, instance, type, payload, severity = 'info') => {
 const switchCurrent = (ctx, instance, dir, id) => run(ctx, instance, `cd ${q(dir)} && ln -sfn ${q(`releases/${id}`)} current.tmp && mv -T current.tmp current`);
 const currentOf = async (ctx, instance, dir) => (await run(ctx, instance, `readlink ${q(`${dir}/current`)} || true`)).stdout.trim().split('/').pop() || null;
 
+/**
+ * À exécuter dans la nouvelle version : reprend les `.env` de la version en service.
+ * Un `.env` recréé en vrai fichier (lien remplacé) et plus récent devient le fichier partagé ;
+ * les variantes (`.env.local`, `.env.production`…) absentes de la nouvelle version sont recopiées.
+ */
+export const keepEnvScript = (previous) => (previous ? `p=${q(`../${previous}`)}
+if [ -f "$p/.env" ] && [ ! -L "$p/.env" ] && [ -s "$p/.env" ] && [ "$p/.env" -nt ../../shared/.env ]; then cp "$p/.env" ../../shared/.env; fi
+for f in "$p"/.env.*; do if [ -f "$f" ] && [ ! -e "\${f##*/}" ]; then cp -p "$f" "\${f##*/}"; fi; done` : '');
+
 /** Déploie une archive (Buffer) ou les fichiers d'un modèle (`{ files }`) ; en cas d'échec, l'application reste (ou revient) sur la version précédente. */
 export async function deploy(ctx, instance, app, source, { step, write }, { defaults } = {}) {
   const meta = Buffer.isBuffer(source) ? inspectZip(source) : null;
@@ -132,6 +141,7 @@ rm -rf .unpack .upload.zip`, { timeoutMs: 5 * 60_000, onData: write, failCode: '
     // Le premier `.env` livré dans l'archive amorce le fichier partagé ; ensuite le fichier partagé fait foi.
     await run(ctx, instance, `set -e
 cd ${q(rel)}
+${keepEnvScript(previous)}
 if [ ! -s ../../shared/.env ] && [ -f .env ]; then cp .env ../../shared/.env; fi
 touch ../../shared/.env && chmod 600 ../../shared/.env
 rm -rf .env && ln -s ${q(`${dir}/shared/.env`)} .env

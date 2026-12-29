@@ -23,6 +23,8 @@ Non pris en charge : sous-dossier d'un monorepo, liens symboliques, sous-modules
 ### .env
 Variables secrètes, masquées ; redémarrez pour appliquer.
 
+Une mise à jour (ZIP ou GitHub) conserve le `.env` du serveur, même si le paquet en contient un. Les autres fichiers `.env.*` de la version en service sont recopiés, sauf si le paquet fournit un fichier du même nom.
+
 ### Scripts
 Exécuter les scripts de `package.json`.
 
