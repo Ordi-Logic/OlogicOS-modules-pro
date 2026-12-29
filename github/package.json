@@ -1,0 +1,10 @@
+{
+  "name": "@ologicos/module-github",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "author": "Ordi-Logic",
+  "dependencies": {
+    "libsodium-wrappers": "^0.7.15"
+  }
+}

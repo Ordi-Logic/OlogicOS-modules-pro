@@ -1,0 +1,283 @@
+{
+  "module": {
+    "name": "GitHub",
+    "description": "Monitor and manage GitHub repositories: CI, pull requests, issues, releases, security.",
+    "fields": {
+      "instanceName": "Instance name",
+      "token": "Personal access token",
+      "owner": "Owner (account or organization)",
+      "repos": "Watched repositories",
+      "pollingIntervalSec": "Polling interval (seconds)",
+      "allowAdministration": "Allow administration"
+    }
+  },
+  "title": "GitHub",
+  "cancel": "Cancel",
+  "save": "Save",
+  "refresh": "Refresh",
+  "loading": "Loading…",
+  "empty": "No GitHub instance.",
+  "loadError": "Could not load data.",
+  "never": "No collection yet.",
+  "lastCollect": "Last collection: {{time}}",
+  "truncated": "List limited to the {{count}} most recently active repositories: set an owner or watched repositories.",
+  "missing": "Repositories not found or not accessible: {{names}}",
+  "collecting": "Collecting: {{done}} of {{total}} repositories.",
+  "search": "Search repositories",
+  "owner": "Owner",
+  "allOwners": "All owners",
+  "tabs": {
+    "repos": "Repositories",
+    "ci": "CI",
+    "pulls": "PRs and issues",
+    "releases": "Releases",
+    "security": "Security",
+    "admin": "Administration"
+  },
+  "header": {
+    "repos": "Repositories",
+    "ci": "Failing CI",
+    "pulls": "Open PRs",
+    "alerts": "Alerts"
+  },
+  "widget": {
+    "offline": "GitHub unreachable",
+    "ci": "Failing CI: {{count}}",
+    "pulls": "PRs: {{count}}",
+    "alerts": "Alerts: {{count}}",
+    "open": "Open"
+  },
+  "repos": {
+    "name": "Repository",
+    "visibility": "Visibility",
+    "branch": "Branch",
+    "issues": "Issues",
+    "pushed": "Last push",
+    "private": "Private",
+    "public": "Public",
+    "archived": "archived",
+    "partial": "partial data",
+    "manage": "Manage",
+    "empty": "No repository."
+  },
+  "ci": {
+    "workflow": "Workflow",
+    "result": "Result",
+    "rerun": "Rerun",
+    "rerunFailed": "Rerun failed",
+    "cancel": "Stop",
+    "empty": "No workflow.",
+    "status": {
+      "running": "Running",
+      "success": "Success",
+      "failure": "Failed",
+      "cancelled": "Cancelled",
+      "skipped": "Skipped",
+      "timed_out": "Timed out",
+      "startup_failure": "Startup failure",
+      "action_required": "Action required",
+      "neutral": "Neutral"
+    }
+  },
+  "pulls": {
+    "title": "Pull requests",
+    "author": "Author",
+    "opened": "Opened",
+    "draft": "draft",
+    "method": "Merge method",
+    "methods": {
+      "merge": "Merge commit",
+      "squash": "Squash",
+      "rebase": "Rebase"
+    },
+    "merge": "Merge",
+    "mergeTitle": "Merge the pull request",
+    "mergeText": "{{target}} will be merged into {{base}} ({{method}}).",
+    "empty": "No open pull request."
+  },
+  "issues": {
+    "title": "Title",
+    "body": "Body",
+    "create": "New issue",
+    "createBtn": "Create issue",
+    "chooseRepo": "Choose a repository",
+    "comment": "Comment",
+    "commentOn": "Comment on {{target}}",
+    "send": "Send",
+    "close": "Close",
+    "closeTitle": "Close the issue",
+    "closeText": "{{target}} will be closed.",
+    "empty": "No open issue."
+  },
+  "releases": {
+    "tag": "Tag",
+    "name": "Name",
+    "published": "Published",
+    "prerelease": "pre-release",
+    "empty": "No release."
+  },
+  "security": {
+    "kind": "Source",
+    "severity": "Severity",
+    "summary": "Summary",
+    "kinds": {
+      "dependabot": "Dependency",
+      "code": "Code scanning",
+      "secret": "Exposed secret"
+    },
+    "empty": "No open alert.",
+    "unavailable": "{{count}} repository(ies) without access to at least one alert source (disabled or missing permission)."
+  },
+  "admin": {
+    "disabled": "Administration is disabled for this instance: check “Allow administration” in its settings.",
+    "create": "New repository",
+    "createBtn": "Create repository",
+    "organization": "Organization (optional)",
+    "repo": "Repository to manage",
+    "settings": "Settings",
+    "save": "Save",
+    "fields": {
+      "description": "Description",
+      "private": "Private",
+      "hasIssues": "Issues",
+      "hasWiki": "Wiki",
+      "deleteBranchOnMerge": "Delete branch after merge"
+    },
+    "publicTitle": "Make the repository public",
+    "publicText": "All code and history of {{repo}} will be visible to everyone.",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archiveText": "{{repo}} will become read-only.",
+    "unarchiveText": "{{repo}} will be writable again.",
+    "protection": "Protection of branch {{branch}}",
+    "protected": "Protected branch",
+    "unprotected": "Branch not protected, or not enough rights to see it",
+    "reviews": "Required reviews",
+    "enforceAdmins": "Enforce for administrators",
+    "protect": "Protect branch",
+    "protectText": "Protection of {{branch}} ({{repo}}) will be updated.",
+    "unprotect": "Remove protection",
+    "unprotectText": "All protection of {{branch}} ({{repo}}) will be removed.",
+    "collaborators": "Direct collaborators",
+    "user": "GitHub username",
+    "permission": "Access level",
+    "permissions": {
+      "pull": "Read",
+      "triage": "Triage",
+      "push": "Write",
+      "maintain": "Maintain",
+      "admin": "Admin"
+    },
+    "addUser": "Grant access",
+    "addUserText": "{{user}} will get “{{permission}}” access to {{repo}}.",
+    "remove": "Remove",
+    "removeUserText": "{{user}} will lose access to {{repo}}.",
+    "secrets": "GitHub Actions secrets",
+    "secretName": "Secret name",
+    "secretValue": "Value",
+    "saveSecret": "Save secret",
+    "removeSecretText": "Secret {{name}} of {{repo}} will be deleted.",
+    "webhooks": "Webhooks",
+    "hookUrl": "Webhook URL (https)",
+    "hookEvents": "Events (push, release…)",
+    "hookSecret": "Signing secret (optional)",
+    "addHook": "Add webhook",
+    "addHookText": "{{repo}} will send its events to {{url}}.",
+    "removeHookText": "The webhook to {{host}} on {{repo}} will be deleted.",
+    "denied": "The token is not allowed to read this section."
+  },
+  "settings": {
+    "required": "Required",
+    "ownerFormat": "Invalid account or organization name",
+    "range": "Between {{min}} and {{max}}",
+    "secretUnchanged": "Unchanged",
+    "tokenHelp": "Fine-grained token (one owner) or classic token (every accessible repository).",
+    "ownerHelp": "Leave empty to watch every repository the token can access.",
+    "reposHelp": "Optional: owner/name, comma separated.",
+    "adminHelp": "Without this option, repository settings cannot be changed (creation, visibility, protections, access, secrets, webhooks).",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "testOk": "Signed in as {{login}} ({{type}}): {{count}} repositories ({{owners}}).",
+    "testFail": "Failed: {{reason}}",
+    "saveError": "Could not save."
+  },
+  "errors": {
+    "AUTH": "Token rejected or expired",
+    "FORBIDDEN": "Not enough rights on GitHub",
+    "SSO_REQUIRED": "Authorize the token for the organization's SSO",
+    "ORG_TOKEN_POLICY": "The organization does not allow this type of token",
+    "ADMIN_DISABLED": "Administration is disabled for this instance",
+    "NOT_FOUND": "Not found or not accessible",
+    "RATE_LIMIT": "GitHub API rate limit reached",
+    "TIMEOUT": "Timed out",
+    "CONNECT": "GitHub unreachable",
+    "not_mergeable": "Cannot merge (conflicts, missing checks or reviews)",
+    "conflict": "Conflicts with the current state",
+    "invalid_request": "Request rejected by GitHub",
+    "invalid_input": "Invalid value",
+    "invalid_repo": "Invalid repository name",
+    "invalid_owner": "Invalid owner",
+    "invalid_user": "Invalid GitHub username",
+    "invalid_branch": "Invalid branch name",
+    "invalid_secret_name": "Invalid secret name (the GITHUB_ prefix is reserved)",
+    "invalid_url": "An https URL without credentials is expected"
+  },
+  "events": {
+    "metrics": "Metrics collected",
+    "down": "GitHub unreachable",
+    "recovered": "GitHub recovered",
+    "ci": {
+      "failed": "Workflow failed",
+      "recovered": "Workflow recovered"
+    },
+    "pr": {
+      "opened": "Pull request opened",
+      "review-pending": "Pull request awaiting review"
+    },
+    "issue": {
+      "opened": "Issue opened"
+    },
+    "release": {
+      "published": "Release published"
+    },
+    "security": {
+      "alert": "Security alert"
+    },
+    "token": {
+      "expiring": "Token expiring",
+      "recovered": "Token renewed"
+    },
+    "action": "Repository action"
+  },
+  "eventDetails": {
+    "down": "{{error}}",
+    "ci.failed": "{{repo}}: {{workflow}} ({{branch}})",
+    "ci.recovered": "{{repo}}: {{workflow}}",
+    "pr.opened": "{{repo}} #{{number}} {{title}}",
+    "pr.review-pending": "{{repo}} #{{number}} {{title}}",
+    "issue.opened": "{{repo}} #{{number}} {{title}}",
+    "release.published": "{{repo}} {{tag}}",
+    "security.alert": "{{repo}} #{{number}} ({{severity}}) {{summary}}",
+    "token.expiring": "{{expiresOn}}"
+  },
+  "eventActions": {
+    "workflow.rerun": "Workflow rerun {{target}}",
+    "workflow.cancel": "Workflow stopped {{target}}",
+    "issue.create": "Issue created on {{target}}",
+    "issue.comment": "Comment on {{target}}",
+    "issue.close": "Issue closed {{target}}",
+    "pull.merge": "Merged {{target}}",
+    "repo.create": "Repository created {{target}}",
+    "repo.update": "Repository settings {{target}}",
+    "repo.archive": "Archived {{target}}",
+    "repo.unarchive": "Unarchived {{target}}",
+    "protection.set": "Branch protection {{target}}",
+    "protection.remove": "Protection removed {{target}}",
+    "collaborator.add": "Access granted {{target}}",
+    "collaborator.remove": "Access removed {{target}}",
+    "secret.set": "Secret saved {{target}}",
+    "secret.delete": "Secret deleted {{target}}",
+    "webhook.create": "Webhook added {{target}}",
+    "webhook.delete": "Webhook deleted {{target}}"
+  }
+}
