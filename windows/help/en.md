@@ -62,3 +62,6 @@ An unreachable host is shown as **Offline** with the date of the last data recei
 | Feature missing on the host | Run the preparation script again. |
 | Different fingerprint | Check the host. |
 | Unknown outcome | The install may have continued; check for updates again. |
+
+### Power off (MCP)
+The `windows_shutdown_host` tool powers the host off (administrators, human approval). With WinRM/JEA, **regenerate and rerun the JEA script** to allow `Stop-OlogicComputer`.

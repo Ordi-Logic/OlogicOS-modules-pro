@@ -144,6 +144,16 @@ export function reboot(ctx, instance) {
   });
 }
 
+export function shutdown(ctx, instance) {
+  return locked(instance.id, 'shutdown', async () => {
+    const fn = await invoke(ctx, normConfig(instance.config), 'Stop-OlogicComputer', {}, REBOOT_TIMEOUT_MS);
+    if (fn.errors.length || !fn.text.trim()) throw new WinError('SHUTDOWN_FAILED');
+    const r = json(fn.text);
+    if (r?.scheduled !== true) throw new WinError('SHUTDOWN_FAILED');
+    return { scheduled: true, delaySec: Number(r.delaySec) || 15 };
+  });
+}
+
 /** Recherche planifiée due ? */
 export function isDue(cache, everyMs, now = Date.now()) {
   if (!everyMs) return false;

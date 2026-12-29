@@ -356,6 +356,59 @@
       ]
     },
     {
+      "id": "ups",
+      "name": {
+        "fr": "Onduleur",
+        "en": "UPS"
+      },
+      "description": {
+        "fr": "Surveillance d'onduleur (NUT, SNMP), arrêt ordonné des machines et rallumage",
+        "en": "UPS monitoring (NUT, SNMP), ordered machine shutdown and power-on"
+      },
+      "version": "0.1.0",
+      "category": "monitoring",
+      "minCoreVersion": null,
+      "singleton": false,
+      "interactions": [
+        {
+          "module": "linux-host-monitor",
+          "note": {
+            "fr": "Éteint les hôtes Linux",
+            "en": "Powers off Linux hosts"
+          }
+        },
+        {
+          "module": "network-scanner",
+          "note": {
+            "fr": "Rallume les machines par Wake-on-LAN",
+            "en": "Powers machines back on with Wake-on-LAN"
+          }
+        },
+        {
+          "module": "proxmox-ve",
+          "note": {
+            "fr": "Arrête les VM, les conteneurs et les nœuds",
+            "en": "Shuts down VMs, containers and nodes"
+          }
+        },
+        {
+          "module": "truenas",
+          "note": {
+            "fr": "Éteint le serveur TrueNAS",
+            "en": "Powers off the TrueNAS server"
+          }
+        },
+        {
+          "module": "windows",
+          "note": {
+            "fr": "Éteint les hôtes Windows",
+            "en": "Powers off Windows hosts"
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
       "id": "vmware-esxi",
       "name": {
         "fr": "VMware ESXi",
@@ -384,7 +437,7 @@
         "fr": "Supervision sans agent de serveurs et postes Windows (WinRM HTTPS + JEA ou OpenSSH).",
         "en": "Agentless monitoring of Windows servers and workstations (WinRM HTTPS + JEA or OpenSSH)."
       },
-      "version": "1.2.1",
+      "version": "1.3.0",
       "category": "system",
       "minCoreVersion": "0.36.0",
       "singleton": false,

@@ -55,6 +55,11 @@ if ($AutoReboot -and $installResult.RebootRequired) {
 if ($LASTEXITCODE -ne 0) { throw 'OlogicRebootFailed' }
 @{ scheduled = $true; delaySec = 15 } | ConvertTo-Json -Compress
 `,
+  'Stop-OlogicComputer': `
+& "$env:SystemRoot\\System32\\shutdown.exe" /s /f /t 15 /d p:0:0 /c 'OlogicOS'
+if ($LASTEXITCODE -ne 0) { throw 'OlogicShutdownFailed' }
+@{ scheduled = $true; delaySec = 15 } | ConvertTo-Json -Compress
+`,
   // Cmdlets qualifiées par leur module : en session restreinte, des fonctions mandataires masquent Select-Object et consorts.
   // Toujours un objet en sortie : une requête en échec (-ErrorAction Stop) ne doit pas se lire « liste vide ».
   'Get-OlogicScheduledTasks': String.raw`
