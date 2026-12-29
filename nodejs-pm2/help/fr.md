@@ -58,6 +58,7 @@ Un projet peut être exposé par Traefik et monté comme stockage dans le gestio
 | Droits root ou sudo requis | Utilisez un compte avec sudo sans mot de passe. |
 | Outil manquant | Onglet **Hôte**. |
 | Application ne reste pas en ligne | La version précédente est rétablie : lisez les journaux. |
+| Déployée, mais ne démarre pas | Nouvelle application : elle est conservée. Complétez son `.env`, puis redémarrez-la. |
 | Port déjà utilisé | Un port distinct par projet. |
 | Archive refusée | Retirez liens symboliques et chemins dangereux. |
 | Dépôt introuvable | Vérifiez l'adresse ; pour un dépôt privé, l'accès du jeton. |

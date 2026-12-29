@@ -36,6 +36,7 @@ export function startOperation(ctx, instance, { kind, app = null, by = null }, f
     try {
       const result = await fn({ step, write });
       op.status = 'ok';
+      if (result?.started === false) op.code = 'NOT_STARTED'; // réussie, avec réserve
       return { ok: true, ...result };
     } catch (e) {
       op.status = 'failed'; op.code = e.code ?? 'error';

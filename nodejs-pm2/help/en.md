@@ -58,5 +58,6 @@ A project can be exposed through Traefik and mounted as storage in the file mana
 | Root or sudo rights required | Use an account with passwordless sudo. |
 | Missing tool | **Host** tab. |
 | App does not stay online | The previous version is restored: read the logs. |
+| Deployed, but does not start | New application: it is kept. Fill in its `.env`, then restart it. |
 | Port already in use | One distinct port per project. |
 | Archive refused | Remove symlinks and dangerous paths. |

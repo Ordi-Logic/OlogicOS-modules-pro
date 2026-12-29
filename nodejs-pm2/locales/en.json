@@ -214,6 +214,7 @@
     "app-restart-loop": "Restart loop",
     "deploy-succeeded": "Deployment succeeded",
     "deploy-failed": "Deployment failed",
+    "deploy-not-started": "Application deployed but not started",
     "rolled-back": "Rolled back",
     "action": "Application action"
   },
@@ -240,6 +241,7 @@
     "BUILD_FAILED": "Build failed",
     "SCRIPT_FAILED": "The script failed",
     "UNHEALTHY": "The application does not stay online: previous version restored",
+    "NOT_STARTED": "Deployed, but the application does not start: configure it (.env), then restart it",
     "NOT_FOUND": "Not found",
     "operation_in_progress": "An operation is already running",
     "not_deployed": "Application not deployed",

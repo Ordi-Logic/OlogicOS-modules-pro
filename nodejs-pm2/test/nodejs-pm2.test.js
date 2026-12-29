@@ -258,6 +258,18 @@ test('déploiement : archive refusée avant tout envoi ; application instable �
   assert.ok(switches[1].includes(OLD), 'retour sur la version précédente');
 });
 
+test('application neuve qui ne démarre pas : conservée, ni retour arrière ni suppression', async () => {
+  const { ssh, op, call, wait } = await setup();
+  const exec = ssh.exec;
+  ssh.exec = async (t, command, o) => (command.includes('readlink') && !command.includes('readdirSync') ? { code: 0, stdout: '', stderr: '' } : exec(t, command, o));
+  ssh.w.status = 'errored';
+  const r = await wait(await call('POST', '/apps/web/deploy', { ...op, 'content-type': 'application/octet-stream' }, makeZip([{ name: 'package.json', data: '{}' }])));
+  assert.deepEqual([r.status, r.code], ['ok', 'NOT_STARTED'], r.log);
+  const commands = ssh.w.calls.map((c) => c.command);
+  assert.equal(commands.filter((c) => c.includes('ln -sfn')).length, 1);
+  assert.ok(!commands.some((c) => /^rm -rf |rm -f .*current/.test(c)), 'rien n’est supprimé');
+});
+
 test('préparation automatique : installation lancée une seule fois, échec non relancé sans « Réessayer »', async () => {
   const { ssh, viewer, op, call } = await setup();
   const exec = ssh.exec;

@@ -214,6 +214,7 @@
     "app-restart-loop": "Boucle de redémarrage",
     "deploy-succeeded": "Déploiement réussi",
     "deploy-failed": "Déploiement en échec",
+    "deploy-not-started": "Application déployée mais non démarrée",
     "rolled-back": "Retour à une version précédente",
     "action": "Action sur une application"
   },
@@ -240,6 +241,7 @@
     "BUILD_FAILED": "La construction a échoué",
     "SCRIPT_FAILED": "Le script a échoué",
     "UNHEALTHY": "L'application ne reste pas en ligne : version précédente rétablie",
+    "NOT_STARTED": "Déployée, mais l'application ne démarre pas : configurez-la (.env) puis redémarrez-la",
     "NOT_FOUND": "Introuvable",
     "operation_in_progress": "Une opération est déjà en cours",
     "not_deployed": "Application non déployée",

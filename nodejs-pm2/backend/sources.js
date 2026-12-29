@@ -28,16 +28,17 @@ async function load(ctx, instance, app, { repo, ref, sha, token }, io, { isNew }
   io.step('validate');
   assertNodeProject(pkg, inspectZip(zip).files);
   if (isNew) await forgetSource(ctx, instance, app);
-  let release;
+  let done;
   try {
-    ({ release } = await A.deploy(ctx, instance, app, zip, io, { defaults: pkg.scripts?.build ? { buildScript: 'build' } : {} }));
+    (done = await A.deploy(ctx, instance, app, zip, io, { defaults: pkg.scripts?.build ? { buildScript: 'build' } : {} }));
   } catch (e) {
     // Comme pour un modèle : un premier chargement en échec ne laisse rien sur la cible.
     if (isNew) await run(ctx, instance, `rm -rf ${q(`${normConfig(instance.config).baseDir}/${app}`)}`, { allowFail: true }).catch(() => {});
     throw e;
   }
+  const { release } = done;
   try { await saveSource(ctx, instance, app, { repo, ref, sha, release, token }); } catch { io.write('source: not saved\n'); }
-  return { app, release, repo, ref, sha };
+  return { ...done, repo, ref, sha };
 }
 
 /** Contrôles immédiats (400/409) puis travail à exécuter dans une opération. */

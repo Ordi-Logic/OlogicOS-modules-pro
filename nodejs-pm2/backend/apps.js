@@ -97,7 +97,8 @@ export const keepEnvScript = (previous) => (previous ? `p=${q(`../${previous}`)}
 if [ -f "$p/.env" ] && [ ! -L "$p/.env" ] && [ -s "$p/.env" ] && [ "$p/.env" -nt ../../shared/.env ]; then cp "$p/.env" ../../shared/.env; fi
 for f in "$p"/.env.*; do if [ -f "$f" ] && [ ! -e "\${f##*/}" ]; then cp -p "$f" "\${f##*/}"; fi; done` : '');
 
-/** Déploie une archive (Buffer) ou les fichiers d'un modèle (`{ files }`) ; en cas d'échec, l'application reste (ou revient) sur la version précédente. */
+/** Déploie une archive (Buffer) ou les fichiers d'un modèle (`{ files }`) ; en cas d'échec, l'application reste (ou revient) sur la version précédente.
+ * Une application neuve qui ne démarre pas est conservée telle quelle (`started: false`) : elle peut attendre sa configuration. */
 export async function deploy(ctx, instance, app, source, { step, write }, { defaults } = {}) {
   const meta = Buffer.isBuffer(source) ? inspectZip(source) : null;
   const dir = dirOf(instance, app);
@@ -163,6 +164,11 @@ rm -rf ${q(p)} && mkdir -p "$(dirname ${q(p)})" && ln -s ${q(`${dir}/shared/${p}
     step('health');
     await checkHealth(ctx, instance, app, settings);
   } catch (e) {
+    if (switched && !previous && (e.code === 'UNHEALTHY' || e.code === 'PM2_FAILED')) {
+      write('\nThe application did not start. It is kept: configure it (.env), then restart it.\n');
+      emit(ctx, instance, 'deploy-not-started', { app, release: id, code: e.code }, 'warning');
+      return { app, release: id, started: false };
+    }
     if (switched) {
       step('rollback');
       try {
