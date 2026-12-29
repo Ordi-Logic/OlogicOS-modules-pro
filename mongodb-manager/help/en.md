@@ -52,7 +52,7 @@ The explorer and actions are reserved for administrators and operators. Database
 | Thresholds: lag (s), pool (%), slow operation (s) | 10, 85 and 2. |
 
 ## Troubleshooting
-- **Unavailable**: `mongodump` and `mongorestore` (package `mongodb-database-tools`) must be installed where OlogicOS runs (shipped in the amd64 Docker image).
+- **Unavailable**: `mongodump` and `mongorestore` (package `mongodb-database-tools`) must be installed where OlogicOS runs (shipped in the amd64 Docker image; the install script tries to add them for local installs). Otherwise, install the package from the official MongoDB repository and retry.
 - **Read-only mode active**: disable it on the instance if needed.
 - **Index error**: conflict with an existing index or invalid specification.
 - **COLLSCAN**: create an index on the filtered fields.
