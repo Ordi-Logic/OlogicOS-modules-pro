@@ -365,9 +365,9 @@
         "fr": "Surveillance d'onduleur (NUT, SNMP), arrêt ordonné des machines et rallumage",
         "en": "UPS monitoring (NUT, SNMP), ordered machine shutdown and power-on"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "category": "monitoring",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.46.0",
       "singleton": false,
       "interactions": [
         {
