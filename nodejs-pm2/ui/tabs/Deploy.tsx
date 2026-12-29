@@ -6,19 +6,36 @@ import OpOutput from '../OpOutput';
 
 const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const TEMPLATES = ['http', 'express', 'empty'] as const;
+type Source = 'zip' | 'template' | 'github';
 
 export default function Deploy({ instanceId, app, canAct, onChanged }: { instanceId: string; app: App | null; canAct: boolean; onChanged: () => void }) {
   const { t } = useTranslation('mod:nodejs-pm2');
   const [name, setName] = useState(app?.name ?? '');
   const [file, setFile] = useState<File | null>(null);
-  const [source, setSource] = useState<'zip' | 'template'>('zip');
+  const [source, setSource] = useState<Source>(app?.source ? 'github' : 'zip');
+  const [repo, setRepo] = useState(app?.source?.repo ?? '');
+  const [gitRef, setGitRef] = useState(app?.source?.ref ?? '');
+  const [token, setToken] = useState('');
+  const [upToDate, setUpToDate] = useState(false);
+  const [sending, setSending] = useState(false);
   const [template, setTemplate] = useState<string>(TEMPLATES[0]);
   const [pct, setPct] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const { op, start, running } = useOperation(instanceId, onChanged);
-  const busy = running || pct !== null;
+  const busy = running || sending || pct !== null;
 
   const fromTemplate = !app && source === 'template';
+  const sources: Source[] = app ? ['zip', 'github'] : ['zip', 'template', 'github'];
+  /** Chargement ou mise à jour depuis GitHub ; le jeton saisi n'est pas gardé dans la page. */
+  const github = async (path: string, json: Record<string, string>) => {
+    setErr(null); setUpToDate(false); setSending(true);
+    try {
+      const r = await apiFetch<{ operationId?: string; upToDate?: boolean }>(`${appBase(instanceId, name)}${path}`, { method: 'POST', json: { ...json, ...(token ? { token } : {}) } });
+      setToken('');
+      if (r.operationId) start(r.operationId); else setUpToDate(!!r.upToDate);
+    } catch (e) { setErr(errCode(e)); }
+    setSending(false);
+  };
   const create = async () => {
     setErr(null);
     try { start((await apiFetch<{ operationId: string }>(`${base(instanceId)}/apps`, { method: 'POST', json: { app: name, template } })).operationId); }
@@ -42,10 +59,16 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
 
   return (
     <div className="flex flex-col gap-3">
-      {!app && (
-        <div className="flex flex-wrap gap-4 text-sm">{(['zip', 'template'] as const).map((s) => (
-          <label key={s} className="flex items-center gap-2"><input type="radio" name="pm-source" checked={source === s} disabled={busy} data-testid={`pm-source-${s}`} onChange={() => setSource(s)} />{t(`deploy.source.${s}`)}</label>))}</div>)}
-      <p className="text-xs text-hud-muted">{t(fromTemplate ? 'deploy.templateHint' : 'deploy.hint')}</p>
+      {app?.source && (
+        <div className="flex flex-wrap items-center gap-3 rounded border border-hud-border p-2 text-sm" data-testid="pm-github-source">
+          <span>{t('deploy.github.current')}</span>
+          <span className="font-mono">{app.source.repo} · {app.source.ref} @ {app.source.sha.slice(0, 7)}</span>
+          <Button variant="primary" data-testid="pm-github-update" disabled={!canAct || busy} onClick={() => void github('/github/update', {})}>{t('deploy.github.update')}</Button>
+          {upToDate && <span role="status" className="text-hud-ok">{t('deploy.github.upToDate')}</span>}
+        </div>)}
+      <div className="flex flex-wrap gap-4 text-sm">{sources.map((s) => (
+        <label key={s} className="flex items-center gap-2"><input type="radio" name="pm-source" checked={source === s} disabled={busy} data-testid={`pm-source-${s}`} onChange={() => setSource(s)} />{t(`deploy.source.${s}`)}</label>))}</div>
+      <p className="text-xs text-hud-muted">{t(fromTemplate ? 'deploy.templateHint' : source === 'github' ? 'deploy.github.hint' : 'deploy.hint')}</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.name')}</span>
           <input className={inputClass} value={name} disabled={!!app || busy} data-testid="pm-deploy-name" onChange={(e) => setName(e.target.value)} />
@@ -56,6 +79,14 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
               {TEMPLATES.map((k) => <option key={k} value={k}>{t(`deploy.templates.${k}`)}</option>)}
             </select></label>
           <Button variant="primary" data-testid="pm-deploy-create" disabled={!canAct || busy || !NAME.test(name)} onClick={() => void create()}>{t('deploy.create')}</Button>
+        </>) : source === 'github' ? (<>
+          <label className="flex min-w-64 flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.repo')}</span>
+            <input className={inputClass} value={repo} disabled={busy} placeholder="https://github.com/owner/repo" data-testid="pm-github-repo" onChange={(e) => setRepo(e.target.value)} /></label>
+          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.ref')}</span>
+            <input className={inputClass} value={gitRef} disabled={busy} placeholder={t('deploy.github.refDefault')} data-testid="pm-github-ref" onChange={(e) => setGitRef(e.target.value)} /></label>
+          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.token')}</span>
+            <input type="password" autoComplete="new-password" className={inputClass} value={token} disabled={busy} placeholder={t(app?.source?.hasToken ? 'deploy.github.tokenKept' : 'deploy.github.tokenPrivate')} data-testid="pm-github-token" onChange={(e) => setToken(e.target.value)} /></label>
+          <Button variant="primary" data-testid="pm-github-load" disabled={!canAct || busy || !repo.trim() || !NAME.test(name)} onClick={() => void github('/github', { repo: repo.trim(), ...(gitRef.trim() ? { ref: gitRef.trim() } : {}) })}>{t('deploy.github.load')}</Button>
         </>) : (<>
           <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.file')}</span>
             <input type="file" accept=".zip,application/zip" className="text-sm" data-testid="pm-deploy-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>

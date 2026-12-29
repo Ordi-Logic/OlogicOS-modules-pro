@@ -26,6 +26,8 @@ import { q, commandFor } from '../backend/runner.js';
 import { normConfig, hostPortOf, publishedPorts, MASK } from '../backend/validate.js';
 import { dockerfile, dockerRunScript, containerSpec } from '../backend/provision.js';
 import { track, stateOf } from '../backend/status.js';
+import { parseRepo, downloadZip } from '../backend/github.js';
+import { assertNodeProject } from '../backend/sources.js';
 
 const cleanups = [];
 afterEach(async () => { while (cleanups.length) await cleanups.pop()(); });
@@ -117,7 +119,7 @@ test('alertes : une transition = un événement', () => {
 const ENV = 'GREETING=salut-secret\n';
 const OLD = '20260101-000000-abcd';
 function fakeSsh() {
-  const w = { calls: [], env: ENV, status: 'online' };
+  const w = { calls: [], env: ENV, status: 'online', current: OLD };
   return {
     w,
     exec: async (_target, command, { stdin } = {}) => {
@@ -126,10 +128,12 @@ function fakeSsh() {
       if (command.includes('readdirSync(base')) {
         stdout = JSON.stringify({ node: 'v24.0.0', pm2: '6.0.0', error: null,
           processes: [{ name: 'web', status: w.status, mode: 'cluster', restarts: 0, cpu: 1, memory: 10, pid: 1 }],
-          apps: [{ name: 'web', current: OLD, releases: [OLD], version: '1.0.0', settings: { entry: 'server.js', healthDelaySec: 2 }, scripts: [{ name: 'hello', command: 'echo x' }] }] });
+          apps: [{ name: 'web', current: w.current, releases: [OLD], version: '1.0.0', settings: { entry: 'server.js', healthDelaySec: 2 }, scripts: [{ name: 'hello', command: 'echo x' }] }] });
       } else if (command.includes('.env') && command.includes('cat ') && !stdin) stdout = w.env;
       else if (command.includes('readlink')) stdout = `releases/${OLD}\n`;
       else if (command.includes('shared/.env.tmp')) w.env = String(stdin);
+      const switched = /ln -sfn .*?releases\/(\d{8}-\d{6}-[a-f0-9]{4})/.exec(command);
+      if (switched) w.current = switched[1];
       return { code: 0, stdout, stderr: '' };
     },
     hostKey: async () => ({ sha256: 'SHA256:abc' }), shellQuote: q, close() {},
@@ -155,13 +159,13 @@ function fakeDb() {
   } };
 }
 
-async function setup({ db } = {}) {
+async function setup({ db, rest } = {}) {
   const ssh = fakeSsh();
   const repos = memoryRepos();
   const pw = await hashPassword('correct-horse');
   for (const role of ['admin', 'operator', 'viewer']) await repos.users.create({ email: `${role}@x.io`, passwordHash: pw, role });
   const config = loadConfig({ JWT_SECRET: 'x'.repeat(40), LOG_LEVEL: 'silent', SCHEDULER_ENABLED: 'false' });
-  const app = await buildServer({ withDb: false, repos, db, config, crypto: createCrypto({ masterKey: 'e'.repeat(64) }), connectorOverrides: { ssh } });
+  const app = await buildServer({ withDb: false, repos, db, config, crypto: createCrypto({ masterKey: 'e'.repeat(64) }), connectorOverrides: { ssh, ...(rest ? { rest } : {}) } });
   cleanups.push(() => app.close());
   const login = async (role) => ({ authorization: `Bearer ${(await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: `${role}@x.io`, password: 'correct-horse' } })).json().accessToken}` });
   const [admin, op, viewer] = [await login('admin'), await login('operator'), await login('viewer')];
@@ -383,4 +387,113 @@ test('sortie des opérations : codes couleur retirés, même coupés entre deux 
   });
   await op.done;
   assert.equal(op.log, '[PM2][WARN] démarrage\n│ online\n');
+});
+
+// ── Chargement depuis GitHub ────────────────────────────────────────────────────────────────
+const TOKEN = `github_pat_${'a'.repeat(40)}`;
+const ARCHIVE = 'https://codeload.github.com/o/r/legacy.zip/x?token=temporaire';
+
+/** Faux GitHub : mêmes statuts, redirection vers codeload comprise. */
+function fakeGithub() {
+  const g = { calls: [], sha: 'a'.repeat(40), pkg: { scripts: { start: 'node server.js', build: 'tsc' } }, private: true, location: ARCHIVE };
+  const reply = (status, body, headers = {}) => ({ status, ok: status >= 200 && status < 300, headers, body });
+  return {
+    g,
+    request: async ({ url, headers }) => {
+      g.calls.push({ url, auth: headers.authorization ?? null });
+      if (url === ARCHIVE) return reply(200, makeZip([{ name: 'o-r-abc/package.json', data: JSON.stringify(g.pkg) }, { name: 'o-r-abc/server.js' }]));
+      if (g.private && headers.authorization !== `Bearer ${TOKEN}`) return reply(404, {});
+      if (url.endsWith('/repos/o/r')) return reply(200, { default_branch: 'main' });
+      if (url.includes('/commits/')) return url.endsWith('/commits/absente') ? reply(422, '') : reply(200, g.sha);
+      if (url.includes('/contents/')) return reply(200, JSON.stringify(g.pkg));
+      return reply(302, Buffer.alloc(0), { location: g.location });
+    },
+  };
+}
+
+test('GitHub : adresses acceptées ou refusées, projet Node.js reconnu', () => {
+  assert.deepEqual(parseRepo('o/r'), { repo: 'o/r', ref: null });
+  assert.deepEqual(parseRepo('https://github.com/o/r.git/'), { repo: 'o/r', ref: null });
+  assert.deepEqual(parseRepo('https://github.com/o/r/tree/feature/x'), { repo: 'o/r', ref: 'feature/x' });
+  assert.equal(parseRepo('https://github.com/o/r/tree/dev', 'v1.0').ref, 'v1.0');
+  for (const bad of ['', 'o', 'o/..', 'https://evil.example/o/r', 'http://github.com/o/r', 'git@github.com:o/r.git', 'o/r/blob/main', 'o/r?x=1']) assert.throws(() => parseRepo(bad), { code: 'invalid_repo' }, bad);
+  for (const bad of ['a..b', '-x', 'a b', 'a?b']) assert.throws(() => parseRepo('o/r', bad), { code: 'invalid_ref' }, bad);
+  assertNodeProject({ main: 'server' }, ['server.js']);
+  assertNodeProject({ scripts: { start: 'next start' } }, []);
+  assertNodeProject({ main: 'dist/i.js', scripts: { build: 'tsc' } }, ['src/i.ts']);
+  for (const pkg of [{}, { scripts: { build: 'vite build' } }, { main: '../x.js' }]) assert.throws(() => assertNodeProject(pkg, ['src/a.js']), { code: 'not_node_project' });
+});
+
+test('GitHub : redirection vers un autre hôte refusée, jeton jamais transmis à l’archive', async () => {
+  const rest = fakeGithub();
+  const get = () => downloadZip({ connectors: { rest } }, { repo: 'o/r', sha: rest.g.sha, token: TOKEN });
+  await get();
+  assert.deepEqual(rest.g.calls.map((c) => c.auth), [`Bearer ${TOKEN}`, null]);
+  for (const location of ['https://evil.example/x.zip', 'http://codeload.github.com/x', 'nimporte']) {
+    rest.g.location = location;
+    await assert.rejects(get(), { code: 'github_unreachable' }, location);
+  }
+});
+
+test('GitHub : dépôt renommé suivi sur l’API seulement', async () => {
+  const rest = fakeGithub();
+  const request = rest.request;
+  let to = 'https://api.github.com/repositories/1/zipball/x';
+  rest.request = async (o) => (o.url.includes('/repos/o/ancien/') ? { status: 301, ok: false, headers: { location: to }, body: Buffer.alloc(0) } : request(o));
+  const get = () => downloadZip({ connectors: { rest } }, { repo: 'o/ancien', sha: rest.g.sha, token: TOKEN });
+  await get();
+  assert.deepEqual(rest.g.calls.map((c) => c.auth), [`Bearer ${TOKEN}`, null]);
+  rest.g.calls.length = 0;
+  to = 'https://evil.example/repositories/1';
+  await assert.rejects(get(), { code: 'github_unreachable' });
+  assert.equal(rest.g.calls.length, 0, 'le jeton ne part pas vers un autre hôte');
+});
+
+test('GitHub : dépôt privé chargé, jeton scellé et jamais exposé, mise à jour, source oubliée après un ZIP', async () => {
+  const db = fakeDb();
+  const rest = fakeGithub();
+  const { ssh, admin, op, viewer, call, wait } = await setup({ db, rest });
+  const load = (headers, payload) => call('POST', '/apps/web/github', headers, payload);
+  const update = (payload = {}) => call('POST', '/apps/web/github/update', op, payload);
+  const source = async () => (await call('GET', '/overview', admin)).json().apps[0].source;
+
+  assert.equal((await load(viewer, { repo: 'o/r' })).statusCode, 403);
+  assert.equal((await load(op, { repo: 'https://evil.example/o/r' })).statusCode, 400);
+  assert.equal((await update()).statusCode, 409, 'aucune source mémorisée');
+  assert.equal((await wait(await load(op, { repo: 'o/r' }))).code, 'repo_not_found', 'privé sans jeton');
+
+  const done = await wait(await load(op, { repo: 'o/r', token: TOKEN }));
+  assert.equal(done.status, 'ok', `${done.code} ${done.log}`);
+  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, hasToken: true });
+  const commands = ssh.w.calls.map((c) => c.command).join('\n');
+  assert.match(commands, /npm run .*build/, 'script de construction détecté');
+  const exposed = [done.log, commands, ...ssh.w.calls.map((c) => String(c.stdin ?? '')), (await call('GET', '/overview', admin)).body].join('\n');
+  assert.ok(!exposed.includes(TOKEN) && !exposed.includes('temporaire'));
+  assert.ok(!JSON.stringify(await db.collection('mod_nodejs-pm2_sources').find({}).toArray()).includes(TOKEN));
+
+  assert.equal((await update()).json().upToDate, true);
+  rest.g.sha = 'b'.repeat(40);
+  assert.equal((await wait(await update())).status, 'ok');
+  assert.equal((await source()).sha, rest.g.sha);
+
+  // Le jeton mémorisé ne suit pas un changement de dépôt.
+  rest.g.calls.length = 0;
+  await wait(await load(op, { repo: 'o/autre' }));
+  assert.ok(rest.g.calls.length && rest.g.calls.every((c) => c.auth === null));
+
+  const zip = makeZip([{ name: 'package.json', data: '{}' }]);
+  assert.equal((await wait(await call('POST', '/apps/web/deploy', { ...op, 'content-type': 'application/octet-stream' }, zip))).status, 'ok');
+  assert.equal(await source(), null);
+});
+
+test('GitHub : dépôt non Node.js refusé sans aucune écriture sur la cible', async () => {
+  const rest = fakeGithub();
+  rest.g.private = false;
+  rest.g.pkg = { name: 'site' };
+  const { ssh, op, call, wait } = await setup({ db: fakeDb(), rest });
+  const run = async (payload) => wait(await call('POST', '/apps/neuf/github', op, payload));
+  assert.equal((await run({ repo: 'o/r', ref: 'absente' })).code, 'invalid_ref');
+  // Le faux dépôt contient server.js, pas index.js : ni point d'entrée ni script de démarrage.
+  assert.equal((await run({ repo: 'o/r' })).code, 'not_node_project');
+  assert.ok(!ssh.w.calls.some((c) => /mkdir|cat >|unzip|rm -rf/.test(c.command)));
 });

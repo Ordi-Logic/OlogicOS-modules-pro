@@ -3,6 +3,8 @@ import * as A from './apps.js';
 import { startOperation } from './ops.js';
 import { listEnv, applyEntries } from './envfile.js';
 import { PmError, envKey } from './validate.js';
+import { prepareGithub, prepareUpdate } from './sources.js';
+import { publicSources } from './source-store.js';
 
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e.code ?? 'error'); } };
 const brief = (p) => ({ name: p.name, status: p.status, mode: p.mode, pid: p.pid, cpuPct: p.cpu, memoryMB: Math.round(p.memory / 1048576), restarts: p.restarts, uptimeSec: p.uptime ? Math.round((Date.now() - p.uptime) / 1000) : null, port: p.port, nodeVersion: p.nodeVersion });
@@ -18,7 +20,8 @@ export const getStatus = (_a, ctx) => guard(async () => {
 });
 export const listApps = (_a, ctx) => guard(async () => {
   const o = await A.overview(ctx, ctx.instance);
-  return { instanceId: ctx.instance.id, apps: o.apps.map((a) => ({ name: a.name, version: a.version, currentRelease: a.current, releases: a.releases, scripts: a.scripts.map((s) => s.name), launch: a.settings && { type: a.settings.type, entry: a.settings.entry, execMode: a.settings.execMode, instances: a.settings.instances } })) };
+  const sources = await publicSources(ctx, ctx.instance);
+  return { instanceId: ctx.instance.id, apps: o.apps.map((a) => ({ source: sources.get(a.name) ?? null, name: a.name, version: a.version, currentRelease: a.current, releases: a.releases, scripts: a.scripts.map((s) => s.name), launch: a.settings && { type: a.settings.type, entry: a.settings.entry, execMode: a.settings.execMode, instances: a.settings.instances } })) };
 });
 export const getLogs = (args, ctx) => guard(async () => ({ instanceId: ctx.instance.id, name: args.name, untrusted: true, ...(await A.logs(ctx, ctx.instance, args.name, Math.min(Number(args.lines) || 100, 300))) }));
 export const listEnvKeys = (args, ctx) => guard(async () => ({ instanceId: ctx.instance.id, app: args.app, keys: listEnv(await A.readEnv(ctx, ctx.instance, args.app)).map((e) => e.key) }));
@@ -46,3 +49,13 @@ export const setEnv = (args, ctx) => guard(async () => {
 export const createApp = (args, ctx) => guard(() => operation(ctx, 'create', args.app, (io) => A.createApp(ctx, ctx.instance, args.app, args.template, io)));
 export const installApp = (args, ctx) => guard(() => operation(ctx, 'install', args.app, (io) => A.installDeps(ctx, ctx.instance, args.app, io)));
 export const mountApp = (args, ctx) => guard(async () => ({ instanceId: ctx.instance.id, ...(await A.mount(ctx, ctx.instance, args.app, args.enabled)) }));
+// Jamais de jeton par l'IA : dépôt public, ou source déjà mémorisée depuis l'interface.
+export const deployGithub = (args, ctx) => guard(async () => {
+  const work = await prepareGithub(ctx, ctx.instance, args.app, { repo: args.repo, ref: args.ref });
+  return operation(ctx, 'github', args.app, work);
+});
+export const updateGithub = (args, ctx) => guard(async () => {
+  const update = await prepareUpdate(ctx, ctx.instance, args.app);
+  if (update.upToDate) return { instanceId: ctx.instance.id, app: args.app, upToDate: true, sha: update.sha };
+  return operation(ctx, 'github', args.app, update.run);
+});

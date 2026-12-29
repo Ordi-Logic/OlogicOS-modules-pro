@@ -1,12 +1,13 @@
 {
   "id": "nodejs-pm2",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
   "icon": "box",
   "category": "admin",
   "connectors": [
+    "rest",
     "ssh",
     "docker"
   ],
@@ -207,6 +208,34 @@
             "app",
             "template"
           ]
+        }
+      },
+      {
+        "name": "nodejs_pm2_deploy_github",
+        "description": "Charge un projet Node.js depuis un dépôt GitHub public (nouveau projet ou nouvelle source), le vérifie, l'installe et le lance. Un dépôt privé se charge une première fois depuis l'interface du module (jeton).",
+        "handler": "deployGithub",
+        "destructive": true,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "app": { "type": "string", "maxLength": 40 },
+            "repo": { "type": "string", "maxLength": 300, "description": "owner/repo or https://github.com/owner/repo" },
+            "ref": { "type": "string", "maxLength": 200, "description": "Branch, tag or commit SHA; default branch when omitted" }
+          },
+          "required": ["app", "repo"]
+        }
+      },
+      {
+        "name": "nodejs_pm2_update_github",
+        "description": "Redéploie la dernière version de la source GitHub mémorisée d'un projet (dépôt privé compris) ; ne fait rien s'il est à jour.",
+        "handler": "updateGithub",
+        "destructive": true,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "app": { "type": "string", "maxLength": 40 } },
+          "required": ["app"]
         }
       },
       {
@@ -466,6 +495,18 @@
   },
   "copilot": {
     "recipes": [
+      {
+        "id": "node-app-github",
+        "description": "Load a Node.js project from a GitHub repository, or update it to the latest commit",
+        "triggers": ["déployer depuis github", "charger un projet github", "mettre à jour l'application depuis github", "deploy from github", "deploy a github repository", "update the app from github"],
+        "tools": ["nodejs_pm2_list_apps", "nodejs_pm2_deploy_github", "nodejs_pm2_update_github", "nodejs_pm2_get_logs"],
+        "steps": [
+          "Pick the host (`ologicos_list_instances`, ask if several) and call `nodejs_pm2_list_apps`: a project with a `source` is updated with `nodejs_pm2_update_github`.",
+          "Otherwise ask for the repository (and branch) and call `nodejs_pm2_deploy_github`.",
+          "Private repository: never ask for the token in chat; tell the user to load it once from the module (Deploy tab, From GitHub).",
+          "On failure, read the operation output; after a successful start, check `nodejs_pm2_get_logs`."
+        ]
+      },
       {
         "id": "node-app-create",
         "description": "Create a new Node.js project from a template and optionally mount it in the file manager",

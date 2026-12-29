@@ -75,7 +75,8 @@
     "confirmRollback": "Put release {{release}} back into service?",
     "source": {
       "zip": "Upload a ZIP",
-      "template": "From a template"
+      "template": "From a template",
+      "github": "From GitHub"
     },
     "template": "Template",
     "templates": {
@@ -84,7 +85,20 @@
       "empty": "Empty project"
     },
     "create": "Create project",
-    "templateHint": "The project is created on the machine, its dependencies are installed and it is started."
+    "templateHint": "The project is created on the machine, its dependencies are installed and it is started.",
+    "github": {
+      "hint": "The server downloads the repository and checks that it is a Node.js project (package.json at the root). Private repository: read-only GitHub token, stored encrypted for updates.",
+      "repo": "GitHub repository",
+      "ref": "Branch, tag or commit",
+      "refDefault": "Default branch",
+      "token": "GitHub token",
+      "tokenPrivate": "Private repository only",
+      "tokenKept": "Unchanged (stored token)",
+      "load": "Load project",
+      "current": "GitHub source",
+      "update": "Update",
+      "upToDate": "Already up to date"
+    }
   },
   "op": {
     "running": "Running",
@@ -261,7 +275,16 @@
     "CONTAINER_NOT_MANAGED": "A container with the same name exists and is not managed by this module.",
     "app_exists": "A project or process already has this name.",
     "invalid_template": "Unknown template",
-    "mount_unsupported": "Mounting is not available for a machine managed by a satellite."
+    "mount_unsupported": "Mounting is not available for a machine managed by a satellite.",
+    "invalid_repo": "Invalid GitHub repository address",
+    "invalid_ref": "Branch, tag or commit not found or invalid",
+    "invalid_token": "Invalid GitHub token format",
+    "repo_not_found": "Repository not found, or private and the token is missing or has no access",
+    "github_auth": "GitHub token refused (expired or insufficient rights)",
+    "github_rate_limit": "GitHub rate limit reached: try again later or provide a token",
+    "github_unreachable": "GitHub unreachable or unexpected response",
+    "not_node_project": "This repository is not a runnable Node.js project (scripts.start or entry file expected)",
+    "no_github_source": "No GitHub source stored for this project"
   },
   "eventDetails": {},
   "eventActions": {},

@@ -4,7 +4,7 @@
 ## Mise en route
 1. Déclarez une machine Linux ou un hôte Docker.
 2. Ajoutez une instance et choisissez la machine ; les prérequis sont installés au besoin.
-3. Dans **Déploiement**, envoyez un ZIP ou partez d'un modèle.
+3. Dans **Déploiement**, envoyez un ZIP, partez d'un modèle ou chargez un dépôt GitHub.
 
 ## Fonctionnalités
 ### État
@@ -12,6 +12,13 @@ Processus, CPU, mémoire, redémarrages ; démarrer, arrêter, recharger, suppri
 
 ### Déploiement
 Archive .zip (100 Mo maximum, `package.json` à la racine, sans `node_modules`) ou modèle ; retour à une version conservée.
+
+### Depuis GitHub
+Saisissez l'adresse du dépôt (`https://github.com/propriétaire/dépôt`) et, au besoin, une branche, un tag ou un commit. Le serveur vérifie qu'il s'agit d'un projet Node.js (`package.json` à la racine, avec `scripts.start` ou un fichier d'entrée) puis le déploie ; un script `build` est exécuté. **Mettre à jour** redéploie la dernière version.
+
+Dépôt privé : dans GitHub, *Settings → Developer settings → Fine-grained tokens*, créez un jeton limité à ce dépôt avec **Contents : Read-only**. Il est conservé chiffré sur le serveur, jamais envoyé à la machine. Pour le remplacer, saisissez le nouveau puis **Mettre à jour**.
+
+Non pris en charge : sous-dossier d'un monorepo, liens symboliques, sous-modules, Git LFS, GitHub Enterprise.
 
 ### .env
 Variables secrètes, masquées ; redémarrez pour appliquer.
@@ -51,3 +58,5 @@ Un projet peut être exposé par Traefik et monté comme stockage dans le gestio
 | Application ne reste pas en ligne | La version précédente est rétablie : lisez les journaux. |
 | Port déjà utilisé | Un port distinct par projet. |
 | Archive refusée | Retirez liens symboliques et chemins dangereux. |
+| Dépôt introuvable | Vérifiez l'adresse ; pour un dépôt privé, l'accès du jeton. |
+| Jeton GitHub refusé | Créez-en un nouveau, saisissez-le puis **Mettre à jour**. |

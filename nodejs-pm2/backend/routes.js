@@ -8,16 +8,19 @@ import { ensureHost, startInstall } from './setup.js';
 import { startOperation, getOperation, listOperations } from './ops.js';
 import { listEnv, maskText, unmaskText, applyEntries, envObject } from './envfile.js';
 import { inspectZip } from './zip.js';
+import { prepareGithub, prepareUpdate } from './sources.js';
+import { forgetSource, publicSources } from './source-store.js';
 import { stateOf } from './status.js';
 
 const str = (max = 255) => ({ type: 'string', maxLength: max });
 const body = (required, properties) => ({ schema: { body: { type: 'object', additionalProperties: false, required, properties } } });
 
-const NOT_FOUND = ['NOT_FOUND', 'HOST_NOT_FOUND'];
-const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING', 'app_exists'];
+const NOT_FOUND = ['NOT_FOUND', 'HOST_NOT_FOUND', 'repo_not_found'];
+const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING', 'app_exists', 'no_github_source'];
 const BAD = ['invalid_input', 'invalid_target', 'invalid_auth', 'invalid_container', 'invalid_port', 'invalid_base_dir', 'invalid_app', 'invalid_process', 'invalid_script', 'invalid_release',
   'invalid_env_key', 'invalid_env_value', 'duplicate_env_key', 'masked_value_unknown', 'invalid_path', 'invalid_entry', 'invalid_persistent', 'invalid_settings', 'invalid_action',
-  'secret_in_env', 'cluster_needs_script', 'invalid_template', 'mount_unsupported', 'invalid_zip', 'unsafe_zip', 'zip_too_big', 'no_package_json', 'confirmation_required', 'INVALID_TARGET'];
+  'secret_in_env', 'cluster_needs_script', 'invalid_template', 'mount_unsupported', 'invalid_zip', 'unsafe_zip', 'zip_too_big', 'no_package_json', 'confirmation_required', 'INVALID_TARGET',
+  'invalid_repo', 'invalid_ref', 'invalid_token', 'not_node_project'];
 /** Un code, jamais la sortie distante ni un secret. */
 export function toHttp(e) {
   if (!e?.code || typeof e.code !== 'string') throw e;
@@ -53,7 +56,8 @@ export async function createRoutes(ctx) {
     const state = stateOf(instance.id);
     state.snapshot = o;
     const mounted = new Set((await mountedProjects(ctx, instance.id).catch(() => [])).map((p) => p.app));
-    return { ...o, apps: o.apps.map((a) => ({ ...a, mounted: mounted.has(a.name) })), mountSupported: !!ctx.storageMounts, runtime: normConfig(instance.config).runtime, history: state.history };
+    const sources = await publicSources(ctx, instance);
+    return { ...o, apps: o.apps.map((a) => ({ ...a, mounted: mounted.has(a.name), source: sources.get(a.name) ?? null })), mountSupported: !!ctx.storageMounts, runtime: normConfig(instance.config).runtime, history: state.history };
   }));
   // Identifiants d'exposition des projets (l'activation passe par l'API du cœur `/api/exposure`).
   router.get('/:instanceId/exposures', async (req) => wrap(async () => ({ projects: (await exposures(ctx, await inst(req))).map(({ id, app, port }) => ({ id, app, port })) })));
@@ -103,8 +107,29 @@ export async function createRoutes(ctx) {
     try {
       const zip = await readBody(req);
       inspectZip(zip); // refus immédiat (400) avant de créer l'opération
-      op = startOperation(ctx, instance, { kind: 'deploy', app, by: userOf(req) }, (io) => A.deploy(ctx, instance, app, zip, io));
+      op = startOperation(ctx, instance, { kind: 'deploy', app, by: userOf(req) }, async (io) => {
+        const done = await A.deploy(ctx, instance, app, zip, io);
+        await forgetSource(ctx, instance, app); // le ZIP remplace la source GitHub
+        return done;
+      });
     } catch (e) { req.body?.resume?.(); throw e; } finally { uploading.delete(instance.id); }
+    return reply.code(202).send({ operationId: op.id });
+  }));
+
+  // Projet chargé depuis GitHub : nouveau projet, ou nouvelle source d'un projet existant.
+  router.post('/:instanceId/apps/:app/github', { ...act, ...body(['repo'], { repo: str(300), ref: str(200), token: str(255) }) }, async (req, reply) => wrap(async () => {
+    const instance = await inst(req);
+    const app = appName(req.params.app);
+    const work = await prepareGithub(ctx, instance, app, req.body);
+    const op = startOperation(ctx, instance, { kind: 'github', app, by: userOf(req) }, work);
+    return reply.code(202).send({ operationId: op.id });
+  }));
+  router.post('/:instanceId/apps/:app/github/update', { ...act, ...body([], { token: str(255) }) }, async (req, reply) => wrap(async () => {
+    const instance = await inst(req);
+    const app = appName(req.params.app);
+    const update = await prepareUpdate(ctx, instance, app, req.body ?? {});
+    if (update.upToDate) return { upToDate: true, sha: update.sha };
+    const op = startOperation(ctx, instance, { kind: 'github', app, by: userOf(req) }, update.run);
     return reply.code(202).send({ operationId: op.id });
   }));
 

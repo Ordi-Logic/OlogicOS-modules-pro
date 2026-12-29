@@ -13,6 +13,13 @@ Processes, CPU, memory, restarts; start, stop, reload, delete.
 ### Deployment
 .zip archive (100 MB maximum, `package.json` at the root, no `node_modules`) or template; roll back to a kept release.
 
+### From GitHub
+Enter the repository address (`https://github.com/owner/repo`) and optionally a branch, tag or commit. The server checks that it is a Node.js project (`package.json` at the root, with `scripts.start` or an entry file) then deploys it; a `build` script is run. **Update** redeploys the latest version.
+
+Private repository: in GitHub, *Settings → Developer settings → Fine-grained tokens*, create a token limited to this repository with **Contents: Read-only**. It is stored encrypted on the server and never sent to the machine. To replace it, enter the new one then **Update**.
+
+Not supported: monorepo subfolder, symbolic links, submodules, Git LFS, GitHub Enterprise.
+
 ### .env
 Secret variables, masked; restart to apply.
 

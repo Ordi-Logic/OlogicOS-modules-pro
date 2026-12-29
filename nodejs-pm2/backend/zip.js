@@ -19,7 +19,7 @@ function checkExtra(extra) {
   }
 }
 
-/** inspectZip(buffer) → { root: '' | 'dossier/', entries, size }. Lève PmError (invalid_zip, unsafe_zip, zip_too_big, no_package_json). */
+/** inspectZip(buffer) → { root: '' | 'dossier/', entries, size, files (relatifs à root) }. Lève PmError (invalid_zip, unsafe_zip, zip_too_big, no_package_json). */
 export function inspectZip(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 22 || buf.length > MAX_ZIP_BYTES) fail();
   let end = -1;
@@ -54,5 +54,5 @@ export function inspectZip(buf) {
     if (!top || !/^[A-Za-z0-9_.@ -]+$/.test(top) || top.startsWith('.') || top.startsWith('-') || !files.every((f) => f.startsWith(`${top}/`)) || !files.includes(`${top}/package.json`)) fail('no_package_json');
     root = `${top}/`;
   }
-  return { root, entries: names.length, size };
+  return { root, entries: names.length, size, files: files.map((f) => f.slice(root.length)) };
 }
