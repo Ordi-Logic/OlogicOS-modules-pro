@@ -1,6 +1,6 @@
 {
   "id": "server-oob",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "minCoreVersion": "0.37.0",
   "apiVersion": 1,
   "collections": [{ "name": "samples", "timeField": "ts" }],
@@ -10,12 +10,14 @@
   "category": "hardware",
   "connectors": [
     "rest",
-    "ipmi"
+    "ipmi",
+    "snmp"
   ],
   "instanceConfig": {
     "autoGenerateFromSchema": false,
     "credentialSlots": [
-      {"id": "auth", "label": {"fr": "Compte BMC", "en": "BMC account"}, "accepts": [{"type": "username_password", "map": {"username": "username", "password": "password"}}]}
+      {"id": "auth", "label": {"fr": "Compte BMC", "en": "BMC account"}, "accepts": [{"type": "username_password", "map": {"username": "username", "password": "password"}}]},
+      {"id": "snmp", "label": {"fr": "SNMPv3", "en": "SNMPv3"}, "accepts": [{"type": "snmp_v3", "map": {"username": "snmpV3User", "authKey": "snmpV3AuthKey", "privKey": "snmpV3PrivKey"}, "set": {"snmpVersion": "v3", "snmpV3Level": "authPriv"}, "requires": {"authProtocol": ["SHA"], "privProtocol": ["AES", "AES128"]}}]}
     ],
     "schema": [
       {
@@ -87,6 +89,72 @@
         "min": 5,
         "max": 3600,
         "default": 15
+      },
+      {
+        "key": "snmpEnabled",
+        "type": "boolean",
+        "label": "module.fields.snmpEnabled",
+        "default": false
+      },
+      {
+        "key": "snmpIntervalSec",
+        "type": "number",
+        "label": "module.fields.snmpIntervalSec",
+        "min": 5,
+        "max": 3600,
+        "default": 15
+      },
+      {
+        "key": "snmpVersion",
+        "type": "select",
+        "label": "module.fields.snmpVersion",
+        "options": [
+          "v2c",
+          "v3"
+        ],
+        "default": "v2c"
+      },
+      {
+        "key": "snmpPort",
+        "type": "number",
+        "label": "module.fields.snmpPort",
+        "min": 1,
+        "max": 65535,
+        "default": 161
+      },
+      {
+        "key": "snmpCommunity",
+        "type": "secret",
+        "label": "module.fields.snmpCommunity",
+        "encrypted": true
+      },
+      {
+        "key": "snmpV3User",
+        "type": "string",
+        "label": "module.fields.snmpV3User"
+      },
+      {
+        "key": "snmpV3Level",
+        "type": "select",
+        "label": "module.fields.snmpV3Level",
+        "options": [
+          "noAuthNoPriv",
+          "authNoPriv",
+          "authPriv"
+        ],
+        "default": "authPriv"
+      },
+      {
+        "key": "snmpV3AuthKey",
+        "type": "secret",
+        "label": "module.fields.snmpV3AuthKey",
+        "encrypted": true
+      },
+      {
+        "key": "snmpV3PrivKey",
+        "type": "secret",
+        "label": "module.fields.snmpV3PrivKey",
+        "encrypted": true
       },
       {
         "key": "enableManualFanControl",

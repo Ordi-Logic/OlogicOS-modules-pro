@@ -8,7 +8,8 @@ export function stateOf(id) {
   if (!s) {
     if (states.size >= MAX_INSTANCES) states.delete(states.keys().next().value);
     s = {
-      snapshot: null, ring: [], lastAt: 0, failures: 0, prevStatus: null, slow: null, purgeAt: 0, running: null,
+      snapshot: null, ring: [], lastAt: 0, failures: 0, prevStatus: null, slow: null, slowRunning: null, gen: 0, purgeAt: 0, running: null,
+      target: null, ids: {}, id: { at: 0 }, snmpFailed: false, extra: null,
       fan: { mode: 'auto', pct: null, latched: false, pending: false, since: null }, fanLoaded: false,
       blind: 0, hot: false, faultPsu: new Set(), selAt: 0,
     };

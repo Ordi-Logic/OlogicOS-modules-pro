@@ -16,6 +16,9 @@ import { memoryRepos } from '../../../core/backend/src/test-helpers.js';
 import * as V from '../backend/validate.js';
 import * as R from '../backend/redfish.js';
 import * as I from '../backend/ipmi.js';
+import * as S from '../backend/snmp.js';
+import { collect, cadenceSec } from '../backend/collect.js';
+import { stateOf, forget } from '../backend/state.js';
 
 const ROOT = 'root-key-0123456789-abcdefghij';
 const PASS = 'BMC-SECRET-pass-123';
@@ -409,4 +412,133 @@ test('MCP : télémétrie, SEL filtré, ventilateurs et alimentation audités ; 
   assert.ok(types(repos).includes('core.mcp.audit'));
   assert.ok(types(repos).includes('server-oob.action'));
   assert.ok(!JSON.stringify(repos.events._all).includes(PASS));
+});
+
+// ── SNMP ────────────────────────────────────────────────────────────────────────────────────
+const table = (base, list) => list.flatMap((cols, i) => Object.entries(cols).map(([c, value]) => ({ oid: `${base}.${c}.1.${i + 1}`, value })));
+function fakeSnmp(world) {
+  const tables = () => ({
+    [S.OIDS.tempTable]: [{ 5: 3, 6: world.inlet * 10, 8: 'System Board Inlet Temp', 10: 420 }, { 5: 3, 6: world.cpu * 10, 8: 'CPU1 Temp' }],
+    [S.OIDS.fanTable]: [{ 5: 3, 6: 5000, 8: 'System Board Fan1' }],
+    [S.OIDS.amperageTable]: [{ 5: 3, 6: 2, 7: 23, 8: 'PS1 Current 1' }, { 5: 3, 6: 210, 7: 26, 8: 'System Board Pwr Consumption' }],
+    [S.OIDS.psuTable]: [{ 5: 3, 6: 7500, 8: 'PS1 Status', 16: 230 }],
+  });
+  const check = (t) => { world.targets.push(t); if (world.down) throw Object.assign(new Error('secret brut'), { code: 'TIMEOUT' }); };
+  return {
+    get: async (t, oids) => { check(t); return oids.map((oid) => ({ oid, value: oid === S.OIDS.powerState ? 4 : 3 })); },
+    walk: async (t, oid) => { check(t); return oid.startsWith('1.3.6.1.4.1.21317.') ? smcColumn(oid, world) : table(oid, tables()[oid]); },
+  };
+}
+
+/** Table ATEN : colonnes séparées, index quelconques, capteur non branché à 0. */
+function smcColumn(oid, world) {
+  const sensors = [
+    { 2: String(world.cpu), 8: '80.000', 9: '90.000', 13: 'CPU1 Temp' }, { 2: '0', 13: 'CPU2 Temp' },
+    { 2: '4700', 5: '500.000', 6: '300.000', 13: 'FAN1' }, { 2: '1', 13: 'PS1 Status' },
+  ];
+  const column = oid.split('.').at(-1);
+  return sensors.flatMap((x, i) => (x[column] === undefined ? [] : [{ oid: `${oid}.${i + 7}`, value: x[column] }]));
+}
+
+/** Contexte minimal : vrai client Redfish simulé par chemins, SNMP simulé. */
+function snmpBench(config = {}) {
+  const world = { inlet: 24, cpu: 50, down: false, targets: [] };
+  const paths = [];
+  const rest = {
+    async request({ path }) {
+      paths.push(path);
+      const body = /\/(Systems|Chassis|Managers)$/.test(path) ? { Members: [{ '@odata.id': `${path}/1` }] }
+        : /Systems\/1$/.test(path) ? { Model: 'PowerEdge R730', PowerState: 'On', Status: { Health: 'OK' } }
+          : /Managers\/1$/.test(path) ? { FirmwareVersion: '2.86' }
+            : /Thermal$/.test(path) ? { Temperatures: [{ Name: 'Inlet Temp', ReadingCelsius: 21 }], Fans: [] }
+              : /Power$/.test(path) ? { PowerControl: [{ PowerConsumedWatts: 100 }] } : { Members: [] };
+      return { status: 200, body };
+    },
+  };
+  const ctx = { connectors: { snmp: fakeSnmp(world), rest, ipmi: { exec: async () => ({ code: 1, stdout: '' }) } }, events: { emit: () => {} } };
+  const instance = { id: `snmp-${Math.random()}`, config: { host: 'bmc', username: 'root', password: 'x', protocol: 'redfish', snmpEnabled: true, snmpCommunity: 'c0mm', ...config } };
+  cleanups.push(async () => forget(instance.id));
+  return { world, paths, ctx, instance, st: () => stateOf(instance.id) };
+}
+
+test('SNMP : analyse des tables iDRAC', () => {
+  const t = (o, list) => table(o, list);
+  const r = S.parseSnmp({
+    scalars: [{ oid: S.OIDS.globalStatus, value: 4 }, { oid: S.OIDS.powerState, value: 3 }],
+    temps: t(S.OIDS.tempTable, [{ 5: 5, 6: 815, 8: 'CPU1 Temp', 10: 900 }]), fans: [], amps: t(S.OIDS.amperageTable, [{ 6: 154, 7: 26 }]), psus: [],
+  });
+  assert.deepEqual([r.powerState, r.health, r.power.watts], ['Off', 'Warning', 154]);
+  assert.deepEqual(r.thermal.temps[0], { name: 'CPU1', kind: 'cpu', celsius: 81.5, critical: 90, health: 'Critical' });
+  assert.throws(() => S.parseSnmp({ scalars: [], temps: [], fans: [], amps: [], psus: [] }), { code: 'SNMP_ERROR' });
+});
+
+test('SNMP : capteurs par SNMP, identité Redfish relue toutes les 300 s seulement', async () => {
+  const b = snmpBench();
+  assert.equal((await collect(b.instance, b.ctx, { force: true })).status, 'ok');
+  let s = b.st().snapshot;
+  assert.deepEqual([s.identity.model, s.identity.bmcFirmware, s.totals.inletC, s.totals.watts, s.powerState], ['PowerEdge R730', '2.86', 24, 210, 'On']);
+  assert.ok(!b.paths.some((p) => /Thermal|Power$/.test(p)), 'aucun capteur lu par Redfish');
+  b.paths.length = 0; b.world.inlet = 30; b.st().lastAt -= 15_000;
+  await collect(b.instance, b.ctx);
+  s = b.st().snapshot;
+  assert.deepEqual([s.totals.inletC, s.identity.model, b.paths.length], [30, 'PowerEdge R730', 0]);
+  b.st().lastAt -= 15_000; b.st().id.at -= 300_000;
+  await collect(b.instance, b.ctx);
+  assert.ok(b.paths.some((p) => /Systems\/1$/.test(p)));
+  assert.ok(!b.paths.some((p) => /\/Systems$/.test(p)), 'chemins découverts conservés');
+});
+
+test('SNMP en échec : repli sur Redfish, état dégradé, jamais de température en cache', async () => {
+  const b = snmpBench({ pollingIntervalSec: 45 });
+  await collect(b.instance, b.ctx, { force: true });
+  b.world.down = true; b.st().lastAt -= 15_000;
+  assert.equal((await collect(b.instance, b.ctx)).status, 'degraded');
+  const s = b.st().snapshot;
+  assert.deepEqual([s.totals.inletC, s.totals.watts], [21, 100]);
+  assert.deepEqual(s.unavailable, [{ section: 'snmp', code: 'TIMEOUT' }]);
+  assert.ok(!JSON.stringify(s).includes('c0mm') && !JSON.stringify(s).includes('secret brut'));
+  assert.equal(cadenceSec(b.instance.config, b.st()), 45);
+});
+
+test('cadences : sans SNMP pollingIntervalSec ; SNMP ignoré hors iDRAC', async () => {
+  assert.equal(cadenceSec({}, {}), 15);
+  assert.equal(cadenceSec({ snmpEnabled: true, pollingIntervalSec: 300 }, { snmpFailed: false }), 15);
+  assert.equal(cadenceSec({ snmpEnabled: true, pollingIntervalSec: 300 }, { snmpFailed: true }), 60);
+  assert.equal(cadenceSec({ snmpEnabled: true, vendor: 'generic-redfish', pollingIntervalSec: 90 }, {}), 90);
+  const b = snmpBench({ snmpEnabled: false });
+  await collect(b.instance, b.ctx, { force: true });
+  assert.equal(b.world.targets.length, 0);
+  b.paths.length = 0; b.st().lastAt -= 15_000;
+  await collect(b.instance, b.ctx);
+  assert.ok(b.paths.some((p) => /Thermal$/.test(p)) && !b.paths.some((p) => /Managers|Storage/.test(p)), 'firmware et inventaire non relus');
+});
+
+test('test-connection SNMP : secret jamais réutilisé vers un autre port, chiffré et masqué', async () => {
+  const { app, admin, mk } = await setup();
+  const bmc = await fakeBmc();
+  const inst = await mk('r730', bmc, { snmpEnabled: true, snmpCommunity: 'c0mmunity-secret', snmpPort: 1161 });
+  const got = (await app.inject({ url: `/api/instances/${inst.id}`, headers: admin })).body;
+  assert.ok(!got.includes('c0mmunity-secret'));
+  const post = (extra) => app.inject({ method: 'POST', url: '/api/modules/server-oob/test-connection', headers: admin, payload: { instanceId: inst.id, host: '127.0.0.1', httpsPort: bmc.port, username: 'root', password: PASS, protocol: 'redfish', snmpEnabled: true, ...extra } });
+  const moved = (await post({ snmpPort: 2161 })).json();
+  assert.deepEqual([moved.ok, moved.snmp], [true, { ok: false, error: 'invalid_input' }]);
+  const none = (await app.inject({ method: 'POST', url: '/api/modules/server-oob/test-connection', headers: admin, payload: { host: '127.0.0.1', httpsPort: bmc.port, username: 'root', password: PASS, protocol: 'redfish', snmpEnabled: true } })).json();
+  assert.deepEqual(none.snmp, { ok: false, error: 'INVALID_TARGET' });
+});
+
+test('SNMP Supermicro : capteurs par nom ; consommation et alimentation toujours lues par Redfish', async () => {
+  const b = snmpBench({ vendor: 'supermicro-ipmi', pollingIntervalSec: 60 });
+  assert.equal((await collect(b.instance, b.ctx, { force: true })).status, 'ok');
+  let s = b.st().snapshot;
+  assert.deepEqual(s.temps.map((t) => [t.name, t.celsius, t.health]), [['CPU1', 50, 'OK']]);
+  assert.deepEqual(s.fans.map((f) => [f.name, f.rpm, f.health]), [['FAN1', 4700, 'OK']]);
+  assert.deepEqual([s.totals.watts, s.powerState, s.health], [100, 'On', 'OK']);
+  assert.ok(!b.paths.some((p) => /Thermal$/.test(p)));
+  b.paths.length = 0; b.world.cpu = 85; b.st().lastAt -= 15_000;
+  await collect(b.instance, b.ctx);
+  s = b.st().snapshot;
+  assert.deepEqual([s.temps[0].celsius, s.temps[0].health, s.totals.watts, b.paths.length], [85, 'Warning', 100, 0]);
+  b.st().lastAt -= 15_000; b.st().extra.at -= 60_000;
+  await collect(b.instance, b.ctx);
+  assert.ok(b.paths.some((p) => /Power$/.test(p)) && !b.paths.some((p) => /Thermal$/.test(p)));
 });

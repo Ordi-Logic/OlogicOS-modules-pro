@@ -13,9 +13,9 @@ const safePath = (p) => {
 };
 const link = (o) => (o && typeof o === 'object' ? o[ODATA] : undefined);
 
-export function createRedfish(cfg, ctx, { timeoutMs = 10_000, signal } = {}) {
+// `ids` : identifiants découverts, conservés par l'appelant entre deux collectes pour ne pas refaire la découverte.
+export function createRedfish(cfg, ctx, { timeoutMs = 10_000, signal, ids = {} } = {}) {
   const baseUrl = `https://${cfg.host.includes(':') ? `[${cfg.host}]` : cfg.host}:${cfg.httpsPort ?? 443}/`;
-  const ids = {};
 
   const call = async (method, path, { json, query } = {}) => {
     if (signal?.aborted) throw new OobError('TIMEOUT');
@@ -30,7 +30,7 @@ export function createRedfish(cfg, ctx, { timeoutMs = 10_000, signal } = {}) {
     } catch (e) { throw new OobError(e.code ?? 'CONNECT'); } // code du connecteur, jamais le message brut
     if (res.status === 401) throw new OobError('AUTH', 401);
     if (res.status === 403) throw new OobError('FORBIDDEN', 403);
-    if (res.status === 404) throw new OobError('NOT_FOUND', 404);
+    if (res.status === 404) { for (const k of Object.keys(ids)) delete ids[k]; throw new OobError('NOT_FOUND', 404); } // ressource déplacée : redécouverte
     if (res.status === 400 || res.status === 405 || res.status === 422) throw new OobError('invalid_request', res.status);
     if (res.status >= 400) throw new OobError(`http_${res.status}`, res.status);
     return res.body;

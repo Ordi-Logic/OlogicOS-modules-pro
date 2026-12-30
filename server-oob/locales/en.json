@@ -11,9 +11,18 @@
       "username": "Username",
       "password": "Password",
       "ignoreSslErrors": "Ignore certificate errors (self-signed)",
-      "pollingIntervalSec": "Polling interval (s)",
+      "pollingIntervalSec": "Redfish / IPMI interval (s)",
       "enableManualFanControl": "Allow manual fan control",
-      "maxTempThresholdC": "Thermal safety threshold (°C)"
+      "maxTempThresholdC": "Thermal safety threshold (°C)",
+      "snmpEnabled": "Read sensors over SNMP",
+      "snmpIntervalSec": "SNMP interval (s)",
+      "snmpVersion": "SNMP version",
+      "snmpPort": "SNMP port",
+      "snmpCommunity": "SNMP community",
+      "snmpV3User": "SNMPv3 user",
+      "snmpV3Level": "SNMPv3 security level",
+      "snmpV3AuthKey": "SNMPv3 authentication key",
+      "snmpV3PrivKey": "SNMPv3 privacy key"
     }
   },
   "title": "iDRAC / IPMI (out-of-band management)",
@@ -187,7 +196,11 @@
     "testOk": "Connected: {{model}} · Service Tag {{tag}} · BMC {{firmware}} · {{power}}",
     "testFail": "Failed: {{reason}}",
     "saveError": "Unable to save.",
-    "fanWarning": "Manual control drives the fans with raw IPMI commands: validate it on your hardware. The thermal fail-safe returns to automatic above the threshold."
+    "fanWarning": "Manual control drives the fans with raw IPMI commands: validate it on your hardware. The thermal fail-safe returns to automatic above the threshold.",
+    "snmpHint": "SNMP must be enabled on the iDRAC. The Redfish / IPMI interval is then only used as a fallback, when SNMP does not answer.",
+    "snmpOk": "SNMP: sensors read",
+    "snmpFail": "SNMP: failed ({{reason}})",
+    "snmpHintSupermicro": "SNMP must be enabled on the BMC. It only provides temperatures and fans: power draw and power state are still read at the Redfish / IPMI interval."
   },
   "errors": {
     "AUTH": "Authentication refused",
@@ -206,7 +219,9 @@
     "invalid_input": "Invalid value",
     "invalid_target": "Invalid target",
     "invalid_request": "Request refused by the BMC",
-    "error": "Error"
+    "error": "Error",
+    "SNMP_ERROR": "SNMP read failed",
+    "INVALID_TARGET": "Invalid target"
   },
   "events": {
     "metrics": "Collection",
