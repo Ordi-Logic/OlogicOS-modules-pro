@@ -89,6 +89,45 @@
       ]
     },
     {
+      "id": "grafana",
+      "name": {
+        "fr": "Grafana",
+        "en": "Grafana"
+      },
+      "description": {
+        "fr": "Supervision et gestion d'une installation Grafana : santé, tableaux de bord, alertes, administration.",
+        "en": "Monitor and manage a Grafana installation: health, dashboards, alerts, administration."
+      },
+      "version": "1.0.0",
+      "category": "monitoring",
+      "minCoreVersion": "0.37.0",
+      "singleton": false,
+      "interactions": [
+        {
+          "module": "docker-manager",
+          "note": {
+            "fr": "Associer Grafana à son conteneur : état, journaux, démarrage et arrêt.",
+            "en": "Link Grafana to its container: state, logs, start and stop."
+          }
+        },
+        {
+          "module": "linux-host-monitor",
+          "note": {
+            "fr": "Associer Grafana à son service Linux : état, journaux, redémarrage.",
+            "en": "Link Grafana to its Linux service: state, logs, restart."
+          }
+        },
+        {
+          "module": "traefik",
+          "note": {
+            "fr": "Ses services peuvent être publiés derrière le reverse proxy Traefik.",
+            "en": "Its services can be published behind the Traefik reverse proxy."
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
       "id": "mongodb-manager",
       "name": {
         "fr": "MongoDB Manager",
