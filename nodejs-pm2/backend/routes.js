@@ -8,7 +8,7 @@ import { ensureHost, startInstall } from './setup.js';
 import { startOperation, getOperation, listOperations } from './ops.js';
 import { listEnv, maskText, unmaskText, applyEntries, envObject } from './envfile.js';
 import { inspectZip } from './zip.js';
-import { prepareGithub, prepareUpdate } from './sources.js';
+import { prepareGithub, prepareRepository, prepareUpdate } from './sources.js';
 import { forgetSource, publicSources } from './source-store.js';
 import { stateOf } from './status.js';
 
@@ -16,7 +16,7 @@ const str = (max = 255) => ({ type: 'string', maxLength: max });
 const body = (required, properties) => ({ schema: { body: { type: 'object', additionalProperties: false, required, properties } } });
 
 const NOT_FOUND = ['NOT_FOUND', 'HOST_NOT_FOUND', 'repo_not_found'];
-const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING', 'app_exists', 'no_github_source'];
+const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING', 'app_exists', 'no_github_source', 'no_repository_source'];
 const BAD = ['invalid_input', 'invalid_target', 'invalid_auth', 'invalid_container', 'invalid_port', 'invalid_base_dir', 'invalid_app', 'invalid_process', 'invalid_script', 'invalid_release',
   'invalid_env_key', 'invalid_env_value', 'duplicate_env_key', 'masked_value_unknown', 'invalid_path', 'invalid_entry', 'invalid_persistent', 'invalid_settings', 'invalid_action',
   'secret_in_env', 'cluster_needs_script', 'invalid_template', 'mount_unsupported', 'invalid_zip', 'unsafe_zip', 'zip_too_big', 'no_package_json', 'confirmation_required', 'INVALID_TARGET',
@@ -24,6 +24,8 @@ const BAD = ['invalid_input', 'invalid_target', 'invalid_auth', 'invalid_contain
 /** Un code, jamais la sortie distante ni un secret. */
 export function toHttp(e) {
   if (!e?.code || typeof e.code !== 'string') throw e;
+  // Erreurs du pont des sources de dépôts : statut déjà fixé par le cœur.
+  if (e.code.startsWith('repo_') && e.statusCode) return Object.assign(new Error(e.code), { statusCode: e.statusCode });
   const statusCode = NOT_FOUND.includes(e.code) ? 404 : CONFLICT.includes(e.code) ? 409 : BAD.includes(e.code) ? 400 : 502;
   return Object.assign(new Error(e.code), { statusCode });
 }
@@ -124,6 +126,15 @@ export async function createRoutes(ctx) {
     const op = startOperation(ctx, instance, { kind: 'github', app, by: userOf(req) }, work);
     return reply.code(202).send({ operationId: op.id });
   }));
+  // Projet chargé depuis le dépôt d'une instance github / gitea.
+  router.post('/:instanceId/apps/:app/repository', { ...act, ...body(['source', 'repo'], { source: str(100), repo: str(141), ref: str(200) }) }, async (req, reply) => wrap(async () => {
+    const instance = await inst(req);
+    const app = appName(req.params.app);
+    const work = await prepareRepository(ctx, instance, app, req.body, req.currentUser);
+    const op = startOperation(ctx, instance, { kind: 'github', app, by: userOf(req) }, work);
+    return reply.code(202).send({ operationId: op.id });
+  }));
+  // Redéploiement de la source mémorisée (URL GitHub ou dépôt d'un module).
   router.post('/:instanceId/apps/:app/github/update', { ...act, ...body([], { token: str(255) }) }, async (req, reply) => wrap(async () => {
     const instance = await inst(req);
     const app = appName(req.params.app);

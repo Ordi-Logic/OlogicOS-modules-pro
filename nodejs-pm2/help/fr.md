@@ -20,6 +20,9 @@ Dépôt privé : dans GitHub, *Settings → Developer settings → Fine-grained 
 
 Non pris en charge : sous-dossier d'un monorepo, liens symboliques, sous-modules, Git LFS, GitHub Enterprise.
 
+### Depuis un dépôt GitHub / Gitea
+Si le module **GitHub** ou **Gitea** a une instance, choisissez **Dépôt GitHub / Gitea** : instance, dépôt, puis branche. Aucun jeton à saisir : il reste dans le module d'origine, dont le périmètre (propriétaire, liste de dépôts) s'applique. **Mettre à jour** redéploie la dernière version de la branche choisie ; quiconque gère l'application peut le faire. Il faut avoir accès au module d'origine pour créer ou changer la liaison. Indisponible pour une instance hébergée sur un satellite.
+
 ### .env
 Variables secrètes, masquées ; redémarrez pour appliquer.
 

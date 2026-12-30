@@ -1,6 +1,6 @@
 {
   "id": "nodejs-pm2",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
@@ -228,8 +228,40 @@
         }
       },
       {
+        "name": "nodejs_pm2_list_repositories",
+        "description": "Dépôts déployables : sans argument, les instances des modules GitHub / Gitea ; avec source, leurs dépôts ; avec source et repo, les branches.",
+        "handler": "listRepositories",
+        "readOnly": true,
+        "noInstance": true,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": { "type": "string", "maxLength": 100, "description": "<module>:<instanceId>" },
+            "repo": { "type": "string", "maxLength": 141, "description": "owner/repo" }
+          }
+        }
+      },
+      {
+        "name": "nodejs_pm2_deploy_repository",
+        "description": "Charge un projet Node.js depuis un dépôt d'une instance GitHub ou Gitea (nouveau projet ou nouvelle source), le vérifie, l'installe et le lance. Dépôts privés compris, sans jeton à fournir.",
+        "handler": "deployRepository",
+        "destructive": true,
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "app": { "type": "string", "maxLength": 40 },
+            "source": { "type": "string", "maxLength": 100, "description": "<module>:<instanceId>, from nodejs_pm2_list_repositories" },
+            "repo": { "type": "string", "maxLength": 141, "description": "owner/repo" },
+            "ref": { "type": "string", "maxLength": 200, "description": "Branch, tag or commit SHA; default branch when omitted" }
+          },
+          "required": ["app", "source", "repo"]
+        }
+      },
+      {
         "name": "nodejs_pm2_update_github",
-        "description": "Redéploie la dernière version de la source GitHub mémorisée d'un projet (dépôt privé compris) ; ne fait rien s'il est à jour.",
+        "description": "Redéploie la dernière version de la source mémorisée d'un projet (URL GitHub ou dépôt GitHub / Gitea, privé compris) ; ne fait rien s'il est à jour.",
         "handler": "updateGithub",
         "destructive": true,
         "inputSchema": {
@@ -509,6 +541,17 @@
         ]
       },
       {
+        "id": "node-app-repository",
+        "description": "Deploy a Node.js project from a repository of a GitHub or Gitea instance",
+        "triggers": ["déployer un dépôt gitea", "déployer depuis gitea", "choisir un dépôt à déployer", "deploy from gitea", "deploy one of my repositories"],
+        "tools": ["nodejs_pm2_list_repositories", "nodejs_pm2_list_apps", "nodejs_pm2_deploy_repository", "nodejs_pm2_update_github", "nodejs_pm2_get_logs"],
+        "steps": [
+          "Pick the host (`ologicos_list_instances`, ask if several) and call `nodejs_pm2_list_apps`: a project with a `source` is updated with `nodejs_pm2_update_github`.",
+          "Otherwise call `nodejs_pm2_list_repositories` (instances, then repositories, then branches) and ask which one.",
+          "Call `nodejs_pm2_deploy_repository`, read the operation output, then check `nodejs_pm2_get_logs`."
+        ]
+      },
+      {
         "id": "node-app-create",
         "description": "Create a new Node.js project from a template and optionally mount it in the file manager",
         "triggers": ["nouveau projet node", "créer une application node", "new node project", "create a node app", "monter le projet comme stockage"],
@@ -562,7 +605,8 @@
   "permissions": [
     "ssh:federate",
     "docker:federate",
-    "storage:mount"
+    "storage:mount",
+    "git:consume"
   ],
   "targetKey": "hostRef",
   "exposes": [

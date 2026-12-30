@@ -48,6 +48,9 @@ CI en échec et pull requests ouvertes.
 ### Alertes
 Instance injoignable et workflow en échec. La pull request en attente de revue depuis 48 heures est désactivée par défaut. À la première collecte d'un dépôt (et après un redémarrage du serveur), l'existant ne déclenche rien.
 
+### Déploiement depuis d'autres modules
+Les modules de déploiement (Node.js) proposent les dépôts de cette instance : on choisit l'instance, le dépôt puis la branche. Le jeton reste dans ce module et le périmètre (propriétaire, liste de dépôts) s'applique aussi. Il faut avoir accès au module Gitea et voir l'instance ; une application déjà liée peut ensuite être redéployée par quiconque la gère. Les instances hébergées sur un satellite ne sont pas proposées.
+
 ## Configuration
 | Champ | Rôle |
 | --- | --- |

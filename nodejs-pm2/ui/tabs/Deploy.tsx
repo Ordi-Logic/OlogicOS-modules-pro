@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, apiUpload, Button, inputClass } from '@ologicos/sdk';
+import { apiFetch, apiUpload, Button, inputClass, RepoPicker, type RepoSelection } from '@ologicos/sdk';
 import { appBase, base, errCode, errText, useOperation, type App } from '../api';
 import OpOutput from '../OpOutput';
 
 const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const TEMPLATES = ['http', 'express', 'empty'] as const;
-type Source = 'zip' | 'template' | 'github';
+type Source = 'zip' | 'template' | 'github' | 'repository';
 
 export default function Deploy({ instanceId, app, canAct, onChanged }: { instanceId: string; app: App | null; canAct: boolean; onChanged: () => void }) {
   const { t } = useTranslation('mod:nodejs-pm2');
   const [name, setName] = useState(app?.name ?? '');
   const [file, setFile] = useState<File | null>(null);
-  const [source, setSource] = useState<Source>(app?.source ? 'github' : 'zip');
-  const [repo, setRepo] = useState(app?.source?.repo ?? '');
-  const [gitRef, setGitRef] = useState(app?.source?.ref ?? '');
+  const [source, setSource] = useState<Source>(app?.source ? (app.source.source ? 'repository' : 'github') : 'zip');
+  const [repo, setRepo] = useState(app?.source && !app.source.source ? app.source.repo : '');
+  const [gitRef, setGitRef] = useState(app?.source && !app.source.source ? app.source.ref : '');
+  const [picked, setPicked] = useState<RepoSelection>({ source: app?.source?.source ?? '', repo: app?.source?.source ? app.source.repo : '', ref: app?.source?.source ? app.source.ref : '' });
   const [token, setToken] = useState('');
   const [upToDate, setUpToDate] = useState(false);
   const [sending, setSending] = useState(false);
@@ -25,12 +26,12 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
   const busy = running || sending || pct !== null;
 
   const fromTemplate = !app && source === 'template';
-  const sources: Source[] = app ? ['zip', 'github'] : ['zip', 'template', 'github'];
+  const sources: Source[] = app ? ['zip', 'repository', 'github'] : ['zip', 'template', 'repository', 'github'];
   /** Chargement ou mise à jour depuis GitHub ; le jeton saisi n'est pas gardé dans la page. */
   const github = async (path: string, json: Record<string, string>) => {
     setErr(null); setUpToDate(false); setSending(true);
     try {
-      const r = await apiFetch<{ operationId?: string; upToDate?: boolean }>(`${appBase(instanceId, name)}${path}`, { method: 'POST', json: { ...json, ...(token ? { token } : {}) } });
+      const r = await apiFetch<{ operationId?: string; upToDate?: boolean }>(`${appBase(instanceId, name)}${path}`, { method: 'POST', json: { ...json, ...(token && path !== '/repository' ? { token } : {}) } });
       setToken('');
       if (r.operationId) start(r.operationId); else setUpToDate(!!r.upToDate);
     } catch (e) { setErr(errCode(e)); }
@@ -68,7 +69,7 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
         </div>)}
       <div className="flex flex-wrap gap-4 text-sm">{sources.map((s) => (
         <label key={s} className="flex items-center gap-2"><input type="radio" name="pm-source" checked={source === s} disabled={busy} data-testid={`pm-source-${s}`} onChange={() => setSource(s)} />{t(`deploy.source.${s}`)}</label>))}</div>
-      <p className="text-xs text-hud-muted">{t(fromTemplate ? 'deploy.templateHint' : source === 'github' ? 'deploy.github.hint' : 'deploy.hint')}</p>
+      <p className="text-xs text-hud-muted">{t(fromTemplate ? 'deploy.templateHint' : source === 'github' ? 'deploy.github.hint' : source === 'repository' ? 'deploy.repositoryHint' : 'deploy.hint')}</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.name')}</span>
           <input className={inputClass} value={name} disabled={!!app || busy} data-testid="pm-deploy-name" onChange={(e) => setName(e.target.value)} />
@@ -79,6 +80,9 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
               {TEMPLATES.map((k) => <option key={k} value={k}>{t(`deploy.templates.${k}`)}</option>)}
             </select></label>
           <Button variant="primary" data-testid="pm-deploy-create" disabled={!canAct || busy || !NAME.test(name)} onClick={() => void create()}>{t('deploy.create')}</Button>
+        </>) : source === 'repository' ? (<>
+          <RepoPicker moduleId="nodejs-pm2" value={picked} disabled={busy} onChange={setPicked} />
+          <Button variant="primary" data-testid="pm-repository-load" disabled={!canAct || busy || !picked.source || !picked.repo || !NAME.test(name)} onClick={() => void github('/repository', { source: picked.source, repo: picked.repo, ...(picked.ref ? { ref: picked.ref } : {}) })}>{t('deploy.github.load')}</Button>
         </>) : source === 'github' ? (<>
           <label className="flex min-w-64 flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.repo')}</span>
             <input className={inputClass} value={repo} disabled={busy} placeholder="https://github.com/owner/repo" data-testid="pm-github-repo" onChange={(e) => setRepo(e.target.value)} /></label>

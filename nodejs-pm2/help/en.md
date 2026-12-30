@@ -20,6 +20,9 @@ Private repository: in GitHub, *Settings → Developer settings → Fine-grained
 
 Not supported: monorepo subfolder, symbolic links, submodules, Git LFS, GitHub Enterprise.
 
+### From a GitHub / Gitea repository
+When the **GitHub** or **Gitea** module has an instance, choose **GitHub / Gitea repository**: instance, repository, then branch. No token to type: it stays in the source module, whose scope (owner, repository list) applies. **Update** redeploys the latest commit of the chosen branch; anyone who manages the application can do it. You need access to the source module to create or change the link. Not available for an instance hosted on a satellite.
+
 ### .env
 Secret variables, masked; restart to apply.
 
