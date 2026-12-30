@@ -88,6 +88,9 @@
     "create": "Create project",
     "templateHint": "The project is created on the machine, its dependencies are installed and it is started.",
     "github": {
+      "follow": "Track",
+      "release": "Latest release",
+      "latestRelease": "latest release ({{tag}})",
       "hint": "The server downloads the repository and checks that it is a Node.js project (package.json at the root). Private repository: read-only GitHub token, stored encrypted for updates.",
       "repo": "GitHub repository",
       "ref": "Branch, tag or commit",
@@ -100,7 +103,7 @@
       "update": "Update",
       "upToDate": "Already up to date"
     },
-    "repositoryHint": "Pick the instance, repository and branch: the server checks it is a Node.js project, then deploys it. No token to type."
+    "repositoryHint": "Pick the instance, repository and branch or release: the server checks it is a Node.js project, then deploys it. No token to type."
   },
   "op": {
     "running": "Running",
@@ -222,6 +225,9 @@
     "action": "Application action"
   },
   "errors": {
+    "no_release": "This repository has no published release",
+    "repo_no_release": "This repository has no published release",
+    "repo_releases_unsupported": "This repository module does not support releases: update it",
     "error": "Unexpected error",
     "CONNECT": "Host unreachable",
     "AUTH": "SSH authentication failed",

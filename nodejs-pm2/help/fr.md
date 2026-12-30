@@ -16,12 +16,14 @@ Archive .zip (100 Mo maximum, `package.json` à la racine, sans `node_modules`) 
 ### Depuis GitHub
 Saisissez l'adresse du dépôt (`https://github.com/propriétaire/dépôt`) et, au besoin, une branche, un tag ou un commit. Le serveur vérifie qu'il s'agit d'un projet Node.js (`package.json` à la racine, avec `scripts.start` ou un fichier d'entrée) puis le déploie ; un script `build` est exécuté. **Mettre à jour** redéploie la dernière version.
 
+Pour suivre les releases plutôt qu'une branche, choisissez **Suivre : Dernière release** : la dernière release publiée est déployée (brouillons et préversions ignorés), et **Mettre à jour** passe à la suivante quand elle paraît. Pour figer une version, saisissez son tag.
+
 Dépôt privé : dans GitHub, *Settings → Developer settings → Fine-grained tokens*, créez un jeton limité à ce dépôt avec **Contents : Read-only**. Il est conservé chiffré sur le serveur, jamais envoyé à la machine. Pour le remplacer, saisissez le nouveau puis **Mettre à jour**.
 
 Non pris en charge : sous-dossier d'un monorepo, liens symboliques, sous-modules, Git LFS, GitHub Enterprise.
 
 ### Depuis un dépôt GitHub / Gitea
-Si le module **GitHub** ou **Gitea** a une instance, choisissez **Dépôt GitHub / Gitea** : instance, dépôt, puis branche. Aucun jeton à saisir : il reste dans le module d'origine, dont le périmètre (propriétaire, liste de dépôts) s'applique. **Mettre à jour** redéploie la dernière version de la branche choisie ; quiconque gère l'application peut le faire. Il faut avoir accès au module d'origine pour créer ou changer la liaison. Indisponible pour une instance hébergée sur un satellite.
+Si le module **GitHub** ou **Gitea** a une instance, choisissez **Dépôt GitHub / Gitea** : instance, dépôt, puis branche. Aucun jeton à saisir : il reste dans le module d'origine, dont le périmètre (propriétaire, liste de dépôts) s'applique. **Mettre à jour** redéploie la dernière version de la branche choisie, ou la dernière release avec **Suivre : Release → Dernière release** (une release précise reste figée) ; quiconque gère l'application peut le faire. Il faut avoir accès au module d'origine pour créer ou changer la liaison. Indisponible pour une instance hébergée sur un satellite.
 
 ### .env
 Variables secrètes, masquées ; redémarrez pour appliquer.

@@ -20,7 +20,7 @@ const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'exter
 const BAD = ['invalid_input', 'invalid_target', 'invalid_auth', 'invalid_container', 'invalid_port', 'invalid_base_dir', 'invalid_app', 'invalid_process', 'invalid_script', 'invalid_release',
   'invalid_env_key', 'invalid_env_value', 'duplicate_env_key', 'masked_value_unknown', 'invalid_path', 'invalid_entry', 'invalid_persistent', 'invalid_settings', 'invalid_action',
   'secret_in_env', 'cluster_needs_script', 'invalid_template', 'mount_unsupported', 'invalid_zip', 'unsafe_zip', 'zip_too_big', 'no_package_json', 'confirmation_required', 'INVALID_TARGET',
-  'invalid_repo', 'invalid_ref', 'invalid_token', 'not_node_project'];
+  'invalid_repo', 'invalid_ref', 'invalid_token', 'not_node_project', 'no_release'];
 /** Un code, jamais la sortie distante ni un secret. */
 export function toHttp(e) {
   if (!e?.code || typeof e.code !== 'string') throw e;

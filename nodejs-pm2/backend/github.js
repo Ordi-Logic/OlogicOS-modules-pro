@@ -10,6 +10,8 @@ const REF = /^[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}$/;
 const TOKEN = /^[A-Za-z0-9_]{20,255}$/;
 const SHA = /^[0-9a-f]{40}$/;
 const MAX_PACKAGE = 1024 * 1024;
+/** Référence « dernière release publiée » (hors brouillons et préversions) ; `@` ne peut pas figurer dans un nom de référence. */
+export const LATEST_RELEASE = '@release';
 
 const fail = (code) => { throw new PmError(code); };
 const REDIRECTS = [301, 302, 307, 308];
@@ -29,7 +31,7 @@ export function parseRepo(input, ref) {
   const repo = name.replace(/\.git$/, '');
   if (!OWNER.test(owner) || !NAME.test(repo) || repo === '.' || repo === '..' || (rest.length && (rest[0] !== 'tree' || rest.length < 2))) fail('invalid_repo');
   const wanted = String(ref ?? '').trim() || rest.slice(1).join('/');
-  return { repo: `${owner}/${repo}`, ref: wanted ? gitRef(wanted) : null };
+  return { repo: `${owner}/${repo}`, ref: wanted ? (wanted === LATEST_RELEASE ? wanted : gitRef(wanted)) : null };
 }
 
 async function send(ctx, { url, token, accept = 'application/vnd.github+json', ...opts }) {
@@ -62,17 +64,23 @@ function check(res, notFound = 'repo_not_found') {
 
 const refPath = (ref) => ref.split('/').map(encodeURIComponent).join('/');
 
-/** Branche (défaut : celle du dépôt), tag ou SHA → { ref, sha }. */
+/** Branche (défaut : celle du dépôt), tag ou SHA → { ref, sha } ; `@release` → { ref, tag, sha }. */
 export async function resolveCommit(ctx, { repo, ref, token }) {
   let name = ref;
   if (!name) {
     const r = check(await request(ctx, { url: `${API}/repos/${repo}`, token, responseType: 'json' }));
     name = gitRef(r.body?.default_branch);
   } else check(await request(ctx, { url: `${API}/repos/${repo}`, token, responseType: 'json' })); // distingue dépôt et référence introuvables
-  const r = check(await request(ctx, { url: `${API}/repos/${repo}/commits/${refPath(name)}`, token, accept: 'application/vnd.github.sha', responseType: 'text' }), 'invalid_ref');
+  let tag;
+  if (name === LATEST_RELEASE) {
+    const latest = check(await request(ctx, { url: `${API}/repos/${repo}/releases/latest`, token, responseType: 'json' }), 'no_release');
+    tag = gitRef(latest.body?.tag_name);
+  }
+  // `tags/` : une branche du même nom ne doit pas l'emporter sur le tag de la release.
+  const r = check(await request(ctx, { url: `${API}/repos/${repo}/commits/${refPath(tag ? `tags/${tag}` : name)}`, token, accept: 'application/vnd.github.sha', responseType: 'text' }), 'invalid_ref');
   const sha = String(r.body).trim();
   if (!SHA.test(sha)) fail('github_unreachable');
-  return { ref: name, sha };
+  return { ref: name, sha, ...(tag ? { tag } : {}) };
 }
 
 /** `package.json` de la racine à ce commit. */

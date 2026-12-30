@@ -420,6 +420,7 @@ function fakeGithub() {
       if (url === ARCHIVE) return reply(200, makeZip([{ name: 'o-r-abc/package.json', data: JSON.stringify(g.pkg) }, { name: 'o-r-abc/server.js' }]));
       if (g.private && headers.authorization !== `Bearer ${TOKEN}`) return reply(404, {});
       if (url.endsWith('/repos/o/r')) return reply(200, { default_branch: 'main' });
+      if (url.endsWith('/releases/latest')) return g.release ? reply(200, { tag_name: g.release }) : reply(404, {});
       if (url.includes('/commits/')) return url.endsWith('/commits/absente') ? reply(422, '') : reply(200, g.sha);
       if (url.includes('/contents/')) return reply(200, JSON.stringify(g.pkg));
       return reply(302, Buffer.alloc(0), { location: g.location });
@@ -480,7 +481,7 @@ test('GitHub : dépôt privé chargé, jeton scellé et jamais exposé, mise à 
 
   const done = await wait(await load(op, { repo: 'o/r', token: TOKEN }));
   assert.equal(done.status, 'ok', `${done.code} ${done.log}`);
-  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, hasToken: true, source: null });
+  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, tag: null, hasToken: true, source: null });
   const commands = ssh.w.calls.map((c) => c.command).join('\n');
   assert.match(commands, /npm run .*build/, 'script de construction détecté');
   const exposed = [done.log, commands, ...ssh.w.calls.map((c) => String(c.stdin ?? '')), (await call('GET', '/overview', admin)).body].join('\n');
@@ -512,6 +513,26 @@ test('GitHub : dépôt non Node.js refusé sans aucune écriture sur la cible', 
   // Le faux dépôt contient server.js, pas index.js : ni point d'entrée ni script de démarrage.
   assert.equal((await run({ repo: 'o/r' })).code, 'not_node_project');
   assert.ok(!ssh.w.calls.some((c) => /mkdir|cat >|unzip|rm -rf/.test(c.command)));
+});
+
+test('GitHub : suivi de la dernière release', async () => {
+  const rest = fakeGithub();
+  rest.g.private = false;
+  const { op, admin, call, wait } = await setup({ db: fakeDb(), rest });
+  const load = async () => wait(await call('POST', '/apps/web/github', op, { repo: 'o/r', ref: '@release' }));
+  const update = () => call('POST', '/apps/web/github/update', op, {});
+  const source = async () => (await call('GET', '/overview', admin)).json().apps[0].source;
+
+  assert.equal((await load()).code, 'no_release');
+  rest.g.release = 'v1.0.0';
+  assert.equal((await load()).status, 'ok');
+  assert.ok(rest.g.calls.some((c) => c.url.endsWith('/commits/tags/v1.0.0')));
+  assert.deepEqual(await source(), { repo: 'o/r', ref: '@release', sha: rest.g.sha, tag: 'v1.0.0', hasToken: false, source: null });
+  assert.equal((await update()).json().upToDate, true);
+  rest.g.release = 'v1.1.0';
+  rest.g.sha = 'b'.repeat(40);
+  assert.equal((await wait(await update())).status, 'ok');
+  assert.equal((await source()).tag, 'v1.1.0');
 });
 
 test('mise à jour : les .env de la version en service sont conservés', () => {
@@ -546,6 +567,8 @@ function fakeGitea() {
       const p = u.pathname.replace('/api/v1/', '');
       if (p === 'repos/o/r') return reply(200, entry);
       if (p === 'repos/o/r/branches') return reply(200, [{ name: 'main' }, { name: 'dev' }]);
+      if (p === 'repos/o/r/releases') return reply(200, [{ tag_name: 'v2', name: 'Deux' }, { tag_name: 'v3-rc', draft: true }]);
+      if (p === 'repos/o/r/releases/latest') return reply(200, { tag_name: 'v2' });
       if (p === 'repos/o/r/commits') return reply(200, [{ sha: g.sha }]);
       if (p === 'repos/o/r/contents/package.json') {
         const text = Buffer.from(JSON.stringify(g.pkg));
@@ -573,6 +596,8 @@ test('dépôt Gitea : droits de l’appelant à la liaison, redéploiement, jeto
   assert.deepEqual((await git('/sources', op)).json().sources.map((s) => s.ref), [shared]);
   assert.deepEqual((await git(`/repos?source=${shared}`, op)).json().repos.map((r) => r.fullName), ['o/r']);
   assert.deepEqual((await git(`/branches?source=${shared}&repo=o/r`, op)).json(), { defaultBranch: 'main', branches: ['main', 'dev'] });
+  assert.deepEqual((await git(`/releases?source=${shared}&repo=o/r`, op)).json().releases.map((r) => r.tag), ['v2']);
+  assert.equal((await git(`/releases?source=${hidden}&repo=o/r`, op)).statusCode, 404);
   assert.equal((await git(`/repos?source=${hidden}`, op)).statusCode, 404);
   assert.equal((await load(op, { source: hidden, repo: 'o/r' })).statusCode, 404);
   assert.equal((await load(op, { source: shared, repo: 'o/autre' })).statusCode, 404, 'hors du périmètre de l’instance');
@@ -580,12 +605,15 @@ test('dépôt Gitea : droits de l’appelant à la liaison, redéploiement, jeto
 
   const done = await wait(await load(admin, { source: hidden, repo: 'o/r' }));
   assert.equal(done.status, 'ok', `${done.code} ${done.log}`);
-  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, hasToken: false, source: hidden });
+  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, tag: null, hasToken: false, source: hidden });
 
   // Qui gère l'application la redéploie, même sans voir l'instance privée.
   rest.g.sha = 'd'.repeat(40);
   assert.equal((await wait(await call('POST', '/apps/web/github/update', op, {}))).status, 'ok');
   assert.equal((await source()).sha, rest.g.sha);
+
+  assert.equal((await wait(await load(admin, { source: hidden, repo: 'o/r', ref: '@release' }))).status, 'ok');
+  assert.deepEqual([(await source()).ref, (await source()).tag], ['@release', 'v2']);
 
   const exposed = [done.log, ...ssh.w.calls.map((c) => `${c.command}${c.stdin ?? ''}`), (await call('GET', '/overview', admin)).body,
     JSON.stringify(await db.collection('mod_nodejs-pm2_sources').find({}).toArray())].join('\n');
