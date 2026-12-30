@@ -105,8 +105,8 @@ export async function createRoutes(ctx) {
       try {
         const n = normConfig(cfg);
         if (!n.snmp) return null;
-        await fetchSnmp(n, ctx);
-        return { ok: true };
+        const { idle } = await fetchSnmp(n, ctx);
+        return { ok: true, ...(idle ? { idle } : {}) };
       } catch (e) { return { ok: false, error: e.code ?? 'error' }; }
     };
     const snmp = await testSnmp();

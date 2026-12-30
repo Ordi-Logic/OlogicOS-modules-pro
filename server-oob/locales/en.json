@@ -198,6 +198,7 @@
     "saveError": "Unable to save.",
     "fanWarning": "Manual control drives the fans with raw IPMI commands: validate it on your hardware. The thermal fail-safe returns to automatic above the threshold.",
     "snmpHint": "SNMP must be enabled on the iDRAC. The Redfish / IPMI interval is then only used as a fallback, when SNMP does not answer.",
+    "snmpIdle": "SNMP: BMC reached, but every temperature reads 0 (server powered off?)",
     "snmpOk": "SNMP: sensors read",
     "snmpFail": "SNMP: failed ({{reason}})",
     "snmpHintSupermicro": "SNMP must be enabled on the BMC. It only provides temperatures and fans: power draw and power state are still read at the Redfish / IPMI interval."

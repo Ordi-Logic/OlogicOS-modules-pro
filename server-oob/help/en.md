@@ -54,6 +54,8 @@ If SNMP does not answer, sensors are read over Redfish / IPMI and the instance i
 ### Supermicro
 The BMC's SNMP only provides temperatures and fans (RPM or %, depending on the firmware). Power draw, power supplies, power state and health are still read over Redfish / IPMI at the usual interval: make it longer (60 s for instance) to lighten the BMC load. Depending on the model, SNMPv3 may require a Supermicro license.
 
+When the server is powered off, a Supermicro BMC returns 0 for its sensors: OlogicOS confirms this through Redfish / IPMI and does not treat it as a fault. If the server is on and the values stay at 0, SNMP is reported as failed and sensors are read through Redfish / IPMI.
+
 ## Troubleshooting
 | Message | What to do |
 | --- | --- |

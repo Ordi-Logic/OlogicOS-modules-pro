@@ -71,10 +71,12 @@ export const SMC_OIDS = { reading: `${SMC}.2`, lnc: `${SMC}.5`, lc: `${SMC}.6`, 
 export function parseSupermicro(columns) {
   const maps = Object.fromEntries(Object.entries(SMC_OIDS).map(([key, base]) => [key, new Map((columns[key] ?? []).filter((v) => !v.error && v.oid.startsWith(`${base}.`)).map((v) => [v.oid.slice(base.length + 1), v.value]))]));
   const temps = []; const fans = [];
+  let silentTemps = 0;
   for (const [index, raw] of maps.name) {
     const name = String(raw ?? '').trim();
     const value = num(maps.reading.get(index));
-    if (!name || value === null || value <= 0) continue; // 0 : capteur non branché
+    if (name && value === 0 && /temp/i.test(name)) silentTemps += 1;
+    if (!name || value === null || value <= 0) continue; // 0 : capteur non branché, ou serveur éteint
     const limit = (key) => { const n = num(maps[key].get(index)); return n !== null && n > 0 ? n : null; };
     const below = (key) => limit(key) !== null && value <= limit(key);
     const above = (key) => limit(key) !== null && value >= limit(key);
@@ -85,8 +87,9 @@ export function parseSupermicro(columns) {
       fans.push({ name, rpm: percent ? null : value, pct: percent ? value : null, health: below('lc') ? 'Critical' : below('lnc') ? 'Warning' : 'OK', state: 'Enabled' });
     }
   }
-  if (!temps.length) throw new OobError('SNMP_ERROR');
-  return { partial: true, powerState: null, health: null, thermal: { temps, fans }, power: null };
+  // Table présente mais toutes les températures à 0 : `idle`, à confirmer par l'état d'alimentation (collect.js).
+  if (!temps.length && !silentTemps) throw new OobError('SNMP_ERROR');
+  return { partial: true, ...(temps.length ? {} : { idle: true }), powerState: null, health: null, thermal: { temps, fans }, power: null };
 }
 
 async function fetchSupermicro(target, c) {
