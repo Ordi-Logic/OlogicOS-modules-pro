@@ -40,7 +40,8 @@ Les actions exigent un compte opérateur ou administrateur et un accès CLI.
 | Utilisateur, mot de passe, mot de passe enable | Accès CLI. |
 | Empreinte de la clé d'hôte | Recommandée. |
 | SNMP : version, port, communauté ou v3 | Collecte. |
-| Intervalle de collecte (s) | 30. |
+| Intervalle SNMP (s) | 30. État des ports, débits, CPU, mémoire, tunnels. |
+| Intervalle SSH/Telnet (s) | 300. Configuration : VLAN, MAC, routes, NAT, DHCP, voisins, PoE. Un changement fait hors d'OlogicOS peut apparaître avec ce délai ; l'actualisation manuelle et les actions relisent tout de suite. Sans SNMP, l'état des ports et le PoE sont lus à l'intervalle SNMP. |
 
 ## Dépannage
 | Message | Que faire |

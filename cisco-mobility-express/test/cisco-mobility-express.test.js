@@ -447,3 +447,12 @@ test('handlers MCP : statut, filtres clients, recherche, actions auditées (inst
   assert.ok(events.filter((e) => e.type === 'cisco-mobility-express.action').length >= 3);
   await assert.rejects(M.toggleWlan({ wlanId: 99, enabled: true }, mctx), { message: 'NOT_FOUND' });
 });
+
+test('cadences : la configuration des APs et WLANs n\'est relue qu\'à cliIntervalSec', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000_000_000 });
+  const d = setup(); const inst = d.instance({ pollingIntervalSec: 30 });
+  const slowReads = async () => { const n = d.w.log.filter((c) => c.startsWith('show ap config general')).length; t.mock.timers.tick(30_000); await collect(inst, d.ctx, {}); return d.w.log.filter((c) => c.startsWith('show ap config general')).length - n; };
+  assert.ok(await slowReads() > 0);
+  for (let i = 0; i < 9; i++) assert.equal(await slowReads(), 0);
+  assert.ok(await slowReads() > 0);
+});

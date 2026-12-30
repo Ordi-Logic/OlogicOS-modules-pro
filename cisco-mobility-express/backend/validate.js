@@ -79,6 +79,7 @@ export function normConfig(cfg = {}) {
     snmpV3: snmpVersion === 'v3' ? { user: String(cfg.snmpV3User ?? ''), level: ['noAuthNoPriv', 'authNoPriv', 'authPriv'].includes(cfg.snmpV3Level) ? cfg.snmpV3Level : 'authPriv', authKey: secret(cfg.snmpV3AuthKey), privKey: secret(cfg.snmpV3PrivKey) } : undefined,
     pollSec: num(cfg.pollingIntervalSec, 30, 10, 3600),
   };
+  out.cliSec = Math.max(out.pollSec, num(cfg.cliIntervalSec, 300, 30, 86400));
   // SNMP demandé mais incomplet : on le désactive (la collecte CLI reste possible) plutôt que de bloquer l'instance.
   if (out.snmpEnabled && ((snmpVersion === 'v2c' && !out.snmpCommunity) || (snmpVersion === 'v3' && !out.snmpV3.user))) out.snmpEnabled = false;
   return out;

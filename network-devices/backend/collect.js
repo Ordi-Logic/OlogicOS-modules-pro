@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { fetchSnmp, fetchSnmpTables, fetchSnmpNeighbors } from './snmp.js';
 import { fastCli, slowData, cliUsable, SLOW_MS } from './cli.js';
 import { driverFor, candidateFeatures, neighborFeatures } from './drivers/index.js';
@@ -21,7 +22,7 @@ export function rate(prev, cur, now) {
 }
 
 /** Construit le snapshot normalisé (pure, exportée pour les tests). */
-export function buildSnapshot({ model, cfg, snmp, cli, slow, counters, now, snmpTables = null, driver = null, neighborInfo = null }) {
+export function buildSnapshot({ model, cfg, snmp, cli, slow, counters, now, snmpTables = null, driver = null, neighborInfo = null, poeCached = false }) {
   const cap = model.capabilities;
   const layout = expandLayout(model.layout);
   const snmpIf = new Map((snmp?.interfaces ?? []).map((i) => [i.short, i]));
@@ -41,7 +42,7 @@ export function buildSnapshot({ model, cfg, snmp, cli, slow, counters, now, snmp
     const k = shortName(p.name);
     const s = snmpIf.get(k); const c = statusRows.get(k); const cf = ifaceCfg[k];
     let state = s ? (s.admin === 'down' ? 'disabled' : s.oper) : c?.state ?? 'unknown';
-    if (cf?.shutdown) state = 'disabled';
+    if (!s && cf?.shutdown) state = 'disabled'; // SNMP (ifAdminStatus) prime sur une configuration lue plus tôt
     const speed = state === 'up' ? s?.speedMbps ?? c?.speedMbps ?? null : null;
     let rx = null; let tx = null;
     if (s) {
@@ -55,20 +56,22 @@ export function buildSnapshot({ model, cfg, snmp, cli, slow, counters, now, snmp
       name: p.name, group: p.group, role: p.role, media: p.media, row: p.row, index: p.index, l2: p.l2,
       state, speedMbps: speed, vlan: p.l2 ? untaggedVlan.get(k) ?? cf?.accessVlan ?? c?.vlan ?? s?.vlan ?? null : null,
       alias: s?.alias || c?.alias || cf?.description || null, rxBps: rx, txBps: tx,
-      poe: poeOn ? { supported: true, admin: pp?.admin ?? null, oper: pp?.oper ?? null, watts: pp?.watts ?? s?.poeWatts ?? null } : { supported: false },
+      poe: poeOn ? { supported: true, admin: pp?.admin ?? null, oper: pp?.oper ?? null, watts: (poeCached ? s?.poeWatts ?? pp?.watts : pp?.watts ?? s?.poeWatts) ?? null } : { supported: false },
     };
   });
 
   const portWatts = ports.reduce((a, p) => a + (p.poe.watts ?? 0), 0);
   const poe = cap.supportsPoe ? {
     budgetWatts: cap.poeBudgetWatts || poeCli?.budgetWatts || snmp?.poe.budgetWatts || null,
-    usedWatts: round1(poeCli?.usedWatts ?? snmp?.poe.usedWatts ?? (portWatts || null)),
+    usedWatts: round1((poeCached ? snmp?.poe.usedWatts ?? poeCli?.usedWatts : poeCli?.usedWatts ?? snmp?.poe.usedWatts) ?? (portWatts || null)),
   } : null;
 
   const ipBrief = val(slow?.ipBrief) ?? []; const ip6 = val(slow?.ip6Brief) ?? {};
+  // État en direct des interfaces routées et tunnels : SNMP (ifOper) prime sur la CLI, lue moins souvent.
+  const live = (name) => { const s = snmpIf.get(shortName(name)); return s ? { up: s.admin !== 'down' && s.oper === 'up', status: s.admin === 'down' ? 'administratively down' : s.oper } : null; };
   const routing = (cap.supportsRoutingTable || cap.supportsTunnels) && slow ? {
-    interfaces: ipBrief.filter((r) => !/^tunnel/i.test(r.name)).map((r) => ({ name: r.name, ip: r.ip, up: r.up, status: r.status, ipv6: ip6[r.short]?.addresses ?? [] })),
-    tunnels: (slow.tunnels ?? []).map((t) => ({ name: t.name, up: t.up === true && (ipBrief.find((r) => r.name === t.name)?.up ?? true), mode: t.mode ?? null, source: t.source ?? null, destination: t.destination ?? null })),
+    interfaces: ipBrief.filter((r) => !/^tunnel/i.test(r.name)).map((r) => { const l = live(r.name); return { name: r.name, ip: r.ip, up: l ? l.up : r.up, status: l && l.up !== r.up ? l.status : r.status, ipv6: ip6[r.short]?.addresses ?? [] }; }),
+    tunnels: (slow.tunnels ?? []).map((t) => ({ name: t.name, up: live(t.name)?.up ?? (t.up === true && (ipBrief.find((r) => r.name === t.name)?.up ?? true)), mode: t.mode ?? null, source: t.source ?? null, destination: t.destination ?? null })),
     routes: [...(val(slow.routes4) ?? []), ...(val(slow.routes6) ?? [])].slice(0, 300),
     nat: cap.supportsNat ? val(slow.nat) ?? null : null,
     at: new Date(slow.at).toISOString(),
@@ -145,7 +148,8 @@ function transitions(prev, snap, ctx, instance, st) {
 
 /**
  * Collecte une instance. Une cible injoignable est un *résultat* ({status:'down'}), jamais une exception.
- * Le scheduler tourne à tick fixe (5 s) ; `pollingIntervalSec` espace les collectes réelles.
+ * Le scheduler tourne à tick fixe (5 s) ; `pollingIntervalSec` espace les collectes réelles (SNMP).
+ * La CLI n'est ouverte que tous les `cliIntervalSec`, sauf sans SNMP (état des ports et PoE lus à chaque cycle).
  */
 export async function collect(instance, ctx, { signal, force = false } = {}) {
   const st = stateOf(instance.id);
@@ -175,17 +179,28 @@ async function run(instance, ctx, signal, st, now, force = false) {
   const driver = driverFor(model.osFamily);
   const useSnmp = model.capabilities.supportsSnmp;
   const useCli = cliUsable(cfg, model, driver);
+  // Configuration modifiée : relecture CLI immédiate, sans attendre l'échéance.
+  const cfgSig = createHash('sha256').update(JSON.stringify(cfg)).digest('hex');
+  if (st.cfgSig && st.cfgSig !== cfgSig) Object.assign(st, { cliAt: 0, slowAt: 0, cliPauseUntil: 0, poe: null, cliError: null, slowError: null });
+  st.cfgSig = cfgSig;
+  const cliDue = force || !st.cliAt || now - st.cliAt >= cfg.cliSec * 1000 - 1000;
   // Après un refus d'identifiants, on ne réessaie pas avant 5 min (un équipement peut verrouiller le compte) ; un rafraîchissement manuel passe outre.
   const paused = useCli && !force && st.cliPauseUntil > now ? st.cliPauseCode : null;
 
   const snmpP = useSnmp ? wrap(fetchSnmp(cfg, model, ctx)) : Promise.resolve(null);
   const snmpR = await snmpP;
   const snmp = val(snmpR) ?? null;
-  const cliR = paused ? { ok: false, code: paused } : useCli ? await wrap(fastCli(cfg, model, driver, ctx, { signal, needStatus: !snmp })) : null;
-  const cli = val(cliR) ?? null;
-  const cliFailed = useCli && cliR && !cliR.ok;
-  if (cliFailed && !paused && ['AUTH', 'ENABLE', 'HOST_KEY'].includes(cliR.code)) { st.cliPauseUntil = now + 300_000; st.cliPauseCode = cliR.code; }
-  else if (useCli && cliR?.ok) st.cliPauseUntil = 0;
+  const needStatus = !snmp;
+  const runFast = useCli && !paused && (needStatus || (cliDue && model.capabilities.supportsPoe));
+  const cliR = paused ? { ok: false, code: paused } : runFast ? await wrap(fastCli(cfg, model, driver, ctx, { signal, needStatus })) : null;
+  if (useCli && cliDue && !paused) st.cliAt = now;
+  const cliFailedNow = !!cliR && !cliR.ok;
+  if (cliFailedNow && !paused && ['AUTH', 'ENABLE', 'HOST_KEY'].includes(cliR.code)) { st.cliPauseUntil = now + 300_000; st.cliPauseCode = cliR.code; }
+  else if (cliR?.ok) st.cliPauseUntil = 0;
+  // Entre deux échéances, le dernier PoE lu et la dernière erreur CLI restent affichés.
+  if (cliR) { st.cliError = cliR.ok ? null : { code: cliR.code, ...(cliR.stage ? { stage: cliR.stage } : {}) }; st.poe = val(cliR)?.poe ?? null; }
+  const poeCached = !cliR && !!snmp && !!st.poe;
+  const cli = poeCached ? { poe: st.poe } : val(cliR) ?? null;
   const snmpFailed = useSnmp && snmpR && !snmpR.ok;
   const reachable = !!snmp || (!!cli && Object.values(cli).some((r) => r?.ok));
   if (!reachable) {
@@ -193,10 +208,13 @@ async function run(instance, ctx, signal, st, now, force = false) {
     return fail(credential ?? snmpR?.code ?? cliR?.code ?? 'CONNECT');
   }
 
-  let slow = st.slow; let slowError = null;
-  if (useCli && !cliFailed && (!slow || now - st.slowAt > SLOW_MS)) {
-    try { slow = await slowData(instance, cfg, model, driver, ctx, { signal, force: true }); } catch (e) { slowError = { code: e.code ?? 'error', ...(e.details?.stage ? { stage: e.details.stage } : {}) }; } // ancien jeu conservé
+  let slow = st.slow;
+  if (useCli && !paused && !cliFailedNow && cliDue && (!slow || now - st.slowAt > SLOW_MS)) {
+    try { slow = await slowData(instance, cfg, model, driver, ctx, { signal, force: true }); st.cliError = null; st.slowError = null; }
+    catch (e) { st.slowError = { code: e.code ?? 'error', ...(e.details?.stage ? { stage: e.details.stage } : {}) }; } // ancien jeu conservé
   }
+  const cliError = useCli ? st.cliError : null;
+  const slowError = useCli && !cliError ? st.slowError : null;
   st.failures = 0;
   // Repli SNMP (ARP / table MAC) : modèles sans CLI, ou CLI indisponible / sans ces commandes ; espacé comme le jeu lent.
   const feat = candidateFeatures(model, driver);
@@ -207,20 +225,21 @@ async function run(instance, ctx, signal, st, now, force = false) {
   }
   const snmpTables = needArp || needMac ? st.snmpTables : null;
   const neighborInfo = await neighborData({ cfg, ctx, st, snmp, slow, model, driver, now });
-  const built = buildSnapshot({ model, cfg, snmp, cli, slow, counters: st.counters, now, snmpTables, driver, neighborInfo });
+  const built = buildSnapshot({ model, cfg, snmp, cli, slow, counters: st.counters, now, snmpTables, driver, neighborInfo, poeCached });
   const snapshot = built.snapshot;
+  snapshot.transports.cli = !!cli || (useCli && !cliError && !slowError && !!slow);
   // Échec du jeu lent (VLAN, MAC, DHCP…) : signalé, sinon des onglets disparaissent sans explication.
   if (slowError) {
     snapshot.status = 'degraded';
     snapshot.unavailable.push({ section: 'cli', ...slowError });
     ctx.logger?.warn?.({ instanceId: instance.id, ...slowError }, 'network-devices: lecture détaillée en échec');
   }
-  if (cliFailed || snmpFailed) {
+  if (cliError || snmpFailed) {
     snapshot.status = 'degraded';
-    if (cliFailed) snapshot.unavailable.push({ section: 'cli', code: cliR.code, ...(cliR.stage ? { stage: cliR.stage } : {}) });
+    if (cliError) snapshot.unavailable.push({ section: 'cli', ...cliError });
     if (snmpFailed) snapshot.unavailable.push({ section: 'snmp', code: snmpR.code });
-    const sig = `${cliFailed ? cliR.code : ''}/${snmpFailed ? snmpR.code : ''}`;
-    if (st.lastWarn !== sig) { st.lastWarn = sig; ctx.logger?.warn?.({ instanceId: instance.id, cli: cliFailed ? cliR.code : null, stage: cliFailed ? cliR.stage ?? null : null, snmp: snmpFailed ? snmpR.code : null }, 'network-devices: collecte partielle'); }
+    const sig = `${cliError?.code ?? ''}/${snmpFailed ? snmpR.code : ''}`;
+    if (st.lastWarn !== sig) { st.lastWarn = sig; ctx.logger?.warn?.({ instanceId: instance.id, cli: cliError?.code ?? null, stage: cliError?.stage ?? null, snmp: snmpFailed ? snmpR.code : null }, 'network-devices: collecte partielle'); }
   } else st.lastWarn = null;
   if (snapshot.alerts.some((a) => a.kind === 'wan') && snapshot.status === 'ok') snapshot.status = 'degraded';
   st.counters = built.counters;

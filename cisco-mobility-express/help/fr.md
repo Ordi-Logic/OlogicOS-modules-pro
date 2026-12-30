@@ -31,7 +31,8 @@ AP en ligne, clients, répartition par bande et alertes.
 | Empreinte de la clé d'hôte | Recommandée. |
 | Nom d'utilisateur, Mot de passe | Compte d'administration. |
 | Activer SNMP, version, port, communauté ou clés v3 | Facultatif : compteurs CPU et mémoire seulement. |
-| Intervalle de collecte (s) | 30. |
+| Intervalle de collecte (s) | 30. État des bornes, clients, WLAN, CPU et mémoire. |
+| Intervalle SSH, configuration (s) | 300. Modèle et uptime détaillés des bornes, sécurité et VLAN des WLAN. Relu plus tôt si la liste des bornes change, après une action ou une actualisation manuelle. |
 
 ## Dépannage
 - **Clé d'hôte SSH différente** : vérifiez qu'il s'agit du bon équipement.

@@ -17,7 +17,8 @@
       "snmpV3Level": "Niveau SNMPv3",
       "snmpV3AuthKey": "Clé d'authentification SNMPv3",
       "snmpV3PrivKey": "Clé de confidentialité SNMPv3",
-      "pollingIntervalSec": "Intervalle de collecte (s)"
+      "pollingIntervalSec": "Intervalle de collecte (s)",
+      "cliIntervalSec": "Intervalle SSH, configuration (s)"
     }
   },
   "title": "Contrôleur Wi-Fi",

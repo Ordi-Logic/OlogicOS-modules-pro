@@ -191,6 +191,7 @@ export function normConfig(cfg = {}) {
     snmpV3: snmpVersion === 'v3' ? { user: String(cfg.snmpV3User ?? ''), level: ['noAuthNoPriv', 'authNoPriv', 'authPriv'].includes(cfg.snmpV3Level) ? cfg.snmpV3Level : 'authPriv', authKey: secret(cfg.snmpV3AuthKey), privKey: secret(cfg.snmpV3PrivKey) } : undefined,
     pollSec: num(cfg.pollingIntervalSec, 30, 10, 3600),
   };
+  out.cliSec = Math.max(out.pollSec, num(cfg.cliIntervalSec, 300, 30, 86400));
   out.useCliSsh = protocolPriority === 'ssh+snmp';
   out.useCliTelnet = protocolPriority === 'telnet+snmp';
   out.useSnmp = true;
