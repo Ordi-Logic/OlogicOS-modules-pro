@@ -1,4 +1,5 @@
 // Collecte d'un contrôleur : une session SSH par cycle (+ SNMP optionnel), snapshot normalisé, détection d'événements.
+import { createHash } from 'node:crypto';
 import { withSession } from './session.js';
 import * as P from './parsers.js';
 import { normConfig, normMac, AP_NAME } from './validate.js';
@@ -7,7 +8,7 @@ import { fetchSnmp } from './snmp.js';
 import { stateOf, pushSample, persistSnapshot, loadLatest } from './state.js';
 
 const FAIL_BEFORE_DOWN = 2;
-export const SLOW_MS = 60_000; // jeu « lent » : config générale des APs, détail des WLANs
+export const SLOW_MS = 60_000; // âge minimal du jeu « lent » (config des APs, détail des WLANs) lors d'un rafraîchissement forcé
 const DETAIL_BUDGET_MS = 15_000; // temps max alloué aux `show client detail` d'un cycle
 const MAX_DETAIL = 64;
 const DISJOINED_KEEP_MS = 24 * 3_600_000;
@@ -16,7 +17,7 @@ const val = (r) => (r?.ok ? r.v : undefined);
 const EV = 'cisco-mobility-express';
 
 /** Lit le contrôleur (une session). Retourne des sorties déjà parsées ; seule `show sysinfo` est indispensable. */
-export async function readController(cfg, ctx, { signal, st, now }) {
+export async function readController(cfg, ctx, { signal, st, now, force = false }) {
   return withSession(cfg, ctx, signal, async (s) => {
     const R = (cmd, parse) => wrap(s.run(cmd).then(parse));
     const sys = P.parseSysinfo(await s.run('show sysinfo'));
@@ -31,9 +32,12 @@ export async function readController(cfg, ctx, { signal, st, now }) {
       if (!st.noMemCmd) { const r = await R('show memory statistics', P.parseMemory); if (r.ok) mem = r.v; else st.noMemCmd = true; }
     }
 
-    // Jeu lent (60 s) : conserve l'ancien contenu en cas d'échec partiel.
+    // Jeu lent (`cliIntervalSec`, plus tôt si la liste des APs change ou sur rafraîchissement) : ancien contenu conservé en cas d'échec partiel.
     let slow = st.slow;
-    if (!slow || now - st.slowAt > SLOW_MS) {
+    const apNames = val(apSum)?.aps.map((a) => a.name).sort().join('\n') ?? st.apNames;
+    const age = now - st.slowAt;
+    if (!slow || apNames !== st.apNames || age >= cfg.cliSec * 1000 - 1000 || (force && age > SLOW_MS)) {
+      st.apNames = apNames;
       const apCfg = new Map(slow?.apCfg ?? []); const wlanDet = new Map(slow?.wlanDet ?? []);
       for (const a of val(apSum)?.aps ?? []) {
         if (!AP_NAME.test(a.name) || signal?.aborted) continue;
@@ -181,11 +185,11 @@ export async function collect(instance, ctx, { signal, force = false } = {}) {
   const now = Date.now();
   if (!force && st.lastAt && now - st.lastAt < every - 1000) return { status: st.snapshot?.status ?? 'unknown', skipped: true };
   if (st.running) return st.running;
-  st.running = run(instance, ctx, signal, st, now).finally(() => { st.running = null; });
+  st.running = run(instance, ctx, signal, st, now, force).finally(() => { st.running = null; });
   return st.running;
 }
 
-async function run(instance, ctx, signal, st, now) {
+async function run(instance, ctx, signal, st, now, force = false) {
   st.lastAt = now;
   const emit = (type, payload, o) => ctx.events.emit(`${EV}.${type}`, payload, { instanceId: instance.id, ...o });
   const fail = (code) => {
@@ -200,11 +204,14 @@ async function run(instance, ctx, signal, st, now) {
   let cfg;
   try { cfg = normConfig(instance.config); } catch (e) { return fail(e.code ?? 'invalid_target'); }
   const prev = await loadLatest(ctx, instance.id);
+  const cfgSig = createHash('sha256').update(JSON.stringify(cfg)).digest('hex');
+  if (st.cfgSig && st.cfgSig !== cfgSig) st.slowAt = 0; // configuration modifiée : tout relire
+  st.cfgSig = cfgSig;
 
   let snmp = null;
   if (cfg.snmpEnabled) { const r = await wrap(fetchSnmp(cfg, ctx)); snmp = r.ok ? r.v : { error: r.code }; }
   let raw;
-  try { raw = await readController(cfg, ctx, { signal, st, now }); } catch (e) { return fail(e.code ?? 'CONNECT'); }
+  try { raw = await readController(cfg, ctx, { signal, st, now, force }); } catch (e) { return fail(e.code ?? 'CONNECT'); }
 
   st.failures = 0;
   const snapshot = buildSnapshot({ raw, snmp, prev: prev?.aps ? prev : null, cfg, now, dirty: st.dirty });

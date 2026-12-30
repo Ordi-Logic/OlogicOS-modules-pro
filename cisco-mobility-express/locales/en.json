@@ -17,7 +17,8 @@
       "snmpV3Level": "SNMPv3 level",
       "snmpV3AuthKey": "SNMPv3 authentication key",
       "snmpV3PrivKey": "SNMPv3 privacy key",
-      "pollingIntervalSec": "Polling interval (s)"
+      "pollingIntervalSec": "Polling interval (s)",
+      "cliIntervalSec": "SSH interval, configuration (s)"
     }
   },
   "title": "Wi-Fi controller",

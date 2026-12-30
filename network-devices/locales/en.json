@@ -20,7 +20,8 @@
       "snmpV3Level": "SNMPv3 level",
       "snmpV3AuthKey": "SNMPv3 authentication key",
       "snmpV3PrivKey": "SNMPv3 privacy key",
-      "pollingIntervalSec": "Polling interval (s)"
+      "pollingIntervalSec": "SNMP interval (s)",
+      "cliIntervalSec": "SSH/Telnet interval, configuration (s)"
     }
   },
   "title": "Network devices",

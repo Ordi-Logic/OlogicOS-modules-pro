@@ -9,7 +9,7 @@ const LEVELS = ['noAuthNoPriv', 'authNoPriv', 'authPriv'] as const;
 const HOST = /^[A-Za-z0-9.:-]{1,253}$/;
 interface Form {
   instanceName: string; host: string; sshPort: string; sshHostKeySha256: string; username: string; password: string; snmpEnabled: boolean; snmpVersion: string; snmpPort: string;
-  snmpCommunity: string; snmpV3User: string; snmpV3Level: string; snmpV3AuthKey: string; snmpV3PrivKey: string; pollingIntervalSec: string;
+  snmpCommunity: string; snmpV3User: string; snmpV3Level: string; snmpV3AuthKey: string; snmpV3PrivKey: string; pollingIntervalSec: string; cliIntervalSec: string;
 }
 interface Probe { ok: boolean; error?: string; aireosVersion?: string | null; masterAp?: string | null; apCount?: number | null }
 type Test = { state: 'idle' | 'running' } | ({ state: 'done' } & Probe) | { state: 'fail'; reason: string };
@@ -20,7 +20,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
   const [f, setF] = useState<Form>({
     instanceName: instance?.name ?? defaults?.name ?? '', host: String(c.host ?? ''), sshPort: String(c.sshPort ?? 22), sshHostKeySha256: String(c.sshHostKeySha256 ?? ''), username: String(c.username ?? 'admin'), password: '',
     snmpEnabled: c.snmpEnabled === true, snmpVersion: String(c.snmpVersion ?? 'v2c'), snmpPort: String(c.snmpPort ?? 161), snmpCommunity: '', snmpV3User: String(c.snmpV3User ?? ''),
-    snmpV3Level: String(c.snmpV3Level ?? 'authPriv'), snmpV3AuthKey: '', snmpV3PrivKey: '', pollingIntervalSec: String(c.pollingIntervalSec ?? 30),
+    snmpV3Level: String(c.snmpV3Level ?? 'authPriv'), snmpV3AuthKey: '', snmpV3PrivKey: '', pollingIntervalSec: String(c.pollingIntervalSec ?? 30), cliIntervalSec: String(c.cliIntervalSec ?? 300),
   });
   const [test, setTest] = useState<Test>({ state: 'idle' });
   const [err, setErr] = useState<string | null>(null);
@@ -28,10 +28,11 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
   const vault = useVaultBindings(instance);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((cur) => ({ ...cur, [k]: v }));
   const poll = Number(f.pollingIntervalSec);
+  const cliPoll = Number(f.cliIntervalSec);
   const portOk = (v: string) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 65535;
   const errors = {
     instanceName: !f.instanceName.trim(), host: !HOST.test(f.host.trim()), sshPort: !portOk(f.sshPort), username: !vault.covers('username') && !f.username.trim(), snmpPort: f.snmpEnabled && !portOk(f.snmpPort),
-    pollingIntervalSec: !Number.isFinite(poll) || poll < 10 || poll > 3600, password: !vault.covers('password') && !instance && !f.password,
+    pollingIntervalSec: !Number.isFinite(poll) || poll < 10 || poll > 3600, cliIntervalSec: !Number.isFinite(cliPoll) || cliPoll < 30 || cliPoll > 86400, password: !vault.covers('password') && !instance && !f.password,
   };
   const invalid = Object.values(errors).some(Boolean);
 
@@ -52,14 +53,14 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
     if (invalid || vault.incomplete) return;
     setSaving(true); setErr(null);
     try {
-      const body = { name: f.instanceName.trim(), config: { instanceName: f.instanceName.trim(), pollingIntervalSec: poll, ...plain(), ...secrets() } };
+      const body = { name: f.instanceName.trim(), config: { instanceName: f.instanceName.trim(), pollingIntervalSec: poll, cliIntervalSec: cliPoll, ...plain(), ...secrets() } };
       if (instance) await apiFetch(`/api/instances/${instance.id}`, { method: 'PATCH', json: { ...body, ...vault.payload() } });
       else await apiFetch('/api/instances', { method: 'POST', json: { moduleId, ...body, ...vault.payload() } });
       onClose();
     } catch (x) { setErr(x instanceof ApiError ? x.message : t('settings.saveError')); setSaving(false); }
   };
 
-  const msg = (k: keyof typeof errors) => (k === 'pollingIntervalSec' ? t('settings.range', { min: 10, max: 3600 }) : k.endsWith('Port') ? t('settings.range', { min: 1, max: 65535 }) : t('settings.required'));
+  const msg = (k: keyof typeof errors) => (k === 'pollingIntervalSec' ? t('settings.range', { min: 10, max: 3600 }) : k === 'cliIntervalSec' ? t('settings.range', { min: 30, max: 86400 }) : k.endsWith('Port') ? t('settings.range', { min: 1, max: 65535 }) : t('settings.required'));
   const field = (k: keyof Form & keyof typeof errors, type = 'text') => (
     <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t(`module.fields.${k}`)}</span>
       <input className={inputClass} type={type} value={f[k] as string} onChange={(e) => set(k, e.target.value)} aria-invalid={errors[k]} />
@@ -91,6 +92,7 @@ export default function Settings({ moduleId, instance, defaults, onClose }: Sett
             </>)}
         </>)}
       {field('pollingIntervalSec', 'number')}
+      {field('cliIntervalSec', 'number')}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" data-testid="cme-test" disabled={errors.host || errors.username || errors.sshPort || test.state === 'running'} onClick={() => void runTest()}>{test.state === 'running' ? t('settings.testing') : t('settings.test')}</Button>
         <div role="status" className="flex flex-col text-sm" data-testid="cme-test-result">

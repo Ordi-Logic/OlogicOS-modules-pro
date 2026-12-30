@@ -31,7 +31,8 @@ Online APs, clients, band split and alerts.
 | Host key fingerprint | Recommended. |
 | Username, Password | Administration account. |
 | Enable SNMP, version, port, community or v3 keys | Optional: CPU and memory counters only. |
-| Polling interval (s) | 30. |
+| Polling interval (s) | 30. Access point status, clients, WLANs, CPU and memory. |
+| SSH interval, configuration (s) | 300. Detailed access point model and uptime, WLAN security and VLAN. Read sooner if the access point list changes, after an action or a manual refresh. |
 
 ## Troubleshooting
 - **Different SSH host key**: check it is the right device.

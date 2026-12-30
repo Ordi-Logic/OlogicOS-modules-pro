@@ -40,7 +40,8 @@ Actions require an operator or administrator account and CLI access.
 | Username, password, enable password | CLI access. |
 | Host key fingerprint | Recommended. |
 | SNMP: version, port, community or v3 | Collection. |
-| Polling interval (s) | 30. |
+| SNMP interval (s) | 30. Port states, throughput, CPU, memory, tunnels. |
+| SSH/Telnet interval (s) | 300. Configuration: VLANs, MAC, routes, NAT, DHCP, neighbors, PoE. A change made outside OlogicOS may take this long to show; manual refresh and actions read immediately. Without SNMP, port states and PoE are read at the SNMP interval. |
 
 ## Troubleshooting
 | Message | What to do |

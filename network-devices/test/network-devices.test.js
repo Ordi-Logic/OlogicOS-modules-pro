@@ -17,6 +17,7 @@ import { candidateFeatures, driverFor } from '../backend/drivers/index.js';
 import { snmpMac } from '../backend/snmp.js';
 import { SEED_MODELS } from '../backend/seed.js';
 import { buildSnapshot, collect, rate } from '../backend/collect.js';
+import { shortName } from '../backend/validate.js';
 import * as A from '../backend/actions.js';
 import * as Mo from '../backend/models.js';
 import { stateOf, forget } from '../backend/state.js';
@@ -796,4 +797,53 @@ test('réservation interrompue : la pool à moitié écrite est annulée', async
   const d = dhcpWorld(); d.world.rejectConfig = /^hardware-address/; await Mo.seedModels(d.ctx);
   assert.equal(await rejects(A.dhcpReserve(dhcpInst(d), d.ctx, { ip: '10.0.10.30', mac: '00:11:22:33:44:77' })), 'CLI_ERROR');
   assert.ok(d.world.log.includes('no ip dhcp pool RES-ip-10-0-10-30'));
+});
+
+test('cadences : SNMP à chaque cycle, CLI à cliIntervalSec ; action, config modifiée et SNMP absent relisent', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000_000_000 });
+  const d = setupDevice();
+  let sessions = 0;
+  const shell = d.ctx.connectors.ssh.shell;
+  d.ctx.connectors.ssh.shell = (...a) => { sessions++; return shell(...a); };
+  await Mo.seedModels(d.ctx);
+  const inst = d.instance({ pollingIntervalSec: 30 });
+  stateOf('i1').lastAt = 0; stateOf('i1').cliAt = 0; stateOf('i1').slow = null; stateOf('i1').cfgSig = null;
+  const cycle = async (cfg = inst) => { t.mock.timers.tick(30_000); const before = sessions; await collect(cfg, d.ctx, {}); return sessions - before; };
+  assert.ok(await cycle() > 0, 'première collecte : CLI');
+  for (let i = 0; i < 9; i++) assert.equal(await cycle(), 0, `cycle ${i} : SNMP seul`);
+  assert.equal(stateOf('i1').snapshot.ports[0].poe.oper, 'on', 'dernier PoE CLI conservé');
+  assert.equal(stateOf('i1').snapshot.transports.cli, true);
+  assert.ok(await cycle() > 0, 'échéance de 300 s');
+  // erreur CLI : conservée entre deux échéances, sans nouvel essai
+  d.world.sshDown = true;
+  for (let i = 0; i < 10; i++) await cycle();
+  assert.equal(await cycle(), 0);
+  assert.equal(stateOf('i1').snapshot.status, 'degraded');
+  assert.ok(stateOf('i1').snapshot.unavailable.some((u) => u.section === 'cli'));
+  d.world.sshDown = false;
+  // configuration modifiée : relecture immédiate
+  const changed = d.instance({ pollingIntervalSec: 30, cliIntervalSec: 600 });
+  assert.ok(await cycle(changed) > 0);
+  assert.equal(stateOf('i1').snapshot.status, 'ok');
+  // sans SNMP : la CLI reprend à chaque cycle
+  d.world.snmpDown = true;
+  assert.ok(await cycle(changed) > 0);
+  assert.ok(await cycle(changed) > 0);
+});
+
+test('cadences : une action force la CLI ; tunnel coupé vu par SNMP malgré une CLI ancienne', async () => {
+  const d = setupDevice();
+  await Mo.seedModels(d.ctx);
+  const inst = d.instance();
+  await collect(inst, d.ctx, { force: true });
+  assert.ok(stateOf('i1').cliAt > 0);
+  await A.interfaceAction(inst, d.ctx, { iface: 'Gi1/0/1', action: 'disable' });
+  assert.equal(stateOf('i1').cliAt, 0);
+  const model = { ...(await Mo.getModel(d.ctx, 'cisco-c2960x-48fps-l')), layout: [] };
+  model.capabilities = { ...model.capabilities, supportsTunnels: true };
+  const slow = { at: Date.now(), ipBrief: { ok: true, v: [{ name: 'Tunnel0', short: 'Tu0', ip: '10.1.0.1', up: true, status: 'up' }] }, tunnels: [{ name: 'Tunnel0', up: true }] };
+  const snmp = { interfaces: [{ ifIndex: '9', name: 'Tunnel0', short: shortName('Tunnel0'), admin: 'up', oper: 'down' }], poe: {} };
+  const { snapshot } = buildSnapshot({ model, cfg: {}, snmp, cli: null, slow, counters: new Map(), now: Date.now() });
+  assert.equal(snapshot.routing.tunnels[0].up, false);
+  assert.ok(snapshot.alerts.some((a) => a.kind === 'tunnel'));
 });

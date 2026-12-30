@@ -29,7 +29,7 @@ export function findPort(model, iface) {
   return p;
 }
 
-const refreshSoon = (instance) => { const s = stateOf(instance.id); s.lastAt = 0; s.slowAt = 0; };
+const refreshSoon = (instance) => { const s = stateOf(instance.id); s.lastAt = 0; s.slowAt = 0; s.cliAt = 0; };
 const ifaceLine = (driver, port) => render(driver.config.iface, { iface: port.name, ifnum: ifnumOf(port.name) });
 const renderAll = (lines, port, extra = {}) => lines.map((l) => render(l, { iface: port.name, ifnum: ifnumOf(port.name), ...extra }));
 
