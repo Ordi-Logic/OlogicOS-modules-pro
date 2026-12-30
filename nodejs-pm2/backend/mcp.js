@@ -3,7 +3,7 @@ import * as A from './apps.js';
 import { startOperation } from './ops.js';
 import { listEnv, applyEntries } from './envfile.js';
 import { PmError, envKey } from './validate.js';
-import { prepareGithub, prepareUpdate } from './sources.js';
+import { prepareGithub, prepareRepository, prepareUpdate } from './sources.js';
 import { publicSources } from './source-store.js';
 
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e.code ?? 'error'); } };
@@ -49,6 +49,17 @@ export const setEnv = (args, ctx) => guard(async () => {
 export const createApp = (args, ctx) => guard(() => operation(ctx, 'create', args.app, (io) => A.createApp(ctx, ctx.instance, args.app, args.template, io)));
 export const installApp = (args, ctx) => guard(() => operation(ctx, 'install', args.app, (io) => A.installDeps(ctx, ctx.instance, args.app, io)));
 export const mountApp = (args, ctx) => guard(async () => ({ instanceId: ctx.instance.id, ...(await A.mount(ctx, ctx.instance, args.app, args.enabled)) }));
+/** Sans argument : instances de dépôts ; avec `source` : ses dépôts ; avec `repo` en plus : ses branches. */
+export const listRepositories = (args, ctx) => guard(async () => {
+  if (!ctx.repositories) throw new PmError('no_repository_source');
+  if (!args.source) return { sources: await ctx.repositories.sources(ctx.principal) };
+  const r = args.repo ? await ctx.repositories.branches(args.source, args.repo, ctx.principal) : await ctx.repositories.repos(args.source, ctx.principal);
+  return { source: args.source, untrusted: true, ...r };
+});
+export const deployRepository = (args, ctx) => guard(async () => {
+  const work = await prepareRepository(ctx, ctx.instance, args.app, { source: args.source, repo: args.repo, ref: args.ref }, ctx.principal);
+  return operation(ctx, 'github', args.app, work);
+});
 // Jamais de jeton par l'IA : dépôt public, ou source déjà mémorisée depuis l'interface.
 export const deployGithub = (args, ctx) => guard(async () => {
   const work = await prepareGithub(ctx, ctx.instance, args.app, { repo: args.repo, ref: args.ref });

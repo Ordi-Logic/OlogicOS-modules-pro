@@ -38,6 +38,9 @@ Failing CI, open pull requests and alerts.
 ### Alerts
 Instance unreachable, failing workflow, new security alert, token expiring within 7 days. The pull request awaiting review for 48 hours is off by default. On the first collection of a repository (and after a server restart), existing items trigger nothing.
 
+### Deploying from other modules
+Deployment modules (Node.js) offer this instance's repositories: pick the instance, the repository, then the branch. The token stays in this module and the scope (owner, repository list) applies there too. You need access to the GitHub module and visibility on the instance; an already linked application can then be redeployed by anyone who manages it. Instances hosted on a satellite are not offered.
+
 ## Configuration
 | Field | Purpose |
 | --- | --- |

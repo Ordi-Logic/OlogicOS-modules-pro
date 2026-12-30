@@ -48,6 +48,9 @@ Failing CI and open pull requests.
 ### Alerts
 Instance unreachable and failing workflow. Pull request awaiting review for 48 hours is disabled by default. On the first collection of a repository (and after a server restart), existing items trigger nothing.
 
+### Deploying from other modules
+Deployment modules (Node.js) offer this instance's repositories: pick the instance, the repository, then the branch. The token stays in this module and the scope (owner, repository list) applies there too. You need access to the Gitea module and visibility on the instance; an already linked application can then be redeployed by anyone who manages it. Instances hosted on a satellite are not offered.
+
 ## Configuration
 | Field | Purpose |
 | --- | --- |

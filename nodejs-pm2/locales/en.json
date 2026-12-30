@@ -76,7 +76,8 @@
     "source": {
       "zip": "Upload a ZIP",
       "template": "From a template",
-      "github": "From GitHub"
+      "github": "From GitHub",
+      "repository": "GitHub / Gitea repository"
     },
     "template": "Template",
     "templates": {
@@ -95,10 +96,11 @@
       "tokenPrivate": "Private repository only",
       "tokenKept": "Unchanged (stored token)",
       "load": "Load project",
-      "current": "GitHub source",
+      "current": "Repository source",
       "update": "Update",
       "upToDate": "Already up to date"
-    }
+    },
+    "repositoryHint": "Pick the instance, repository and branch: the server checks it is a Node.js project, then deploys it. No token to type."
   },
   "op": {
     "running": "Running",
@@ -287,7 +289,18 @@
     "github_rate_limit": "GitHub rate limit reached: try again later or provide a token",
     "github_unreachable": "GitHub unreachable or unexpected response",
     "not_node_project": "This repository is not a runnable Node.js project (scripts.start or entry file expected)",
-    "no_github_source": "No GitHub source stored for this project"
+    "no_github_source": "No repository source remembered for this project",
+    "repo_source_not_found": "Repository instance not found, disabled or not allowed",
+    "repo_invalid": "Invalid repository name",
+    "repo_invalid_ref": "Branch, tag or commit not found or invalid",
+    "repo_invalid_path": "Invalid file path",
+    "repo_forbidden": "Repository access not allowed",
+    "repo_auth": "Repository instance token rejected or insufficient rights",
+    "repo_rate_limit": "Request limit reached: try again later",
+    "repo_too_large": "Repository too large",
+    "repo_unreachable": "Repository server unreachable or unexpected answer",
+    "repo_unavailable_on_satellite": "Repository sources are not available for a satellite instance",
+    "no_repository_source": "Repository sources unavailable"
   },
   "eventDetails": {},
   "eventActions": {},

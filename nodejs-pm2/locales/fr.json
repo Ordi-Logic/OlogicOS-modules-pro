@@ -76,7 +76,8 @@
     "source": {
       "zip": "Envoyer un ZIP",
       "template": "À partir d’un modèle",
-      "github": "Depuis GitHub"
+      "github": "Depuis GitHub",
+      "repository": "Dépôt GitHub / Gitea"
     },
     "template": "Modèle",
     "templates": {
@@ -95,10 +96,11 @@
       "tokenPrivate": "Dépôt privé seulement",
       "tokenKept": "Inchangé (jeton mémorisé)",
       "load": "Charger le projet",
-      "current": "Source GitHub",
+      "current": "Source du dépôt",
       "update": "Mettre à jour",
       "upToDate": "Déjà à jour"
-    }
+    },
+    "repositoryHint": "Choisissez l'instance, le dépôt et la branche : le serveur vérifie qu'il s'agit d'un projet Node.js puis le déploie. Aucun jeton à saisir."
   },
   "op": {
     "running": "En cours",
@@ -287,7 +289,18 @@
     "github_rate_limit": "Limite de requêtes GitHub atteinte : réessayez plus tard ou fournissez un jeton",
     "github_unreachable": "GitHub injoignable ou réponse inattendue",
     "not_node_project": "Ce dépôt n'est pas un projet Node.js lançable (scripts.start ou fichier d'entrée attendu)",
-    "no_github_source": "Aucune source GitHub mémorisée pour ce projet"
+    "no_github_source": "Aucune source de dépôt mémorisée pour ce projet",
+    "repo_source_not_found": "Instance de dépôts introuvable, désactivée ou non autorisée",
+    "repo_invalid": "Nom de dépôt invalide",
+    "repo_invalid_ref": "Branche, tag ou commit introuvable ou invalide",
+    "repo_invalid_path": "Chemin de fichier invalide",
+    "repo_forbidden": "Accès aux dépôts non autorisé",
+    "repo_auth": "Jeton de l'instance de dépôts refusé ou droits insuffisants",
+    "repo_rate_limit": "Limite de requêtes atteinte : réessayez plus tard",
+    "repo_too_large": "Dépôt trop volumineux",
+    "repo_unreachable": "Serveur de dépôts injoignable ou réponse inattendue",
+    "repo_unavailable_on_satellite": "Sources de dépôts indisponibles pour une instance sur satellite",
+    "no_repository_source": "Sources de dépôts indisponibles"
   },
   "eventDetails": {},
   "eventActions": {},

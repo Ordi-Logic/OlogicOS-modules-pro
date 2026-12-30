@@ -480,7 +480,7 @@ test('GitHub : dépôt privé chargé, jeton scellé et jamais exposé, mise à 
 
   const done = await wait(await load(op, { repo: 'o/r', token: TOKEN }));
   assert.equal(done.status, 'ok', `${done.code} ${done.log}`);
-  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, hasToken: true });
+  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, hasToken: true, source: null });
   const commands = ssh.w.calls.map((c) => c.command).join('\n');
   assert.match(commands, /npm run .*build/, 'script de construction détecté');
   const exposed = [done.log, commands, ...ssh.w.calls.map((c) => String(c.stdin ?? '')), (await call('GET', '/overview', admin)).body].join('\n');
@@ -530,4 +530,64 @@ test('mise à jour : les .env de la version en service sont conservés', () => {
   assert.equal(read('releases/new/.env.local'), 'L=1');
   assert.equal(read('releases/new/.env.example'), 'nouveau');
   assert.equal(keepEnvScript(null), '');
+});
+
+/** Fausse API Gitea, avec un dépôt privé hors du périmètre de l'instance. */
+function fakeGitea() {
+  const g = { calls: [], sha: 'c'.repeat(40), pkg: { scripts: { start: 'node server.js' } } };
+  const reply = (status, body) => ({ status, ok: status < 300, headers: {}, body });
+  const entry = { full_name: 'o/r', owner: { login: 'o' }, name: 'r', private: true, default_branch: 'main' };
+  return {
+    g,
+    request: async ({ url, headers, auth }) => {
+      const u = new URL(url);
+      g.calls.push({ url, token: auth?.token ?? headers?.authorization ?? null });
+      if (auth?.token !== GITEA_TOKEN) return reply(401, {});
+      const p = u.pathname.replace('/api/v1/', '');
+      if (p === 'repos/o/r') return reply(200, entry);
+      if (p === 'repos/o/r/branches') return reply(200, [{ name: 'main' }, { name: 'dev' }]);
+      if (p === 'repos/o/r/commits') return reply(200, [{ sha: g.sha }]);
+      if (p === 'repos/o/r/contents/package.json') {
+        const text = Buffer.from(JSON.stringify(g.pkg));
+        return reply(200, { type: 'file', encoding: 'base64', size: text.length, content: text.toString('base64') });
+      }
+      if (p === `repos/o/r/archive/${g.sha}.zip`) return reply(200, makeZip([{ name: 'r/package.json', data: JSON.stringify(g.pkg) }, { name: 'r/server.js' }]));
+      return reply(404, {});
+    },
+  };
+}
+const GITEA_TOKEN = 'f'.repeat(40);
+
+test('dépôt Gitea : droits de l’appelant à la liaison, redéploiement, jeton jamais exposé', async () => {
+  const db = fakeDb();
+  const rest = fakeGitea();
+  const { ssh, app, admin, op, viewer, call, wait, made } = await setup({ db, rest });
+  const forge = (name, extra) => made(admin, 'gitea', name, { instanceName: name, baseUrl: 'http://forge.lan', token: GITEA_TOKEN, repos: 'o/r' }, extra);
+  const shared = `gitea:${await forge('Forge')}`;
+  const hidden = `gitea:${await forge('Forge privée', { visibility: 'private' })}`;
+  const git = (path, headers) => app.inject({ method: 'GET', url: `/api/modules/nodejs-pm2/git${path}`, headers });
+  const load = (headers, payload) => call('POST', '/apps/web/repository', headers, payload);
+  const source = async () => (await call('GET', '/overview', admin)).json().apps[0].source;
+
+  assert.equal((await git('/sources', viewer)).statusCode, 403);
+  assert.deepEqual((await git('/sources', op)).json().sources.map((s) => s.ref), [shared]);
+  assert.deepEqual((await git(`/repos?source=${shared}`, op)).json().repos.map((r) => r.fullName), ['o/r']);
+  assert.deepEqual((await git(`/branches?source=${shared}&repo=o/r`, op)).json(), { defaultBranch: 'main', branches: ['main', 'dev'] });
+  assert.equal((await git(`/repos?source=${hidden}`, op)).statusCode, 404);
+  assert.equal((await load(op, { source: hidden, repo: 'o/r' })).statusCode, 404);
+  assert.equal((await load(op, { source: shared, repo: 'o/autre' })).statusCode, 404, 'hors du périmètre de l’instance');
+  assert.equal((await load(viewer, { source: shared, repo: 'o/r' })).statusCode, 403);
+
+  const done = await wait(await load(admin, { source: hidden, repo: 'o/r' }));
+  assert.equal(done.status, 'ok', `${done.code} ${done.log}`);
+  assert.deepEqual(await source(), { repo: 'o/r', ref: 'main', sha: rest.g.sha, hasToken: false, source: hidden });
+
+  // Qui gère l'application la redéploie, même sans voir l'instance privée.
+  rest.g.sha = 'd'.repeat(40);
+  assert.equal((await wait(await call('POST', '/apps/web/github/update', op, {}))).status, 'ok');
+  assert.equal((await source()).sha, rest.g.sha);
+
+  const exposed = [done.log, ...ssh.w.calls.map((c) => `${c.command}${c.stdin ?? ''}`), (await call('GET', '/overview', admin)).body,
+    JSON.stringify(await db.collection('mod_nodejs-pm2_sources').find({}).toArray())].join('\n');
+  assert.ok(!exposed.includes(GITEA_TOKEN));
 });
