@@ -442,13 +442,13 @@ function smcColumn(oid, world) {
 
 /** Contexte minimal : vrai client Redfish simulé par chemins, SNMP simulé. */
 function snmpBench(config = {}) {
-  const world = { inlet: 24, cpu: 50, down: false, targets: [] };
+  const world = { inlet: 24, cpu: 50, power: 'On', down: false, targets: [] };
   const paths = [];
   const rest = {
     async request({ path }) {
       paths.push(path);
       const body = /\/(Systems|Chassis|Managers)$/.test(path) ? { Members: [{ '@odata.id': `${path}/1` }] }
-        : /Systems\/1$/.test(path) ? { Model: 'PowerEdge R730', PowerState: 'On', Status: { Health: 'OK' } }
+        : /Systems\/1$/.test(path) ? { Model: 'PowerEdge R730', PowerState: world.power, Status: { Health: 'OK' } }
           : /Managers\/1$/.test(path) ? { FirmwareVersion: '2.86' }
             : /Thermal$/.test(path) ? { Temperatures: [{ Name: 'Inlet Temp', ReadingCelsius: 21 }], Fans: [] }
               : /Power$/.test(path) ? { PowerControl: [{ PowerConsumedWatts: 100 }] } : { Members: [] };
@@ -541,4 +541,21 @@ test('SNMP Supermicro : capteurs par nom ; consommation et alimentation toujours
   b.st().lastAt -= 15_000; b.st().extra.at -= 60_000;
   await collect(b.instance, b.ctx);
   assert.ok(b.paths.some((p) => /Power$/.test(p)) && !b.paths.some((p) => /Thermal$/.test(p)));
+});
+
+test('SNMP Supermicro : serveur éteint (capteurs à 0) ≠ panne ; zéros serveur allumé = échec', async () => {
+  const b = snmpBench({ vendor: 'supermicro-ipmi', pollingIntervalSec: 60 });
+  const tick = async () => { b.st().lastAt -= 60_000; await collect(b.instance, b.ctx); return b.st().snapshot; };
+  await collect(b.instance, b.ctx, { force: true });
+  b.world.cpu = 0; b.world.power = 'Off'; b.paths.length = 0;
+  let s = await tick();
+  assert.deepEqual([s.status, s.powerState, s.temps, s.unavailable, b.st().snmpFailed], ['ok', 'Off', [], [], false]);
+  assert.ok(!b.paths.some((p) => /Thermal$/.test(p)));
+  b.world.cpu = 50; b.world.power = 'On';
+  s = await tick();
+  assert.deepEqual([s.powerState, s.temps.length], ['On', 1]);
+  b.world.cpu = 0;
+  s = await tick();
+  assert.deepEqual([s.status, s.unavailable, b.st().snmpFailed], ['degraded', [{ section: 'snmp', code: 'SNMP_ERROR' }], true]);
+  assert.deepEqual(s.temps.map((t) => t.celsius), [21]); // repli Redfish
 });

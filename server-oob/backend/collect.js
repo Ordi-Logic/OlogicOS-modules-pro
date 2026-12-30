@@ -44,20 +44,21 @@ async function fetchFast(cfg, ctx, signal, st, { sensors, system }) {
  */
 async function fetchExtra(cfg, ctx, signal, st, fast) {
   const errors = []; let system; let power; let powerState;
+  let livePower = null; // état d'alimentation lu à l'instant, jamais repris du cache
   if (cfg.useRedfish) {
     const rf = redfish(cfg, ctx, st, signal);
     const [sys, pw] = await Promise.all([fast.rf?.system ?? wrap(rf.system()), wrap(rf.power())]);
-    if (sys.ok) system = sys.v; else errors.push({ section: 'redfish:system', code: sys.code });
+    if (sys.ok) { system = sys.v; livePower = normSystem(sys.v).powerState; } else errors.push({ section: 'redfish:system', code: sys.code });
     if (pw.ok) power = normPower(pw.v); else errors.push({ section: 'redfish:power', code: pw.code });
   }
   if (cfg.useIpmi && (!system || !power)) {
     const ip = createIpmi(cfg, ctx, { signal });
     const [sdr, state] = await Promise.all([power ? null : wrap(ip.sdr()), system ? null : wrap(ip.powerStatus())]);
     if (sdr?.ok) power = { watts: sdr.v.watts, psus: sdr.v.psus }; else if (sdr) errors.push({ section: 'ipmi:sdr', code: sdr.code });
-    if (state?.ok) powerState = state.v; else if (state) errors.push({ section: 'ipmi:power', code: state.code });
+    if (state?.ok) { powerState = state.v; livePower = state.v; } else if (state) errors.push({ section: 'ipmi:power', code: state.code });
   }
   // Le repli IPMI a fourni la donnée : l'échec Redfish correspondant reste signalé (mode dégradé).
-  return { system: system ?? st.extra?.system, power: power ?? st.extra?.power, powerState: powerState ?? (system ? undefined : st.extra?.powerState), errors };
+  return { system: system ?? st.extra?.system, power: power ?? st.extra?.power, powerState: powerState ?? (system ? undefined : st.extra?.powerState), livePower, errors };
 }
 
 /** Firmware (et identité FRU en IPMI), à la cadence « identité ». */
@@ -219,8 +220,14 @@ async function run(instance, ctx, signal, st, now, force) {
     fast = await fetchFast(cfg, ctx, signal, st, { sensors: !snmp?.ok, system: idDue });
     if (snmp) fast.snmp = snmp;
     if (snmp?.ok && snmp.v.partial) {
-      if (force || !st.extra || now - st.extra.at >= cfg.pollSec * 1000 - 1000) st.extra = { ...(await fetchExtra(cfg, ctx, signal, st, fast)), at: now };
+      const idle = Boolean(snmp.v.idle);
+      // Relu aussi quand SNMP contredit l'état connu : extinction ou démarrage depuis la dernière lecture.
+      if (force || !st.extra || idle !== (st.extra.livePower === 'Off') || now - st.extra.at >= cfg.pollSec * 1000 - 1000) st.extra = { ...(await fetchExtra(cfg, ctx, signal, st, fast)), at: now };
       fast.extra = st.extra;
+      if (idle && st.extra.livePower !== 'Off') { // capteurs à 0 sans extinction confirmée : SNMP inexploitable
+        st.snmpFailed = true;
+        Object.assign(fast, await fetchFast(cfg, ctx, signal, st, { sensors: true, system: true }), { snmp: { ok: false, code: 'SNMP_ERROR' } });
+      }
     }
   } catch (e) { code = e.code ?? 'error'; }
   const reachable = anyOk(fast);

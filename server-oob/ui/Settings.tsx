@@ -12,7 +12,7 @@ interface Form {
   snmpEnabled: boolean; snmpIntervalSec: string; snmpVersion: string; snmpPort: string; snmpCommunity: string; snmpV3User: string; snmpV3Level: string; snmpV3AuthKey: string; snmpV3PrivKey: string;
 }
 const LEVELS = ['noAuthNoPriv', 'authNoPriv', 'authPriv'] as const;
-interface Probe { snmp?: { ok: boolean; error?: string } | null; model: string | null; serviceTag: string | null; bmcFirmware: string | null; biosVersion: string | null; powerState: string | null }
+interface Probe { snmp?: { ok: boolean; idle?: boolean; error?: string } | null; model: string | null; serviceTag: string | null; bmcFirmware: string | null; biosVersion: string | null; powerState: string | null }
 type Test = { state: 'idle' | 'running' } | ({ state: 'ok' } & Probe) | { state: 'fail'; reason: string };
 const HOST = /^[A-Za-z0-9.:-]{1,253}$/;
 
@@ -147,8 +147,8 @@ export default function Settings({ moduleId, instance, onClose }: SettingsProps)
           {test.state === 'fail' && t('settings.testFail', { reason: test.reason })}
         </span>
         {test.state === 'ok' && test.snmp && (
-          <span className={`text-sm ${test.snmp.ok ? 'text-hud-ok' : 'text-hud-danger'}`} data-testid="oob-test-snmp">
-            {test.snmp.ok ? t('settings.snmpOk') : t('settings.snmpFail', { reason: t(`errors.${test.snmp.error}`, { defaultValue: test.snmp.error ?? t('errors.error') }) })}
+          <span className={`text-sm ${!test.snmp.ok ? 'text-hud-danger' : test.snmp.idle ? 'text-hud-warn' : 'text-hud-ok'}`} data-testid="oob-test-snmp">
+            {test.snmp.ok ? t(test.snmp.idle ? 'settings.snmpIdle' : 'settings.snmpOk') : t('settings.snmpFail', { reason: t(`errors.${test.snmp.error}`, { defaultValue: test.snmp.error ?? t('errors.error') }) })}
           </span>
         )}
       </div>

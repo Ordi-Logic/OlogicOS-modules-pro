@@ -198,6 +198,7 @@
     "saveError": "Enregistrement impossible.",
     "fanWarning": "Le contrôle manuel pilote les ventilateurs par commandes IPMI brutes : à valider sur votre matériel. Le fail-safe thermique repasse en automatique au-dessus du seuil.",
     "snmpHint": "SNMP doit être activé sur l'iDRAC. L'intervalle Redfish / IPMI ne sert alors qu'au repli, si SNMP ne répond pas.",
+    "snmpIdle": "SNMP : BMC joint, mais toutes les températures sont à 0 (serveur éteint ?)",
     "snmpOk": "SNMP : capteurs lus",
     "snmpFail": "SNMP : échec ({{reason}})",
     "snmpHintSupermicro": "SNMP doit être activé sur le BMC. Il ne fournit que les températures et les ventilateurs : la consommation et l'état d'alimentation restent lus à l'intervalle Redfish / IPMI."

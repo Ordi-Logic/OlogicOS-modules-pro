@@ -263,7 +263,7 @@
         "fr": "Supervision matérielle, thermique et alimentation de serveurs physiques via leur BMC (Redfish et IPMI over LAN)",
         "en": "Hardware, thermal and power supervision of physical servers through their BMC (Redfish and IPMI over LAN)"
       },
-      "version": "1.1.0",
+      "version": "1.1.1",
       "category": "hardware",
       "minCoreVersion": "0.37.0",
       "singleton": false,

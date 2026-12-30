@@ -54,6 +54,8 @@ Si SNMP ne répond pas, les capteurs sont lus par Redfish / IPMI et l'instance p
 ### Supermicro
 Le SNMP du BMC ne donne que les températures et les ventilateurs (en tr/min ou en %, selon le firmware). La consommation, les blocs d'alimentation, l'état d'alimentation et la santé restent lus par Redfish / IPMI à l'intervalle habituel : réglez-le plus long (60 s par exemple) pour alléger le BMC. Selon le modèle, SNMPv3 peut demander une licence Supermicro.
 
+Serveur éteint, le BMC Supermicro renvoie 0 pour les capteurs : OlogicOS le confirme par Redfish / IPMI et n'y voit pas une panne. Si le serveur est allumé et que les valeurs restent à 0, SNMP est signalé en échec et les capteurs sont lus par Redfish / IPMI.
+
 ## Dépannage
 | Message | Que faire |
 | --- | --- |
