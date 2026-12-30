@@ -88,6 +88,17 @@ describe('Workspace', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fusionner' }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/github/instances/a/repos/acme/api/pulls/3/merge', { method: 'POST', json: { method: 'merge' } }));
   });
+  it('PR et issues, Administration : panneaux repliés par défaut et dépliables même sans administration', async () => {
+    const { default: Workspace } = await import('./Workspace');
+    render(<Workspace initialInstanceId="a" />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'PR et issues' }));
+    const closed = () => screen.getAllByRole('button', { expanded: false });
+    expect(closed()).toHaveLength(3);
+    fireEvent.click(screen.getByRole('tab', { name: 'Administration' }));
+    expect(closed()).toHaveLength(1);
+    fireEvent.click(closed()[0]);
+    expect(screen.getByRole('button', { expanded: true })).toBeEnabled();
+  });
   it('viewer : ni actions ni onglet Administration', async () => {
     roles = ['viewer'];
     const { default: Workspace } = await import('./Workspace');

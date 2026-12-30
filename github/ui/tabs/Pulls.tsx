@@ -41,7 +41,7 @@ export default function Pulls({ instanceId, repos, canAct, onChanged }: TabProps
             <div className="flex justify-end gap-2"><Button type="button" onClick={() => setComment(null)}>{t('cancel')}</Button><Button type="submit" variant="primary" disabled={busy || !comment.body.trim()}>{t('issues.send')}</Button></div>
           </form>
         </HudPanel>)}
-      <HudPanel title={t('pulls.title')}>
+      <HudPanel title={t('pulls.title')} collapsible defaultOpen={false}>
         {canAct && (
           <label className="mb-2 flex items-center gap-2 text-sm"><span className="hud-label">{t('pulls.method')}</span>
             <select className={inputClass} value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>{METHODS.map((m) => <option key={m} value={m}>{t(`pulls.methods.${m}`)}</option>)}</select></label>)}
@@ -62,7 +62,7 @@ export default function Pulls({ instanceId, repos, canAct, onChanged }: TabProps
         </Table>
       </HudPanel>
       {canAct && (
-        <HudPanel title={t('issues.create')}>
+        <HudPanel title={t('issues.create')} collapsible defaultOpen={false}>
           <form className="flex flex-col gap-2" onSubmit={(e) => void submitIssue(e)}>
             <select className={inputClass} aria-label={t('repos.name')} value={issue.repo} onChange={(e) => setIssue({ ...issue, repo: e.target.value })} required>
               <option value="">{t('issues.chooseRepo')}</option>{repos.filter((r) => !r.archived).map((r) => <option key={r.fullName}>{r.fullName}</option>)}
@@ -72,7 +72,7 @@ export default function Pulls({ instanceId, repos, canAct, onChanged }: TabProps
             <div><Button type="submit" variant="primary" disabled={busy || !issue.repo || !issue.title.trim()}>{t('issues.createBtn')}</Button></div>
           </form>
         </HudPanel>)}
-      <HudPanel title={t('repos.issues')}>
+      <HudPanel title={t('repos.issues')} collapsible defaultOpen={false}>
         <Table empty={t('issues.empty')} head={[t('repos.name'), t('issues.title'), t('pulls.author'), t('pulls.opened'), '']}>
           {issues.map(({ repo, i }) => (
             <tr key={`${repo}-${i.number}`} className="border-t border-hud-border/50" data-testid="gh-issue">

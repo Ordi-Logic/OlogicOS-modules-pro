@@ -79,7 +79,7 @@
         "fr": "Suivi et administration des dépôts GitHub : CI, pull requests, issues, releases, sécurité.",
         "en": "Monitor and manage GitHub repositories: CI, pull requests, issues, releases, security."
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "development",
       "minCoreVersion": "0.48.0",
       "singleton": false,
