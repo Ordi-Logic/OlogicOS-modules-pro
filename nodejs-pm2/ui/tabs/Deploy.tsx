@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, apiUpload, Button, inputClass, RepoPicker, type RepoSelection } from '@ologicos/sdk';
+import { apiFetch, apiUpload, Button, inputClass, LATEST_RELEASE, RepoPicker, type RepoSelection } from '@ologicos/sdk';
 import { appBase, base, errCode, errText, useOperation, type App } from '../api';
 import OpOutput from '../OpOutput';
 
@@ -14,7 +14,10 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState<Source>(app?.source ? (app.source.source ? 'repository' : 'github') : 'zip');
   const [repo, setRepo] = useState(app?.source && !app.source.source ? app.source.repo : '');
-  const [gitRef, setGitRef] = useState(app?.source && !app.source.source ? app.source.ref : '');
+  const savedRef = app?.source && !app.source.source ? app.source.ref : '';
+  const [latest, setLatest] = useState(savedRef === LATEST_RELEASE);
+  const [gitRef, setGitRef] = useState(savedRef === LATEST_RELEASE ? '' : savedRef);
+  const wantedRef = latest ? LATEST_RELEASE : gitRef.trim();
   const [picked, setPicked] = useState<RepoSelection>({ source: app?.source?.source ?? '', repo: app?.source?.source ? app.source.repo : '', ref: app?.source?.source ? app.source.ref : '' });
   const [token, setToken] = useState('');
   const [upToDate, setUpToDate] = useState(false);
@@ -63,7 +66,7 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
       {app?.source && (
         <div className="flex flex-wrap items-center gap-3 rounded border border-hud-border p-2 text-sm" data-testid="pm-github-source">
           <span>{t('deploy.github.current')}</span>
-          <span className="font-mono">{app.source.repo} · {app.source.ref} @ {app.source.sha.slice(0, 7)}</span>
+          <span className="font-mono">{app.source.repo} · {app.source.ref === LATEST_RELEASE ? t('deploy.github.latestRelease', { tag: app.source.tag ?? '' }) : app.source.ref} @ {app.source.sha.slice(0, 7)}</span>
           <Button variant="primary" data-testid="pm-github-update" disabled={!canAct || busy} onClick={() => void github('/github/update', {})}>{t('deploy.github.update')}</Button>
           {upToDate && <span role="status" className="text-hud-ok">{t('deploy.github.upToDate')}</span>}
         </div>)}
@@ -81,16 +84,22 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
             </select></label>
           <Button variant="primary" data-testid="pm-deploy-create" disabled={!canAct || busy || !NAME.test(name)} onClick={() => void create()}>{t('deploy.create')}</Button>
         </>) : source === 'repository' ? (<>
-          <RepoPicker moduleId="nodejs-pm2" value={picked} disabled={busy} onChange={setPicked} />
+          <RepoPicker moduleId="nodejs-pm2" releases value={picked} disabled={busy} onChange={setPicked} />
           <Button variant="primary" data-testid="pm-repository-load" disabled={!canAct || busy || !picked.source || !picked.repo || !NAME.test(name)} onClick={() => void github('/repository', { source: picked.source, repo: picked.repo, ...(picked.ref ? { ref: picked.ref } : {}) })}>{t('deploy.github.load')}</Button>
         </>) : source === 'github' ? (<>
           <label className="flex min-w-64 flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.repo')}</span>
             <input className={inputClass} value={repo} disabled={busy} placeholder="https://github.com/owner/repo" data-testid="pm-github-repo" onChange={(e) => setRepo(e.target.value)} /></label>
-          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.ref')}</span>
-            <input className={inputClass} value={gitRef} disabled={busy} placeholder={t('deploy.github.refDefault')} data-testid="pm-github-ref" onChange={(e) => setGitRef(e.target.value)} /></label>
+          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.follow')}</span>
+            <select className={inputClass} value={latest ? 'release' : 'ref'} disabled={busy} data-testid="pm-github-mode" onChange={(e) => setLatest(e.target.value === 'release')}>
+              <option value="ref">{t('deploy.github.ref')}</option>
+              <option value="release">{t('deploy.github.release')}</option>
+            </select></label>
+          {!latest && (
+            <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.ref')}</span>
+              <input className={inputClass} value={gitRef} disabled={busy} placeholder={t('deploy.github.refDefault')} data-testid="pm-github-ref" onChange={(e) => setGitRef(e.target.value)} /></label>)}
           <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.github.token')}</span>
             <input type="password" autoComplete="new-password" className={inputClass} value={token} disabled={busy} placeholder={t(app?.source?.hasToken ? 'deploy.github.tokenKept' : 'deploy.github.tokenPrivate')} data-testid="pm-github-token" onChange={(e) => setToken(e.target.value)} /></label>
-          <Button variant="primary" data-testid="pm-github-load" disabled={!canAct || busy || !repo.trim() || !NAME.test(name)} onClick={() => void github('/github', { repo: repo.trim(), ...(gitRef.trim() ? { ref: gitRef.trim() } : {}) })}>{t('deploy.github.load')}</Button>
+          <Button variant="primary" data-testid="pm-github-load" disabled={!canAct || busy || !repo.trim() || !NAME.test(name)} onClick={() => void github('/github', { repo: repo.trim(), ...(wantedRef ? { ref: wantedRef } : {}) })}>{t('deploy.github.load')}</Button>
         </>) : (<>
           <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('deploy.file')}</span>
             <input type="file" accept=".zip,application/zip" className="text-sm" data-testid="pm-deploy-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>

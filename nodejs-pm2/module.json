@@ -1,6 +1,6 @@
 {
   "id": "nodejs-pm2",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
@@ -222,14 +222,14 @@
           "properties": {
             "app": { "type": "string", "maxLength": 40 },
             "repo": { "type": "string", "maxLength": 300, "description": "owner/repo or https://github.com/owner/repo" },
-            "ref": { "type": "string", "maxLength": 200, "description": "Branch, tag or commit SHA; default branch when omitted" }
+            "ref": { "type": "string", "maxLength": 200, "description": "Branch, tag or commit SHA, or '@release' for the latest published release (followed on update); default branch when omitted" }
           },
           "required": ["app", "repo"]
         }
       },
       {
         "name": "nodejs_pm2_list_repositories",
-        "description": "Dépôts déployables : sans argument, les instances des modules GitHub / Gitea ; avec source, leurs dépôts ; avec source et repo, les branches.",
+        "description": "Dépôts déployables : sans argument, les instances des modules GitHub / Gitea ; avec source, leurs dépôts ; avec source et repo, les branches et les releases.",
         "handler": "listRepositories",
         "readOnly": true,
         "noInstance": true,
@@ -254,7 +254,7 @@
             "app": { "type": "string", "maxLength": 40 },
             "source": { "type": "string", "maxLength": 100, "description": "<module>:<instanceId>, from nodejs_pm2_list_repositories" },
             "repo": { "type": "string", "maxLength": 141, "description": "owner/repo" },
-            "ref": { "type": "string", "maxLength": 200, "description": "Branch, tag or commit SHA; default branch when omitted" }
+            "ref": { "type": "string", "maxLength": 200, "description": "Branch, tag or commit SHA, or '@release' for the latest published release (followed on update); default branch when omitted" }
           },
           "required": ["app", "source", "repo"]
         }
@@ -535,7 +535,7 @@
         "tools": ["nodejs_pm2_list_apps", "nodejs_pm2_deploy_github", "nodejs_pm2_update_github", "nodejs_pm2_get_logs"],
         "steps": [
           "Pick the host (`ologicos_list_instances`, ask if several) and call `nodejs_pm2_list_apps`: a project with a `source` is updated with `nodejs_pm2_update_github`.",
-          "Otherwise ask for the repository (and branch) and call `nodejs_pm2_deploy_github`.",
+          "Otherwise ask for the repository (and branch, or latest release: ref '@release') and call `nodejs_pm2_deploy_github`.",
           "Private repository: never ask for the token in chat; tell the user to load it once from the module (Deploy tab, From GitHub).",
           "On failure, read the operation output; after a successful start, check `nodejs_pm2_get_logs`."
         ]
@@ -547,7 +547,7 @@
         "tools": ["nodejs_pm2_list_repositories", "nodejs_pm2_list_apps", "nodejs_pm2_deploy_repository", "nodejs_pm2_update_github", "nodejs_pm2_get_logs"],
         "steps": [
           "Pick the host (`ologicos_list_instances`, ask if several) and call `nodejs_pm2_list_apps`: a project with a `source` is updated with `nodejs_pm2_update_github`.",
-          "Otherwise call `nodejs_pm2_list_repositories` (instances, then repositories, then branches) and ask which one.",
+          "Otherwise call `nodejs_pm2_list_repositories` (instances, then repositories, then branches and releases) and ask which one (latest release: ref '@release').",
           "Call `nodejs_pm2_deploy_repository`, read the operation output, then check `nodejs_pm2_get_logs`."
         ]
       },

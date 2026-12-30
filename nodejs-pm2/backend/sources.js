@@ -41,7 +41,7 @@ const providerReader = (ctx, { source, repo, sha }, principal) => ({
   downloadZip: () => ctx.repositories.archive(source, repo, sha, principal, { maxBytes: MAX_ZIP_BYTES }),
 });
 
-async function load(ctx, instance, app, { repo, ref, sha, token = null, source = null }, reader, io, { isNew }) {
+async function load(ctx, instance, app, { repo, ref, sha, tag = null, token = null, source = null }, reader, io, { isNew }) {
   io.step('download');
   const pkg = await reader.readPackage();
   const zip = await reader.downloadZip();
@@ -57,8 +57,8 @@ async function load(ctx, instance, app, { repo, ref, sha, token = null, source =
     throw e;
   }
   const { release } = done;
-  try { await saveSource(ctx, instance, app, { repo, ref, sha, release, token, source }); } catch { io.write('source: not saved\n'); }
-  return { ...done, repo, ref, sha };
+  try { await saveSource(ctx, instance, app, { repo, ref, sha, tag, release, token, source }); } catch { io.write('source: not saved\n'); }
+  return { ...done, repo, ref, sha, tag };
 }
 
 /** Contrôles immédiats (400/409) puis travail à exécuter dans une opération. */

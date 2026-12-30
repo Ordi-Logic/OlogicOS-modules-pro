@@ -51,6 +51,20 @@ export function createGitProvider(ctx) {
       const { items } = await api.list(`repos/${full}/branches`, {}, { max: 100 });
       return { defaultBranch: info.default_branch, branches: items.map((b) => String(b.name).slice(0, 200)) };
     },
+    async releases(id, repo) {
+      const { api, full } = await open(id, repo);
+      const { items } = await api.list(`repos/${full}/releases`, {}, { max: 50 });
+      return { releases: items.filter((r) => !r.draft).map((r) => ({ tag: String(r.tag_name).slice(0, 200), name: String(r.name ?? '').slice(0, 200), prerelease: r.prerelease === true, publishedAt: String(r.published_at ?? '').slice(0, 30) })) };
+    },
+    /** Dernière release publiée, hors brouillons et préversions. */
+    async latestRelease(id, repo) {
+      const { api, full } = await open(id, repo);
+      await api.get(`repos/${full}`); // distingue dépôt introuvable et dépôt sans release
+      let release;
+      try { release = await api.get(`repos/${full}/releases/latest`); }
+      catch (e) { if (e.code === 'NOT_FOUND') throw new GhError('NO_RELEASE'); throw e; }
+      return { tag: String(release.tag_name ?? '') };
+    },
     async resolve(id, repo, ref) {
       const { api, full } = await open(id, repo);
       const info = await api.get(`repos/${full}`); // distingue dépôt et référence introuvables

@@ -14,6 +14,8 @@ Processes, CPU, memory, restarts; start, stop, reload, delete.
 .zip archive (100 MB maximum, `package.json` at the root, no `node_modules`) or template; roll back to a kept release.
 
 ### From GitHub
+To follow releases rather than a branch, choose **Track: Latest release**: the latest published release is deployed (drafts and pre-releases ignored) and **Update** moves to the next one. To pin a version, type its tag.
+
 Enter the repository address (`https://github.com/owner/repo`) and optionally a branch, tag or commit. The server checks that it is a Node.js project (`package.json` at the root, with `scripts.start` or an entry file) then deploys it; a `build` script is run. **Update** redeploys the latest version.
 
 Private repository: in GitHub, *Settings → Developer settings → Fine-grained tokens*, create a token limited to this repository with **Contents: Read-only**. It is stored encrypted on the server and never sent to the machine. To replace it, enter the new one then **Update**.
@@ -21,6 +23,8 @@ Private repository: in GitHub, *Settings → Developer settings → Fine-grained
 Not supported: monorepo subfolder, symbolic links, submodules, Git LFS, GitHub Enterprise.
 
 ### From a GitHub / Gitea repository
+With **Release**, pick **Latest release** (followed by **Update**) or a given release (pinned).
+
 When the **GitHub** or **Gitea** module has an instance, choose **GitHub / Gitea repository**: instance, repository, then branch. No token to type: it stays in the source module, whose scope (owner, repository list) applies. **Update** redeploys the latest commit of the chosen branch; anyone who manages the application can do it. You need access to the source module to create or change the link. Not available for an instance hosted on a satellite.
 
 ### .env

@@ -88,6 +88,9 @@
     "create": "Créer le projet",
     "templateHint": "Le projet est créé sur la machine, ses dépendances sont installées et il est lancé.",
     "github": {
+      "follow": "Suivre",
+      "release": "Dernière release",
+      "latestRelease": "dernière release ({{tag}})",
       "hint": "Le serveur télécharge le dépôt et vérifie qu'il s'agit d'un projet Node.js (package.json à la racine). Dépôt privé : jeton GitHub en lecture seule, conservé chiffré pour les mises à jour.",
       "repo": "Dépôt GitHub",
       "ref": "Branche, tag ou commit",
@@ -100,7 +103,7 @@
       "update": "Mettre à jour",
       "upToDate": "Déjà à jour"
     },
-    "repositoryHint": "Choisissez l'instance, le dépôt et la branche : le serveur vérifie qu'il s'agit d'un projet Node.js puis le déploie. Aucun jeton à saisir."
+    "repositoryHint": "Choisissez l'instance, le dépôt et la branche ou la release : le serveur vérifie qu'il s'agit d'un projet Node.js puis le déploie. Aucun jeton à saisir."
   },
   "op": {
     "running": "En cours",
@@ -222,6 +225,9 @@
     "action": "Action sur une application"
   },
   "errors": {
+    "no_release": "Ce dépôt n'a aucune release publiée",
+    "repo_no_release": "Ce dépôt n'a aucune release publiée",
+    "repo_releases_unsupported": "Ce module de dépôts ne gère pas les releases : mettez-le à jour",
     "error": "Erreur inattendue",
     "CONNECT": "Hôte injoignable",
     "AUTH": "Authentification SSH refusée",
