@@ -70,6 +70,23 @@
       "dependencies": []
     },
     {
+      "id": "gitea",
+      "name": {
+        "fr": "Gitea",
+        "en": "Gitea"
+      },
+      "description": {
+        "fr": "Suivi et administration des dépôts Gitea : CI, pull requests, issues, releases.",
+        "en": "Monitoring and administration of Gitea repositories: CI, pull requests, issues, releases."
+      },
+      "version": "1.0.0",
+      "category": "development",
+      "minCoreVersion": "0.48.0",
+      "singleton": false,
+      "interactions": [],
+      "dependencies": []
+    },
+    {
       "id": "github",
       "name": {
         "fr": "GitHub",
