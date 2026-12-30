@@ -48,7 +48,8 @@ export default function Launch({ instanceId, app, canAct, onChanged }: { instanc
         {num('healthDelaySec', 'healthHint')}
         {area('args', 'onePerLine')}{area('nodeArgs', 'onePerLine')}{area('env', 'envHint')}{area('persistent', 'persistentHint')}
       </div>
-      {check('autorestart')}{check('loadDotenv', npm)}
+      {check('autorestart')}
+      <div className="flex flex-col gap-1">{check('loadDotenv', npm)}{npm && <span className="text-xs text-hud-muted">{t('launch.loadDotenvNpm')}</span>}</div>
       {err && <p role="alert" className="text-sm text-hud-danger">{errText(t, err)}</p>}
       <div className="flex items-center gap-2"><Button variant="primary" data-testid="pm-launch-save" disabled={!canAct || state === 'saving'} onClick={() => void save()}>{t('launch.apply')}</Button>
         {state === 'saved' && <span role="status" className="text-sm text-hud-ok">{t('launch.applied')}</span>}</div>

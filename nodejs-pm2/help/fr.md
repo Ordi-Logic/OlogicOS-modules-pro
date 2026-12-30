@@ -31,6 +31,8 @@ Exécuter les scripts de `package.json`.
 ### PM2
 Point d'entrée, mode cluster, instances, limite mémoire, cron, port, dossiers persistants.
 
+Avec **Lancement** = « Script npm » (choisi au premier déploiement quand le script `start` n'est pas un simple `node fichier.js`), le **Mode d'exécution** et « Charger le .env au lancement » sont grisés. Passez **Lancement** sur « Fichier Node.js » et indiquez le **Point d'entrée** pour les activer.
+
 ### Journaux
 Sortie et erreurs, avec suivi.
 

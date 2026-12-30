@@ -31,6 +31,8 @@ Run the `package.json` scripts.
 ### PM2
 Entry point, cluster mode, instances, memory limit, cron, port, persistent folders.
 
+With **Launch** = “npm script” (selected on the first deployment when the `start` script is not a plain `node file.js`), **Execution mode** and “Load .env at launch” are greyed out. Set **Launch** to “Node.js file” and fill in the **Entry point** to enable them.
+
 ### Logs
 Output and errors, with follow.
 
