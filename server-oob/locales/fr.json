@@ -11,9 +11,18 @@
       "username": "Utilisateur",
       "password": "Mot de passe",
       "ignoreSslErrors": "Ignorer les erreurs de certificat (auto-signé)",
-      "pollingIntervalSec": "Intervalle de collecte (s)",
+      "pollingIntervalSec": "Intervalle Redfish / IPMI (s)",
       "enableManualFanControl": "Autoriser le contrôle manuel des ventilateurs",
-      "maxTempThresholdC": "Seuil de sécurité thermique (°C)"
+      "maxTempThresholdC": "Seuil de sécurité thermique (°C)",
+      "snmpEnabled": "Lire les capteurs par SNMP",
+      "snmpIntervalSec": "Intervalle SNMP (s)",
+      "snmpVersion": "Version SNMP",
+      "snmpPort": "Port SNMP",
+      "snmpCommunity": "Communauté SNMP",
+      "snmpV3User": "Utilisateur SNMPv3",
+      "snmpV3Level": "Niveau de sécurité SNMPv3",
+      "snmpV3AuthKey": "Clé d'authentification SNMPv3",
+      "snmpV3PrivKey": "Clé de chiffrement SNMPv3"
     }
   },
   "title": "iDRAC / IPMI (gestion hors bande)",
@@ -187,7 +196,11 @@
     "testOk": "Connecté : {{model}} · Service Tag {{tag}} · BMC {{firmware}} · {{power}}",
     "testFail": "Échec : {{reason}}",
     "saveError": "Enregistrement impossible.",
-    "fanWarning": "Le contrôle manuel pilote les ventilateurs par commandes IPMI brutes : à valider sur votre matériel. Le fail-safe thermique repasse en automatique au-dessus du seuil."
+    "fanWarning": "Le contrôle manuel pilote les ventilateurs par commandes IPMI brutes : à valider sur votre matériel. Le fail-safe thermique repasse en automatique au-dessus du seuil.",
+    "snmpHint": "SNMP doit être activé sur l'iDRAC. L'intervalle Redfish / IPMI ne sert alors qu'au repli, si SNMP ne répond pas.",
+    "snmpOk": "SNMP : capteurs lus",
+    "snmpFail": "SNMP : échec ({{reason}})",
+    "snmpHintSupermicro": "SNMP doit être activé sur le BMC. Il ne fournit que les températures et les ventilateurs : la consommation et l'état d'alimentation restent lus à l'intervalle Redfish / IPMI."
   },
   "errors": {
     "AUTH": "Authentification refusée",
@@ -206,7 +219,9 @@
     "invalid_input": "Valeur invalide",
     "invalid_target": "Cible invalide",
     "invalid_request": "Requête refusée par le BMC",
-    "error": "Erreur"
+    "error": "Erreur",
+    "SNMP_ERROR": "Lecture SNMP en échec",
+    "INVALID_TARGET": "Cible invalide"
   },
   "events": {
     "metrics": "Collecte",

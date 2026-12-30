@@ -30,15 +30,34 @@ Power actions ask for confirmation; apart from graceful shutdown, they can lose 
 | Protocol | `redfish`, `ipmi` or `hybrid`. |
 | Host, HTTPS port, account | BMC access. |
 | Ignore certificate errors | Enabled by default. |
-| Polling interval (s) | 15. |
+| Redfish / IPMI interval (s) | 15. |
+| Read sensors over SNMP | Off by default; `dell-idrac` and `supermicro-ipmi` profiles. |
+| SNMP interval (s) | 15 (minimum 5). |
+| Version, port, community or SNMPv3 account | Read-only SNMP access. |
 | Manual fan control | Off by default. |
 | Thermal safety threshold (°C) | 75. |
 
 Above the threshold, fans return to automatic and manual mode stays latched.
 
+## Collection over SNMP
+Lighter than Redfish: enable it if collection is slow. First enable the SNMP agent in the iDRAC network settings, preferably with SNMPv3.
+
+| Data | Without SNMP | With SNMP |
+| --- | --- | --- |
+| Sensors, power, health | Redfish / IPMI interval | SNMP interval |
+| Identity, LED | Redfish / IPMI interval | 300 s |
+| BMC firmware | 30 s | 300 s |
+| Disks, memory, SEL | 120 s at least | 120 s at least |
+
+If SNMP does not answer, sensors are read over Redfish / IPMI and the instance is marked degraded. An action (power, LED) reads the identity again right away. Fans show no percentage over SNMP. Actions still use Redfish / IPMI.
+
+### Supermicro
+The BMC's SNMP only provides temperatures and fans (RPM or %, depending on the firmware). Power draw, power supplies, power state and health are still read over Redfish / IPMI at the usual interval: make it longer (60 s for instance) to lighten the BMC load. Depending on the model, SNMPv3 may require a Supermicro license.
+
 ## Troubleshooting
 | Message | What to do |
 | --- | --- |
+| SNMP: failed | Check that the iDRAC SNMP agent is enabled, the community or account, and UDP port 161. |
 | IPMI command failed | Enable IPMI over LAN; check `ipmitool`. |
 | Unsupported | This profile or protocol does not allow it. |
 | Fail-safe latched | Wait until below the threshold. |

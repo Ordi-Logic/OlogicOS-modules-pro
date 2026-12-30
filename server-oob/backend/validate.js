@@ -9,6 +9,7 @@ const USER = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$/;
 
 export const VENDORS = ['dell-idrac', 'supermicro-ipmi', 'generic-redfish', 'generic-ipmi'];
 export const PROTOCOLS = ['redfish', 'ipmi', 'hybrid'];
+export const SNMP_VENDORS = ['dell-idrac', 'supermicro-ipmi'];
 export const POWER_ACTIONS = ['On', 'ForceOff', 'GracefulShutdown', 'ForceRestart', 'PowerCycle'];
 export const MCP_POWER_ACTIONS = ['On', 'GracefulShutdown', 'PowerCycle', 'ForceRestart'];
 export const FAN_MIN = 15;
@@ -42,8 +43,17 @@ export function normConfig(cfg = {}) {
   if (vendor === 'generic-redfish') protocol = 'redfish';
   if (vendor === 'generic-ipmi') protocol = 'ipmi';
   const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v !== null && v !== undefined ? Math.min(Math.max(n, lo), hi) : d; };
+  // SNMP (lecture seule) : réservé aux profils dont la MIB est prise en charge. Une configuration incomplète échoue à la collecte, qui se replie sur Redfish/IPMI.
+  const text = (x) => (typeof x === 'string' ? x : '');
+  const snmp = cfg.snmpEnabled === true && SNMP_VENDORS.includes(vendor) ? {
+    port: Math.round(num(cfg.snmpPort, 161, 1, 65535)),
+    intervalSec: num(cfg.snmpIntervalSec, 15, 5, 3600),
+    version: cfg.snmpVersion === 'v3' ? 'v3' : 'v2c',
+    community: text(cfg.snmpCommunity),
+    v3: { user: text(cfg.snmpV3User), level: ['noAuthNoPriv', 'authNoPriv', 'authPriv'].includes(cfg.snmpV3Level) ? cfg.snmpV3Level : 'authPriv', authKey: text(cfg.snmpV3AuthKey), privKey: text(cfg.snmpV3PrivKey) },
+  } : null;
   return {
-    host, httpsPort: Math.round(num(cfg.httpsPort, 443, 1, 65535)), username, password: cfg.password, vendor, protocol,
+    snmp, host, httpsPort: Math.round(num(cfg.httpsPort, 443, 1, 65535)), username, password: cfg.password, vendor, protocol,
     insecure: cfg.ignoreSslErrors !== false,
     pollSec: num(cfg.pollingIntervalSec, 15, 5, 3600),
     manualEnabled: cfg.enableManualFanControl === true,

@@ -13,7 +13,8 @@ async function viaEither(cfg, rfFn, ipFn) {
   throw err ?? new OobError('UNSUPPORTED');
 }
 
-const refreshSoon = (instance) => { stateOf(instance.id).lastAt = 0; stateOf(instance.id).selCache = null; };
+// Après une action : collecte, identité et LED relues au prochain tick.
+const refreshSoon = (instance) => { const st = stateOf(instance.id); st.lastAt = 0; st.id.at = 0; st.extra = null; st.selCache = null; };
 
 export async function power(instance, ctx, action, { signal } = {}) {
   checkPower(action);
@@ -35,6 +36,7 @@ export async function clearSel(instance, ctx, { signal } = {}) {
   await viaEither(cfg, () => createRedfish(cfg, ctx, { signal }).clearSel(), () => createIpmi(cfg, ctx, { signal }).clearSel());
   const st = stateOf(instance.id);
   if (st.snapshot) st.snapshot.sel = [];
+  st.gen += 1; st.slowRunning = null; // une lecture lente déjà partie ne doit pas réinstaller l'ancien SEL
   if (st.slow) st.slow.at = 0; // SEL relu au prochain tick
   refreshSoon(instance);
   return { ok: true };

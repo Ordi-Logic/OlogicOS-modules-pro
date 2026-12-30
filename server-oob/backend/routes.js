@@ -2,6 +2,7 @@ import { collect, liveSel } from './collect.js';
 import { stateOf, loadLatest, loadHistory, audit } from './state.js';
 import { setAuto, setManual } from './fan.js';
 import * as A from './actions.js';
+import { fetchSnmp } from './snmp.js';
 import { OobError, normConfig, POWER_ACTIONS, VENDORS, PROTOCOLS } from './validate.js';
 
 const MASK = '********';
@@ -77,7 +78,7 @@ export async function createRoutes(ctx) {
   // admin uniquement : fait contacter un hôte arbitraire au serveur avec des identifiants saisis.
   router.post('/test-connection', {
     preHandler: router.requireRole('admin'),
-    schema: { body: { type: 'object', required: ['host'], additionalProperties: false, properties: { instanceId: str(64), host: str(253), httpsPort: { type: 'integer', minimum: 1, maximum: 65535 }, username: str(64), password: str(256), vendor: { type: 'string', enum: VENDORS }, protocol: { type: 'string', enum: PROTOCOLS }, ignoreSslErrors: { type: 'boolean' } } } },
+    schema: { body: { type: 'object', required: ['host'], additionalProperties: false, properties: { instanceId: str(64), host: str(253), httpsPort: { type: 'integer', minimum: 1, maximum: 65535 }, username: str(64), password: str(256), vendor: { type: 'string', enum: VENDORS }, protocol: { type: 'string', enum: PROTOCOLS }, ignoreSslErrors: { type: 'boolean' }, snmpEnabled: { type: 'boolean' }, snmpVersion: { type: 'string', enum: ['v2c', 'v3'] }, snmpPort: { type: 'integer', minimum: 1, maximum: 65535 }, snmpCommunity: str(256), snmpV3User: str(64), snmpV3Level: { type: 'string', enum: ['noAuthNoPriv', 'authNoPriv', 'authPriv'] }, snmpV3AuthKey: str(256), snmpV3PrivKey: str(256) } } },
   }, async (req) => {
     const cfg = { ...req.body };
     const blank = (v) => !v || v === MASK;
@@ -89,9 +90,29 @@ export async function createRoutes(ctx) {
       if (blank(cfg.username)) cfg.username = stored.config.username;
       if (blank(cfg.password)) cfg.password = stored.config.password;
     }
+    let snmpBlocked = false;
+    if (cfg.snmpEnabled && cfg.instanceId) { // secrets SNMP stockés : seulement vers le même hôte et le même port
+      const s = (await getInstance(cfg.instanceId)).config;
+      const same = cfg.host === s.host && Number(cfg.snmpPort ?? 161) === Number(s.snmpPort ?? 161);
+      for (const k of ['snmpCommunity', 'snmpV3AuthKey', 'snmpV3PrivKey']) {
+        if (!blank(cfg[k]) || !s[k]) continue;
+        if (same) cfg[k] = s[k]; else snmpBlocked = true;
+      }
+    }
+    const testSnmp = async () => {
+      if (!cfg.snmpEnabled) return null;
+      if (snmpBlocked) return { ok: false, error: 'invalid_input' };
+      try {
+        const n = normConfig(cfg);
+        if (!n.snmp) return null;
+        await fetchSnmp(n, ctx);
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.code ?? 'error' }; }
+    };
+    const snmp = await testSnmp();
     try {
       const r = await A.probe(cfg, ctx, { timeoutMs: 8000 });
-      return { ok: true, model: r.model, serviceTag: r.serviceTag, serial: r.serial, bmcFirmware: r.bmcFirmware, biosVersion: r.biosVersion, powerState: r.powerState, engine: r.engine };
-    } catch (e) { return { ok: false, error: e.code ?? 'error' }; }
+      return { snmp, ok: true, model: r.model, serviceTag: r.serviceTag, serial: r.serial, bmcFirmware: r.bmcFirmware, biosVersion: r.biosVersion, powerState: r.powerState, engine: r.engine };
+    } catch (e) { return { snmp, ok: false, error: e.code ?? 'error' }; }
   });
 }
