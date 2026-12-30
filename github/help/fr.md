@@ -21,7 +21,7 @@ Suivre et administrer vos dépôts GitHub, ceux de votre compte comme ceux des o
 
 ## Fonctionnalités
 ### Vue principale
-La recherche et le choix du **Propriétaire** filtrent tous les onglets.
+La recherche et le choix du **Propriétaire** filtrent tous les onglets. Dans **PR et issues** et **Administration**, les zones sont repliées à l'ouverture : cliquez sur un titre pour la déplier.
 - **Dépôts** : visibilité, branche par défaut, PR et issues ouvertes, dernier push. **Gérer** ouvre l'administration du dépôt.
 - **CI** : dernier run de chaque workflow sur la branche par défaut, échecs en tête. **Relancer**, **Relancer les échecs**, **Arrêter**. Les journaux restent sur GitHub (lien).
 - **PR et issues** : commenter, fusionner (commit, squash ou rebase), créer et fermer des issues.

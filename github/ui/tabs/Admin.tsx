@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, ApiError, Button, HudPanel, inputClass, useAction } from '@ologicos/sdk';
 import { base, errText, repoUrl, send } from '../useGithub';
@@ -14,6 +14,13 @@ interface Administration {
   webhooks: { id: number; host: string | null; events: string[]; active: boolean }[] | null;
 }
 const PERMISSIONS = ['pull', 'triage', 'push', 'maintain', 'admin'] as const;
+
+/** Panneau replié par défaut ; le `fieldset` reste à l'intérieur pour ne pas désactiver le bouton de dépliage. */
+const Panel = ({ title, disabled, children }: { title: string; disabled: boolean; children: ReactNode }) => (
+  <HudPanel title={title} collapsible defaultOpen={false}>
+    <fieldset disabled={disabled} className="contents">{children}</fieldset>
+  </HudPanel>
+);
 
 export default function Admin({ instanceId, repos, enabled, selected, onSelect, onChanged }: TabProps & { enabled: boolean; selected: string; onSelect: (v: string) => void }) {
   const { t } = useTranslation('mod:github');
@@ -49,16 +56,14 @@ export default function Admin({ instanceId, repos, enabled, selected, onSelect, 
     <div className="flex flex-col gap-4" data-testid="gh-admin">
       {!enabled && <p className="text-sm text-hud-warn">{t('admin.disabled')}</p>}
       {error && <p role="alert" className="text-sm text-hud-danger">{errText(t, error)}</p>}
-      <fieldset disabled={!enabled || busy} className="contents">
-        <HudPanel title={t('admin.create')}>
-          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => void submitCreate(e)}>
-            <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('repos.name')}</span><input className={inputClass} value={create.name} onChange={(e) => setCreate({ ...create, name: e.target.value })} required /></label>
-            <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('admin.organization')}</span><input className={inputClass} value={create.organization} onChange={(e) => setCreate({ ...create, organization: e.target.value })} /></label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={create.private} onChange={(e) => setCreate({ ...create, private: e.target.checked })} />{t('repos.private')}</label>
-            <Button type="submit" variant="primary" disabled={!enabled || !create.name.trim()}>{t('admin.createBtn')}</Button>
-          </form>
-        </HudPanel>
-      </fieldset>
+      <Panel title={t('admin.create')} disabled={!enabled || busy}>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => void submitCreate(e)}>
+          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('repos.name')}</span><input className={inputClass} value={create.name} onChange={(e) => setCreate({ ...create, name: e.target.value })} required /></label>
+          <label className="flex flex-col gap-1 text-sm"><span className="hud-label">{t('admin.organization')}</span><input className={inputClass} value={create.organization} onChange={(e) => setCreate({ ...create, organization: e.target.value })} /></label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={create.private} onChange={(e) => setCreate({ ...create, private: e.target.checked })} />{t('repos.private')}</label>
+          <Button type="submit" variant="primary" disabled={!enabled || !create.name.trim()}>{t('admin.createBtn')}</Button>
+        </form>
+      </Panel>
       <label className="flex items-center gap-2 text-sm"><span className="hud-label">{t('admin.repo')}</span>
         <select className={inputClass} value={selected} onChange={(e) => onSelect(e.target.value)}>
           <option value="">{t('issues.chooseRepo')}</option>{repos.map((r) => <option key={r.fullName}>{r.fullName}</option>)}
@@ -96,8 +101,8 @@ function RepoPanels({ data, url, disabled, act, confirm }: {
   };
 
   return (
-    <fieldset disabled={disabled} className="flex flex-col gap-4">
-      <HudPanel title={t('admin.settings')}>
+    <div className="flex flex-col gap-4">
+      <Panel title={t('admin.settings')} disabled={disabled}>
         <div className="flex flex-col gap-2">
           <input className={inputClass} aria-label={t('admin.fields.description')} placeholder={t('admin.fields.description')} maxLength={350} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} />
           <div className="flex flex-wrap gap-4">{check('private')}{check('hasIssues')}{check('hasWiki')}{check('deleteBranchOnMerge')}</div>
@@ -106,8 +111,8 @@ function RepoPanels({ data, url, disabled, act, confirm }: {
             <Button onClick={() => confirm(t(data.repo.archived ? 'admin.unarchive' : 'admin.archive'), t(data.repo.archived ? 'admin.unarchiveText' : 'admin.archiveText', { repo }), t(data.repo.archived ? 'admin.unarchive' : 'admin.archive'), () => act(`${url}/archive`, 'POST', { archived: !data.repo.archived }))}>{t(data.repo.archived ? 'admin.unarchive' : 'admin.archive')}</Button>
           </div>
         </div>
-      </HudPanel>
-      <HudPanel title={t('admin.protection', { branch: data.branch })}>
+      </Panel>
+      <Panel title={t('admin.protection', { branch: data.branch })} disabled={disabled}>
         <p className="mb-2 text-sm">{data.protection ? t('admin.protected') : t('admin.unprotected')}{data.protection?.requiredChecks?.length ? ` · ${data.protection.requiredChecks.join(', ')}` : ''}</p>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm"><span className="hud-label">{t('admin.reviews')}</span><input className={`${inputClass} w-20`} type="number" min={0} max={6} value={reviews} onChange={(e) => setReviews(e.target.value)} /></label>
@@ -115,8 +120,8 @@ function RepoPanels({ data, url, disabled, act, confirm }: {
           <Button variant="primary" onClick={() => confirm(t('admin.protect'), t('admin.protectText', { repo, branch: data.branch }), t('admin.protect'), () => act(`${url}/protection`, 'PUT', { branch: data.branch, requiredReviews: Number(reviews), enforceAdmins: admins }))}>{t('admin.protect')}</Button>
           {data.protection && <Button onClick={() => confirm(t('admin.unprotect'), t('admin.unprotectText', { repo, branch: data.branch }), t('admin.unprotect'), () => act(`${url}/protection/remove`, 'POST', { branch: data.branch }))}>{t('admin.unprotect')}</Button>}
         </div>
-      </HudPanel>
-      <HudPanel title={t('admin.collaborators')}>
+      </Panel>
+      <Panel title={t('admin.collaborators')} disabled={disabled}>
         {data.collaborators === null ? denied : (
           <ul className="mb-2 text-sm">{data.collaborators.map((c) => (
             <li key={c.login} className="flex items-center justify-between border-t border-hud-border/50 py-1 first:border-0">
@@ -128,8 +133,8 @@ function RepoPanels({ data, url, disabled, act, confirm }: {
           <select className={inputClass} aria-label={t('admin.permission')} value={user.permission} onChange={(e) => setUser({ ...user, permission: e.target.value })}>{PERMISSIONS.map((p) => <option key={p} value={p}>{t(`admin.permissions.${p}`)}</option>)}</select>
           <Button type="submit">{t('admin.addUser')}</Button>
         </form>
-      </HudPanel>
-      <HudPanel title={t('admin.secrets')}>
+      </Panel>
+      <Panel title={t('admin.secrets')} disabled={disabled}>
         {data.secrets === null ? denied : (
           <ul className="mb-2 text-sm">{data.secrets.map((x) => (
             <li key={x.name} className="flex items-center justify-between border-t border-hud-border/50 py-1 first:border-0">
@@ -141,8 +146,8 @@ function RepoPanels({ data, url, disabled, act, confirm }: {
           <input className={inputClass} type="password" autoComplete="new-password" aria-label={t('admin.secretValue')} placeholder={t('admin.secretValue')} value={secret.value} onChange={(e) => setSecret({ ...secret, value: e.target.value })} required />
           <Button type="submit">{t('admin.saveSecret')}</Button>
         </form>
-      </HudPanel>
-      <HudPanel title={t('admin.webhooks')}>
+      </Panel>
+      <Panel title={t('admin.webhooks')} disabled={disabled}>
         {data.webhooks === null ? denied : (
           <ul className="mb-2 text-sm">{data.webhooks.map((h) => (
             <li key={h.id} className="flex items-center justify-between border-t border-hud-border/50 py-1 first:border-0">
@@ -155,7 +160,7 @@ function RepoPanels({ data, url, disabled, act, confirm }: {
           <input className={inputClass} type="password" autoComplete="new-password" aria-label={t('admin.hookSecret')} placeholder={t('admin.hookSecret')} value={hook.secret} onChange={(e) => setHook({ ...hook, secret: e.target.value })} />
           <Button type="submit">{t('admin.addHook')}</Button>
         </form>
-      </HudPanel>
-    </fieldset>
+      </Panel>
+    </div>
   );
 }

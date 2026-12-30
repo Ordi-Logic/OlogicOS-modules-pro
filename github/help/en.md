@@ -21,7 +21,7 @@ Monitor and manage your GitHub repositories, from your account and from organiza
 
 ## Features
 ### Main view
-Search and the **Owner** selector filter every tab.
+Search and the **Owner** selector filter every tab. In **PRs and issues** and **Administration**, sections start collapsed: click a title to expand it.
 - **Repositories**: visibility, default branch, open PRs and issues, last push. **Manage** opens repository administration.
 - **CI**: latest run of each workflow on the default branch, failures first. **Rerun**, **Rerun failed**, **Stop**. Logs stay on GitHub (link).
 - **PRs and issues**: comment, merge (merge commit, squash or rebase), create and close issues.
