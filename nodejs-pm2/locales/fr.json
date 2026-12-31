@@ -73,6 +73,8 @@
     "current": "en service",
     "rollback": "Remettre en service",
     "confirmRollback": "Remettre la version {{release}} en service ?",
+    "deleteRelease": "Supprimer",
+    "confirmDeleteRelease": "Supprimer définitivement la version {{release}} ?",
     "source": {
       "zip": "Envoyer un ZIP",
       "template": "À partir d’un modèle",
@@ -265,6 +267,7 @@
     "invalid_process": "Nom de processus invalide",
     "invalid_script": "Script inconnu ou invalide",
     "invalid_release": "Version invalide",
+    "release_in_service": "La version en service ne peut pas être supprimée",
     "invalid_env_key": "Nom de variable invalide",
     "invalid_env_value": "Valeur impossible à écrire dans un .env",
     "duplicate_env_key": "Variable en double",

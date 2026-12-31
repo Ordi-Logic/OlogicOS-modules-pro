@@ -13,6 +13,8 @@ Processes, CPU, memory, restarts; start, stop, reload, delete.
 ### Deployment
 .zip archive (100 MB maximum, `package.json` at the root, no `node_modules`) or template; roll back to a kept release.
 
+The last 5 releases are kept. **Delete** permanently removes one; the release in service cannot be deleted.
+
 ### From GitHub
 To follow releases rather than a branch, choose **Track: Latest release**: the latest published release is deployed (drafts and pre-releases ignored) and **Update** moves to the next one. To pin a version, type its tag.
 

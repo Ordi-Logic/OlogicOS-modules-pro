@@ -13,6 +13,8 @@ Processus, CPU, mémoire, redémarrages ; démarrer, arrêter, recharger, suppri
 ### Déploiement
 Archive .zip (100 Mo maximum, `package.json` à la racine, sans `node_modules`) ou modèle ; retour à une version conservée.
 
+Les 5 dernières versions sont conservées. **Supprimer** en efface une définitivement ; la version en service ne peut pas être supprimée.
+
 ### Depuis GitHub
 Saisissez l'adresse du dépôt (`https://github.com/propriétaire/dépôt`) et, au besoin, une branche, un tag ou un commit. Le serveur vérifie qu'il s'agit d'un projet Node.js (`package.json` à la racine, avec `scripts.start` ou un fichier d'entrée) puis le déploie ; un script `build` est exécuté. **Mettre à jour** redéploie la dernière version.
 

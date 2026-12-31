@@ -191,6 +191,19 @@ async function setup({ db, rest } = {}) {
   return { ssh, app, admin, op, viewer, call, wait, create, made, machine, id };
 }
 
+test('suppression d’une version : hors service seulement, jamais pour un viewer', async () => {
+  const { ssh, op, viewer, call, wait } = await setup();
+  const del = (headers, release) => call('DELETE', `/apps/web/releases/${release}`, headers);
+  const removed = () => ssh.w.calls.filter((c) => c.command.includes('rm -rf') && c.command.includes(`releases/${OLD}`));
+  assert.equal((await del(viewer, OLD)).statusCode, 403);
+  assert.equal((await wait(await del(op, OLD))).code, 'release_in_service');
+  assert.equal((await wait(await del(op, '20250101-000000-ffff'))).code, 'invalid_release');
+  assert.equal(removed().length, 0);
+  ssh.w.current = '20260202-000000-beef';
+  assert.equal((await wait(await del(op, OLD))).status, 'ok');
+  assert.equal(removed().length, 1);
+});
+
 test('machine cible : un opérateur ne peut pas désigner un hôte privé qu’il ne voit pas, ni une instance non fédérée', async () => {
   const { admin, op, create, made, machine } = await setup();
   const secret = await made(admin, 'ssh-bastion', 'prive', machine('prive'), { visibility: 'private' });

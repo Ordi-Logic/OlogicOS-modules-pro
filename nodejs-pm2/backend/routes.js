@@ -16,7 +16,7 @@ const str = (max = 255) => ({ type: 'string', maxLength: max });
 const body = (required, properties) => ({ schema: { body: { type: 'object', additionalProperties: false, required, properties } } });
 
 const NOT_FOUND = ['NOT_FOUND', 'HOST_NOT_FOUND', 'repo_not_found'];
-const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING', 'app_exists', 'no_github_source', 'no_repository_source'];
+const CONFLICT = ['port_in_use', 'operation_in_progress', 'not_deployed', 'external_process', 'CONTAINER_MISSING', 'app_exists', 'no_github_source', 'no_repository_source', 'release_in_service'];
 const BAD = ['invalid_input', 'invalid_target', 'invalid_auth', 'invalid_container', 'invalid_port', 'invalid_base_dir', 'invalid_app', 'invalid_process', 'invalid_script', 'invalid_release',
   'invalid_env_key', 'invalid_env_value', 'duplicate_env_key', 'masked_value_unknown', 'invalid_path', 'invalid_entry', 'invalid_persistent', 'invalid_settings', 'invalid_action',
   'secret_in_env', 'cluster_needs_script', 'invalid_template', 'mount_unsupported', 'invalid_zip', 'unsafe_zip', 'zip_too_big', 'no_package_json', 'confirmation_required', 'INVALID_TARGET',
@@ -148,6 +148,14 @@ export async function createRoutes(ctx) {
     const instance = await inst(req);
     const app = appName(req.params.app);
     const op = startOperation(ctx, instance, { kind: 'rollback', app, by: userOf(req) }, (io) => A.rollback(ctx, instance, app, req.body.release, io));
+    return reply.code(202).send({ operationId: op.id });
+  }));
+
+  router.delete('/:instanceId/apps/:app/releases/:release', act, async (req, reply) => wrap(async () => {
+    const instance = await inst(req);
+    const app = appName(req.params.app);
+    // Opération verrouillée : pas de suppression pendant un déploiement ou un retour arrière.
+    const op = startOperation(ctx, instance, { kind: 'delete-release', app, by: userOf(req) }, (io) => A.removeRelease(ctx, instance, app, req.params.release, io));
     return reply.code(202).send({ operationId: op.id });
   }));
 

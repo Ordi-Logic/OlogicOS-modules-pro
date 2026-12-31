@@ -257,6 +257,18 @@ export async function rollback(ctx, instance, app, release, { step, write }) {
   return { app, release };
 }
 
+/** Efface une version conservée ; celle en service est refusée. */
+export async function removeRelease(ctx, instance, app, release, { step }) {
+  releaseId(release);
+  const a = await getApp(ctx, instance, app);
+  if (!a.releases.includes(release)) throw new PmError('invalid_release');
+  if (release === a.current) throw new PmError('release_in_service');
+  step('delete');
+  await run(ctx, instance, `rm -rf -- ${q(`${dirOf(instance, app)}/releases/${release}`)}`, { timeoutMs: 120_000 });
+  emit(ctx, instance, 'action', { app, action: 'delete-release', release });
+  return { app, release };
+}
+
 export async function updateSettings(ctx, instance, app, input) {
   const a = await getApp(ctx, instance, app);
   const settings = normSettings(input);
