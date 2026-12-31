@@ -9,6 +9,7 @@ import { loadConfig } from '../../../core/backend/src/config/env.js';
 import { createCrypto } from '../../../core/backend/src/crypto/index.js';
 import { hashPassword } from '../../../core/backend/src/auth/password.js';
 import { memoryRepos } from '../../../core/backend/src/test-helpers.js';
+import { resetProbe } from '../backend/dump.js';
 
 const ROOT = 'root-key-0123456789-abcdefghij';
 const PW = 'SECRET-MY-PW-7';
@@ -224,8 +225,11 @@ test('routes HTTP : export mysqldump réservé aux admins, nom de base validé, 
   const url = (db) => `${BASE}/instances/${id}/databases/${encodeURIComponent(db)}/dump`;
   assert.equal((await app.inject({ method: 'POST', url: url('app'), headers: operator, payload: {} })).statusCode, 403);
   assert.equal((await app.inject({ method: 'POST', url: url('a`b'), headers: admin, payload: {} })).statusCode, 400);
-  const r = await app.inject({ method: 'POST', url: url('app'), headers: admin, payload: {} });
-  assert.ok([501, 200].includes(r.statusCode), r.body); // 501 si mysqldump / mariadb-dump absent de l'hôte de test
+  // PATH sans binaire : le résultat ne dépend pas de la présence de mysqldump / mariadb-dump sur l'hôte de test.
+  const path = process.env.PATH; process.env.PATH = '/nonexistent'; resetProbe();
+  let r;
+  try { r = await app.inject({ method: 'POST', url: url('app'), headers: admin, payload: {} }); } finally { process.env.PATH = path; resetProbe(); }
+  assert.equal(r.statusCode, 501, r.body);
   assert.ok(!r.body.includes(PW));
   assert.equal(seen.queries.length, 0, 'l\'export n\'utilise pas le connecteur SQL');
 });
