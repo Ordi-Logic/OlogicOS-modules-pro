@@ -227,7 +227,7 @@ function fakeCtx(script, { failWith = null } = {}) {
       });
     },
   };
-  return { connectors: { pg }, events, logger: { warn() {} }, calls, events };
+  return { connectors: { pg }, events, logger: { warn() {} }, calls };
 }
 const DATA = () => ({
   [Q.SERVER]: rawOf().server.v, [Q.CONNECTIONS]: rawOf().connections.v, [Q.BLOCKING]: [], [Q.DATABASES]: rawOf().databases.v, [Q.REPLICAS]: [], [Q.STANDBY]: [{}],
