@@ -73,6 +73,8 @@
     "current": "live",
     "rollback": "Roll back",
     "confirmRollback": "Put release {{release}} back into service?",
+    "deleteRelease": "Delete",
+    "confirmDeleteRelease": "Permanently delete release {{release}}?",
     "source": {
       "zip": "Upload a ZIP",
       "template": "From a template",
@@ -265,6 +267,7 @@
     "invalid_process": "Invalid process name",
     "invalid_script": "Unknown or invalid script",
     "invalid_release": "Invalid release",
+    "release_in_service": "The release in service cannot be deleted",
     "invalid_env_key": "Invalid variable name",
     "invalid_env_value": "Value cannot be written to a .env",
     "duplicate_env_key": "Duplicate variable",

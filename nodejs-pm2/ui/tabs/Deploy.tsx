@@ -61,6 +61,13 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
     catch (e) { setErr(errCode(e)); }
   };
 
+  const removeRelease = async (release: string) => {
+    if (!app || !window.confirm(t('deploy.confirmDeleteRelease', { release }))) return;
+    setErr(null);
+    try { start((await apiFetch<{ operationId: string }>(`${appBase(instanceId, app.name)}/releases/${encodeURIComponent(release)}`, { method: 'DELETE' })).operationId); }
+    catch (e) { setErr(errCode(e)); }
+  };
+
   return (
     <div className="flex flex-col gap-3">
       {app?.source && (
@@ -113,7 +120,10 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
           <h3 className="hud-label">{t('deploy.releases')}</h3>
           <ul className="flex flex-col gap-1 text-sm">{app.releases.map((r) => (
             <li key={r} className="flex items-center gap-2"><span className="font-mono">{r}</span>
-              {r === app.current ? <span className="text-xs text-hud-ok">{t('deploy.current')}</span> : <Button className="px-2 py-0.5 text-xs" disabled={!canAct || busy} onClick={() => void rollback(r)}>{t('deploy.rollback')}</Button>}</li>))}</ul>
+              {r === app.current ? <span className="text-xs text-hud-ok">{t('deploy.current')}</span> : (<>
+                <Button className="px-2 py-0.5 text-xs" disabled={!canAct || busy} onClick={() => void rollback(r)}>{t('deploy.rollback')}</Button>
+                <Button className="px-2 py-0.5 text-xs text-hud-danger" data-testid={`pm-release-delete-${r}`} disabled={!canAct || busy} onClick={() => void removeRelease(r)}>{t('deploy.deleteRelease')}</Button>
+              </>)}</li>))}</ul>
         </div>)}
     </div>
   );
