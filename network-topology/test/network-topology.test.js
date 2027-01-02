@@ -85,7 +85,7 @@ async function setup() {
   await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'fakesrc', name: 'src1', config: {} } });
   const B = '/api/modules/network-topology';
   const api = async (method, p, payload, headers = admin) => { const r = await app.inject({ method, url: `${B}${p}`, headers, payload }); return { status: r.statusCode, body: r.body ? JSON.parse(r.body) : null }; };
-  return { app, admin, viewer, api, url };
+  return { app, admin, viewer, api, url, repos, pw };
 }
 
 test('module chargé : graphe corrélé, recherche, chemin, voisins', async () => {
@@ -149,4 +149,44 @@ test('voisin LLDP/CDP non supervisé : nœud découvert, import en 1 clic (rôle
   assert.equal(after.nodes.filter((n) => n.ips.includes('10.0.0.60')).length, 1);
   assert.equal(after.nodes.find((n) => n.key === r.body.key).meta.importable, false);
   assert.equal((await api('POST', `/nodes/${encodeURIComponent(ap.key)}/import`)).status, 404); // la clé découverte n'existe plus : remplacée par le nœud manuel
+});
+
+test('cloisonnement : une source privée d\'autrui n\'apparaît ni dans la carte, ni dans le layout, ni par MCP', async () => {
+  const { app, api, admin, repos, pw } = await setup();
+  await repos.users.create({ email: 'op@x.io', passwordHash: pw, role: 'operator' });
+  const op = { authorization: `Bearer ${(await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'op@x.io', password: 'correct-horse' } })).json().accessToken}` };
+  const src = (await app.inject({ method: 'GET', url: '/api/instances', headers: admin })).json();
+  const id = (src.items ?? src).find((i) => i.moduleId === 'fakesrc').id;
+  await api('POST', '/rebuild');
+  assert.equal((await api('GET', '/graph', undefined, op)).body.nodes.length, 3); // partagée : carte globale
+
+  const L = { positions: { 'mac:aa:00:00:00:00:09': { x: 10, y: 20 } }, manualNodes: [{ key: 'man:modem', label: 'Modem', role: 'gateway' }], rev: 0 };
+  assert.equal((await api('PUT', '/layout', L)).status, 200);
+  assert.equal((await app.inject({ method: 'PATCH', url: `/api/instances/${id}`, headers: admin, payload: { visibility: 'private' } })).statusCode, 200);
+  await api('POST', '/rebuild');
+
+  const g = (await api('GET', '/graph', undefined, op)).body;
+  assert.deepEqual(g.nodes.map((n) => n.key), ['man:modem']);
+  assert.ok(!JSON.stringify(g).includes('10.0.0.9'));
+  assert.equal((await api('GET', '/summary', undefined, op)).body.nodes, 1);
+  assert.equal((await api('GET', '/search?q=nas', undefined, op)).body.found, false);
+  assert.equal((await api('GET', '/nodes/mac%3Aaa%3A00%3A00%3A00%3A00%3A09/neighbors', undefined, op)).status, 404);
+  const seen = (await api('GET', '/layout', undefined, op)).body;
+  assert.deepEqual(seen.positions, {});
+
+  // Écriture par l'opérateur : les positions qu'il ne voit pas sont conservées.
+  const saved = await api('PUT', '/layout', { ...seen, positions: { 'man:modem': { x: 1, y: 1 } } }, op);
+  assert.equal(saved.status, 200); assert.deepEqual(Object.keys(saved.body.positions), ['man:modem']);
+  assert.deepEqual(Object.keys((await api('GET', '/layout')).body.positions).sort(), ['mac:aa:00:00:00:00:09', 'man:modem']);
+  assert.ok((await api('GET', '/graph')).body.nodes.some((n) => n.name === 'nas')); // admin inchangé
+
+  // Layout personnel : n'écrase pas le layout global.
+  assert.equal((await api('PUT', '/layout?scope=user', { positions: { 'man:modem': { x: 9, y: 9 } }, rev: 0 }, op)).status, 200);
+  assert.equal((await api('GET', '/layout')).body.positions['man:modem'].x, 1);
+
+  const topo = (await app.inject({ method: 'GET', url: '/api/instances', headers: admin })).json();
+  const instanceId = (topo.items ?? topo).find((i) => i.moduleId === 'network-topology').id;
+  const call = async (role) => (await app.modules.toolRuntime.callTool({ type: 'internal', name: 't', modules: ['*'], role, userId: 'u-other' }, 'network_topology_get_summary', { instanceId }, {})).value.nodes;
+  assert.equal(await call('operator'), 1);
+  assert.equal(await call('admin'), 4);
 });

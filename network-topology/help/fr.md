@@ -19,6 +19,9 @@ Détails d'un équipement ou d'un lien (débit, PoE, VLAN, confiance) et ouvertu
 ### Widget
 Aperçu radar, nombre d'équipements et liens coupés.
 
+### Visibilité
+La carte ne contient que les équipements appris des instances que vous voyez : les instances privées d'un autre utilisateur n'y apparaissent pas, sauf pour un administrateur.
+
 ## Configuration
 | Champ | Rôle |
 | --- | --- |
