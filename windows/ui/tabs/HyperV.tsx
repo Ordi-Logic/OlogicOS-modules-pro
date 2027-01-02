@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, Button } from '@ologicos/sdk';
 import InventoryBar from '../components/InventoryBar';
 import { API, errText, fmtUptime, post, useAction, type useInventory, type Vm, type VmList } from '../useWindows';
 

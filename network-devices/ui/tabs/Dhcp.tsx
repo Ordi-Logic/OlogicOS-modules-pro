@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, HudPanel, inputClass } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, Button, HudPanel, inputClass } from '@ologicos/sdk';
 import { base, errText, fmtRemaining, post, useAction, useDhcp, useEndpoints, type DhcpBinding, type DhcpPool } from '../useNetworkDevices';
 
 const th = 'px-2 py-1 text-left text-xs font-normal text-hud-muted';

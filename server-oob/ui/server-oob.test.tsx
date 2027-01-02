@@ -95,7 +95,7 @@ describe('Actions rapides', () => {
     apiFetch.mockClear();
     render(<QuickActions instanceId="a" snapshot={snap()} onChanged={() => undefined} />);
     fireEvent.click(screen.getByTestId('oob-power-btn'));
-    expect(screen.getByTestId('oob-confirm')).toBeInTheDocument();
+    expect(screen.getByTestId('confirm-ok')).toBeInTheDocument();
     expect(apiFetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/server-oob/instances/a/power', { method: 'POST', json: { action: 'GracefulShutdown' } }));

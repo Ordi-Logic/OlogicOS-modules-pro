@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, HudPanel, apiFetch, inputClass } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, Button, HudPanel, apiFetch, inputClass } from '@ologicos/sdk';
 import { base, errText, post, sevText, useAction, type SelEntry, type Severity } from '../useServerOob';
 
 const LEVELS: Severity[] = ['info', 'warning', 'critical'];

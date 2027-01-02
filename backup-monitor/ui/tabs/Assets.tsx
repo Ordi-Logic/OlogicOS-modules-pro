@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ologicos/sdk';
+import { ConfirmDialog, Button } from '@ologicos/sdk';
 import { actionUrl, errText, fmtBytes, fmtDate, post, useAction, type Asset, type AssetState, type Snapshot } from '../useBackup';
 import StatusBadge from '../components/StatusBadge';
-import ConfirmDialog from '../components/ConfirmDialog';
 
 const FILTERS: ('all' | AssetState)[] = ['all', 'failed', 'stale', 'warning', 'healthy'];
 

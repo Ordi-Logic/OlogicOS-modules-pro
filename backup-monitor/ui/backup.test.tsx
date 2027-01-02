@@ -74,7 +74,7 @@ describe('Workspace', () => {
     expect(screen.getAllByTestId('backup-badge')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: "Vérifier l'intégrité" }));
     expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining('/verify'), expect.anything()); // pas sans confirmation
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: "Vérifier l'intégrité" }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: "Vérifier l'intégrité" }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/backup-monitor/a/verify', expect.objectContaining({ method: 'POST', json: { store: 'main', backupType: 'ct', backupId: '102' } })));
   });
   it('historique : filtre « Échecs uniquement » et visionneuse d\'erreur', async () => {
@@ -93,7 +93,7 @@ describe('Workspace', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Datastores/ }));
     expect(screen.getByTestId('backup-datastore')).toHaveTextContent('14.2x');
     fireEvent.click(screen.getByRole('button', { name: 'Lancer GC' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lancer GC' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Lancer GC' }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/backup-monitor/a/gc', expect.objectContaining({ json: { store: 'main' } })));
   });
   it('webhook-push : onglet Intégration (URL, jeton masqué), pas de datastores', async () => {

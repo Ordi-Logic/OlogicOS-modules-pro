@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ologicos/sdk';
+import { ConfirmDialog, Button } from '@ologicos/sdk';
 import { actionUrl, errText, post, useAction, type Snapshot } from '../useBackup';
-import ConfirmDialog from '../components/ConfirmDialog';
 
 type Target = { label: string; body: Record<string, unknown> };
 

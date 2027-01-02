@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, ApiError, Button, HudPanel, inputClass, useAuthRole } from '@ologicos/sdk';
+import { ConfirmDialog, apiFetch, ApiError, Button, HudPanel, inputClass, useAuthRole } from '@ologicos/sdk';
 import { base, enc, errText, send, useOperation, type HostConfig, type Snapshot } from '../useVmware';
-import ConfirmDialog from '../components/ConfirmDialog';
 import Status from '../components/Status';
 
 type Confirm = { title: string; warning: string; label: string; expect?: string; run: () => void };
@@ -108,7 +107,7 @@ export default function Hosts({ instanceId, snapshot, canAct, onChanged }: { ins
           </div>
         </HudPanel>
       </>}
-      {confirm && <ConfirmDialog title={confirm.title} warning={confirm.warning} confirmLabel={confirm.label} expect={confirm.expect} busy={op.busy} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
+      {confirm && <ConfirmDialog title={confirm.title} warning={confirm.warning} confirmLabel={confirm.label} expect={confirm.expect} expectLabel={t('confirm.type', { name: confirm.expect })} expectName={t('confirm.typeLabel')} busy={op.busy} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
     </div>
   );
 }

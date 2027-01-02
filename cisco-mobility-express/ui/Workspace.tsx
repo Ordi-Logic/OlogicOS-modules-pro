@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, InstancePicker, StatusDot, useAuthRole, useInstances, type WorkspaceProps } from '@ologicos/sdk';
-import ConfirmDialog from './components/ConfirmDialog';
+import { ConfirmDialog, Button, InstancePicker, StatusDot, useAuthRole, useInstances, type WorkspaceProps } from '@ologicos/sdk';
 import ApFleet from './tabs/ApFleet';
 import Clients from './tabs/Clients';
 import Wlans from './tabs/Wlans';

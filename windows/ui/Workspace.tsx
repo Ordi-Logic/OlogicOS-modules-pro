@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, InstancePicker, Meter, StatusDot, useAuthRole, useInstances, type WorkspaceProps } from '@ologicos/sdk';
+import { ConfirmDialog, Button, InstancePicker, Meter, StatusDot, useAuthRole, useInstances, type WorkspaceProps } from '@ologicos/sdk';
 import Services from './tabs/Services';
 import Events from './tabs/Events';
 import Performance from './tabs/Performance';
@@ -10,7 +10,6 @@ import Tasks from './tabs/Tasks';
 import Health from './tabs/Health';
 import Processes from './tabs/Processes';
 import Security from './tabs/Security';
-import ConfirmDialog from './components/ConfirmDialog';
 import Offline from './components/Offline';
 import { API, base, errText, fmtUptime, post, useAction, useInventory, useWindowsHost, useWindowsUpdates, type VmList } from './useWindows';
 

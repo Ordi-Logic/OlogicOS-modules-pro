@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, Button } from '@ologicos/sdk';
 import { base, errText, fmtUptime, post, useAction, type Ap, type Radio, type Snapshot } from '../useCme';
 
 const CHANNELS: Record<'2.4' | '5', number[]> = {

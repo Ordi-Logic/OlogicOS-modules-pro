@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, ApiError, Button, inputClass, useAuthRole } from '@ologicos/sdk';
+import { ConfirmDialog, apiFetch, ApiError, Button, inputClass, useAuthRole } from '@ologicos/sdk';
 import { base, enc, errText, send, useOperation, type Vm, type VmDetail } from '../useVmware';
-import ConfirmDialog from './ConfirmDialog';
 import Status from './Status';
 
 type Confirm = { title: string; warning: string; label: string; expect?: string; run: () => void };
@@ -120,7 +119,7 @@ export default function VmDrawer({ instanceId, vm, canAct, onClose, onChanged }:
           <Button disabled={op.busy || detail.power !== 'poweredOff'} onClick={() => ask({ title: t('confirm.delete.title'), warning: t('confirm.delete.warning', { name: detail.name }), label: t('drawer.delete'), expect: detail.name, run: () => act('DELETE', `?confirmName=${enc(detail.name)}`) })}>{t('drawer.delete')}</Button>
         )}
       </>}
-      {confirm && <ConfirmDialog title={confirm.title} warning={confirm.warning} confirmLabel={confirm.label} expect={confirm.expect} busy={op.busy} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
+      {confirm && <ConfirmDialog title={confirm.title} warning={confirm.warning} confirmLabel={confirm.label} expect={confirm.expect} expectLabel={t('confirm.type', { name: confirm.expect })} expectName={t('confirm.typeLabel')} busy={op.busy} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
     </aside>
   );
 }

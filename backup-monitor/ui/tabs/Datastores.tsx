@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Meter } from '@ologicos/sdk';
+import { ConfirmDialog, Button, Meter } from '@ologicos/sdk';
 import { actionUrl, errText, fmtBytes, fmtDate, post, useAction, type Snapshot } from '../useBackup';
-import ConfirmDialog from '../components/ConfirmDialog';
 
 export default function Datastores({ instanceId, snapshot, canAct, providerType, onChanged }: { instanceId: string; snapshot: Snapshot; canAct: boolean; providerType: string; onChanged: () => void }) {
   const { t, i18n } = useTranslation('mod:backup-monitor');

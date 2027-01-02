@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, ApiError, Button, HudPanel, useConfirm } from '@ologicos/sdk';
+import { ConfirmDialog, apiFetch, ApiError, Button, HudPanel, useConfirm } from '@ologicos/sdk';
 import CapabilityBadges from '../components/CapabilityBadges';
-import ConfirmDialog from '../components/ConfirmDialog';
 import ModelEditor, { emptyModel } from '../components/ModelEditor';
 import { API, errText, useModels, type Model } from '../useNetworkDevices';
 

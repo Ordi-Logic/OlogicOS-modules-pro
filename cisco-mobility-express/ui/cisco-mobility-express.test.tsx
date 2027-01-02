@@ -102,12 +102,12 @@ describe('Flotte d\'APs', () => {
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/cisco-mobility-express/instances/a/aps/AP-Chambre/led', { method: 'POST', json: {} }));
     fireEvent.click(within(sub).getByTestId('cme-ap-reboot'));
     expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining('/reboot'), expect.anything());
-    fireEvent.click(screen.getByTestId('cme-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/cisco-mobility-express/instances/a/aps/AP-Chambre/reboot', { method: 'POST', json: {} }));
     fireEvent.click(within(master).getByTestId('cme-ap-reboot'));
-    expect(screen.getByTestId('cme-confirm')).toBeDisabled();
+    expect(screen.getByTestId('confirm-ok')).toBeDisabled();
     fireEvent.click(screen.getByTestId('cme-master-ack'));
-    fireEvent.click(screen.getByTestId('cme-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/cisco-mobility-express/instances/a/aps/AP-Salon/reboot', { method: 'POST', json: { confirmMaster: true } }));
   });
   it('lecture seule : aucune action', async () => {
@@ -120,11 +120,11 @@ describe('Flotte d\'APs', () => {
     apiFetch.mockClear();
     render(<ApFleet instanceId="a" snapshot={SNAP} canAct onChanged={() => undefined} />);
     fireEvent.click(within(screen.getAllByTestId('cme-ap-card')[0]!).getByTestId('cme-ap-radio'));
-    expect(screen.getByTestId('cme-confirm')).toBeDisabled();
+    expect(screen.getByTestId('confirm-ok')).toBeDisabled();
     fireEvent.change(screen.getByTestId('cme-radio-slot'), { target: { value: '1' } }); // 5 GHz : le canal 44 y est valide
     fireEvent.change(screen.getByTestId('cme-radio-tx'), { target: { value: '3' } });
     fireEvent.change(screen.getByTestId('cme-radio-channel'), { target: { value: '44' } });
-    fireEvent.click(screen.getByTestId('cme-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch.mock.calls.some((c) => String(c[0]).endsWith('/aps/AP-Salon/radio'))).toBe(true));
     const call = apiFetch.mock.calls.find((c) => String(c[0]).endsWith('/radio'))!;
     expect(call[1].json).toEqual({ slot: 1, txPowerLevel: 3, channel: 44 });
@@ -164,7 +164,7 @@ describe('Clients Wi-Fi', () => {
     expect(within(screen.getByTestId('cme-client-detail')).getByText('192.168.1.50')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('cme-deauth'));
     expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining('deauth'), expect.anything());
-    fireEvent.click(screen.getByTestId('cme-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/cisco-mobility-express/instances/a/clients/aa%3Abb%3Acc%3Add%3Aee%3A01/deauth', { method: 'POST', json: {} }));
     fireEvent.click(screen.getByTestId('cme-client-raw'));
     expect(await screen.findByTestId('cme-client-raw-text')).toHaveTextContent('Client MAC Address');
@@ -180,10 +180,10 @@ describe('SSID & radios', () => {
     expect(sw[0]).toHaveAttribute('aria-checked', 'true'); expect(sw[1]).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(sw[0]!);
     expect(apiFetch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('cme-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/cisco-mobility-express/instances/a/wlans/1/state', { method: 'POST', json: { enabled: false } }));
     fireEvent.click(screen.getAllByTestId('cme-wlan-switch')[1]!);
-    fireEvent.click(screen.getByTestId('cme-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/cisco-mobility-express/instances/a/wlans/2/state', { method: 'POST', json: { enabled: true } }));
     expect(screen.getAllByTestId('cme-radio-row')).toHaveLength(4); // 2 APs enregistrés × 2 radios, AP déconnecté exclu
   });
@@ -203,7 +203,7 @@ describe('Workspace & Widget', () => {
     expect(screen.getByTestId('cme-version')).toHaveTextContent('8.10.185.0');
     expect(screen.getByTestId('cme-save-state')).toHaveTextContent('Modifications non sauvegardées');
     fireEvent.click(screen.getByTestId('cme-save'));
-    fireEvent.click(screen.getByTestId('cme-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/cisco-mobility-express/instances/a/save', { method: 'POST', json: {} }));
     await waitFor(() => expect(screen.getByTestId('cme-save-state')).toHaveTextContent('Configuration sauvegardée'));
     for (const name of ['Points d\'accès', 'Clients Wi-Fi', 'SSID & radios', 'Console & diagnostics']) expect(screen.getByRole('tab', { name: new RegExp(name.replace(/[&']/g, '.')) })).toBeInTheDocument();
