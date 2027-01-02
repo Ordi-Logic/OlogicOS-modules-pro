@@ -45,7 +45,7 @@
         "fr": "Supervision et administration d'un contrôleur Wi-Fi Cisco Mobility Express (AireOS), de ses points d'accès, SSID et clients Wi-Fi",
         "en": "Monitoring and administration of a Cisco Mobility Express wireless controller (AireOS), its access points, SSIDs and Wi-Fi clients"
       },
-      "version": "1.1.0",
+      "version": "1.1.1",
       "category": "network",
       "minCoreVersion": "0.37.0",
       "singleton": false,
@@ -62,9 +62,9 @@
         "fr": "Graphiques composites multi-modules : superposez des métriques de n'importe quel module/instance sur une grille temporelle commune, avec double axe Y, seuils et modèles.",
         "en": "Cross-module composite charts: overlay metrics from any module/instance on a common time grid, with dual Y axes, thresholds and templates."
       },
-      "version": "1.0.2",
+      "version": "1.0.3",
       "category": "analytics",
-      "minCoreVersion": "0.36.0",
+      "minCoreVersion": "0.60.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -173,7 +173,7 @@
         "fr": "Supervision, verrous InnoDB, requêtes lentes, processus, maintenance des tables et exploration SQL sécurisée de serveurs MySQL 8/9 et MariaDB 10.5 à 11",
         "en": "Monitoring, InnoDB locks, slow queries, processes, table maintenance and safe SQL exploration for MySQL 8/9 and MariaDB 10.5 to 11 servers"
       },
-      "version": "1.3.2",
+      "version": "1.3.3",
       "category": "database",
       "minCoreVersion": "0.37.0",
       "singleton": false,
@@ -190,9 +190,9 @@
         "fr": "Supervision et administration de switches L2/L3 et routeurs (Cisco IOS, Cisco Small Business, TP-Link Omada, SNMP générique) pilotées par profils matériels",
         "en": "Monitoring and administration of L2/L3 switches and routers (Cisco IOS, Cisco Small Business, TP-Link Omada, generic SNMP) driven by hardware profiles"
       },
-      "version": "1.2.0",
+      "version": "1.2.1",
       "category": "network",
-      "minCoreVersion": "0.37.0",
+      "minCoreVersion": "0.60.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -241,9 +241,9 @@
         "fr": "Déployez et administrez des applications Node.js gérées par PM2, sur un hôte Linux ou dans Docker",
         "en": "Deploy and manage Node.js applications run by PM2, on a Linux host or in Docker"
       },
-      "version": "1.5.0",
+      "version": "1.5.1",
       "category": "admin",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.60.0",
       "singleton": false,
       "interactions": [
         {
@@ -266,7 +266,7 @@
         "fr": "Supervision, verrous, requêtes lentes, sessions, maintenance et exploration SQL sécurisée de serveurs PostgreSQL 13 à 17+",
         "en": "Monitoring, locks, slow queries, sessions, maintenance and safe SQL exploration for PostgreSQL 13 to 17+ servers"
       },
-      "version": "1.3.3",
+      "version": "1.3.4",
       "category": "database",
       "minCoreVersion": "0.37.0",
       "singleton": false,
@@ -283,9 +283,9 @@
         "fr": "Rapports multi-modules archivés, imprimables et exportables (PDF, HTML, Markdown).",
         "en": "Archived multi-module reports, printable and exportable (PDF, HTML, Markdown)."
       },
-      "version": "1.0.5",
+      "version": "1.0.6",
       "category": "analytics",
-      "minCoreVersion": "0.37.0",
+      "minCoreVersion": "0.60.0",
       "singleton": true,
       "interactions": [],
       "dependencies": [
@@ -421,9 +421,9 @@
         "fr": "Installer ou rattacher le reverse proxy Traefik, et publier automatiquement les services OlogicOS.",
         "en": "Install or attach the Traefik reverse proxy and automatically publish OlogicOS services."
       },
-      "version": "0.5.0",
+      "version": "0.5.1",
       "category": "network",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.60.0",
       "singleton": false,
       "interactions": [],
       "dependencies": [
