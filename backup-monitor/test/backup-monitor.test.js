@@ -327,7 +327,7 @@ test('MCP : conformité, recherche d\'actif, échecs récents, déclenchement (a
   assert.equal((await M.checkAssetStatus({ assetQuery: 'nothing' }, c)).matches, 0);
   await assert.rejects(M.checkAssetStatus({ assetQuery: '' }, c), /invalid_input/);
   const f = await M.listRecentFailures({ days: 7 }, c);
-  assert.equal(f.failures.length, 1); assert.match(f.failures[0].error, /no space/);
+  assert.equal(f.failures.length, 1); assert.match(f.failures[0].error, /no space/); assert.equal(f.untrusted, true);
   const v = await M.triggerVerification({ store: 'main', backupType: 'ct', backupId: '102' }, c);
   assert.ok(v.upid);
   assert.ok(events.some((e) => e.type === 'backup-monitor.action' && e.payload.action === 'mcp.verify'));

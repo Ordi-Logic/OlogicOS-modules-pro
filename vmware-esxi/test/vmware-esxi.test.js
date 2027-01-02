@@ -257,9 +257,11 @@ test('licence gratuite : repli SSH sur ESXi autonome, clé d\'hôte épinglée, 
 
 // ── Intégration ──────────────────────────────────────────────────────────────────────────────────
 test('manifeste chargé ; clé lecture seule limitée aux outils readOnly, outils admin refusés aux clés', async () => {
-  const { app, admin, client } = await setup();
+  const { app, admin, client, mk } = await setup();
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'vmware-esxi');
   assert.equal(m?.status, 'loaded', m?.error);
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  await mk(1);
   const names = (await (await client()).listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('vmware_esxi_'));
   assert.ok(names.includes('vmware_esxi_create_vm'));
   assert.ok(!names.includes('vmware_esxi_delete_vm') && !names.includes('vmware_esxi_host_power'));

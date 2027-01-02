@@ -14,6 +14,7 @@ import { validateLogo, settingsOf } from '../backend/store.js';
 import * as store from '../backend/store.js';
 import { toExpr, parsePath, buildPipeline } from '../backend/chart-query.js';
 import { canReadFor, canSeeArchive } from '../backend/routes.js';
+import { canReadInstances } from '../backend/access.js';
 import { evalKpi, SOURCES } from '../backend/sources.js';
 import * as jobs from '../backend/jobs.js';
 import { moduleUrl } from '../../../core/backend/src/test-module-paths.js';
@@ -432,4 +433,17 @@ test('planification : le rapport lit avec les droits de l\'auteur du modèle', a
   await jobs.tick(INST, ctx);
   assert.ok(ctx.calls.length > 2);
   assert.ok(ctx.calls.every((c) => c.o.userId === 'u1'));
+});
+
+test('archive : instances reprises enregistrées ; lecture réservée à qui les voit toutes, et à l\'auteur', async () => {
+  const ctx = fakeCtx({ tools: okTools, instances: { 'proxmox-ve': PVE } });
+  const t = await store.saveTemplate(ctx, 'inst1', validateTemplate(mini()), {});
+  const a = await generateReport(ctx, INST, { templateId: t.id, actor: { id: 'bob', userId: 'u1', role: 'operator', allowedModules: '*' } });
+  assert.deepEqual(a.instanceIds, ['p1']);
+  assert.equal(a.ownerId, 'u1');
+  assert.equal(canReadInstances(a, 'u2', new Set()), false);
+  assert.equal(canReadInstances(a, 'u2', new Set(['p1'])), true);
+  assert.equal(canReadInstances(a, 'u1', new Set()), true);
+  assert.equal(canReadInstances(a, 'u2', null), true);
+  assert.equal(canReadInstances({ modulesUsed: [] }, 'u2', new Set()), true);
 });

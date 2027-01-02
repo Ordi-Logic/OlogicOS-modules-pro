@@ -1,6 +1,6 @@
 import { asUser } from './as-user.js';
-import { generateReport, keyIndicators, callRO, DB_BLOCK_TIMEOUT_MS } from './engine.js';
-import { databaseModulesOf } from './access.js';
+import { generateReport, visibleInstances, keyIndicators, callRO, DB_BLOCK_TIMEOUT_MS } from './engine.js';
+import { databaseModulesOf, canReadInstances } from './access.js';
 import * as store from './store.js';
 import { nextSlot } from './schedule.js';
 import { SECTION_TYPES, CATEGORIES, SEVERITIES, DB_MODULES } from './validate.js';
@@ -14,6 +14,12 @@ const allowedOf = (ctx) => (!ctx.principal || ctx.principal.modules.includes('*'
 const identity = (ctx) => (ctx.principal?.userId ? { userId: ctx.principal.userId, role: ctx.principal.role ?? 'operator' } : null);
 const userCtx = (ctx) => asUser(ctx, identity(ctx));
 const actorOf = (ctx) => ({ id: 'mcp', role: 'operator', ...identity(ctx), allowedModules: allowedOf(ctx) });
+/** Instances reprises par une archive : mêmes règles que l'interface. */
+const readableBy = async (ctx) => {
+  const who = identity(ctx);
+  const visible = await visibleInstances(userCtx(ctx), who);
+  return (a) => canReadInstances(a, who?.userId, visible);
+};
 const canReadAll = (ctx, modules) => { const a = allowedOf(ctx); return a === '*' || (modules ?? []).every((m) => a.includes(m)); };
 
 export async function listTemplates(_args, ctx) {
@@ -27,7 +33,7 @@ export async function listArchives({ templateId, limit = 10 }, ctx) {
   // Même règle que l'interface : une archive n'est visible que si tous les modules qu'elle reprend sont autorisés.
   const modules = ctx.principal?.modules ?? ['*'];
   const allowed = (a) => modules.includes('*') || (a.modulesUsed ?? []).every((m) => modules.includes(m));
-  return (await store.listArchives(ctx, iid(ctx), { templateId, limit })).filter(allowed).map((a) => ({
+  return (await store.listArchives(ctx, iid(ctx), { templateId, limit })).filter(allowed).filter(await readableBy(ctx)).map((a) => ({
     archiveId: a.id, templateId: a.templateId, generatedAt: a.generatedAt, periodStart: a.periodStart, periodEnd: a.periodEnd, trigger: a.trigger, status: a.status, unavailableSections: a.failedSections?.length ?? 0,
   }));
 }
@@ -132,7 +138,7 @@ export async function printArchiveTool({ archiveId, templateId, printerInstanceI
   let archive;
   if (archiveId) {
     archive = await store.getArchive(ctx, iid(ctx), archiveId);
-    if (!archive || !canReadAll(ctx, archive.modulesUsed)) throw Object.assign(new Error('not_found'), { code: 'not_found' });
+    if (!archive || !canReadAll(ctx, archive.modulesUsed) || !(await readableBy(ctx))(archive)) throw Object.assign(new Error('not_found'), { code: 'not_found' });
   } else {
     const g = await generateReport(ctx, ctx.instance, { templateId, period: { periodDays }, includeAi: false, actor: actorOf(ctx), trigger: 'mcp' });
     archive = await store.getArchive(ctx, iid(ctx), g.id);

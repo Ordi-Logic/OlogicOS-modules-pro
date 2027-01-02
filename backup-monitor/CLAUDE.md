@@ -14,7 +14,7 @@ Supervision multi-source des sauvegardes (PBS, PVE vzdump, TrueNAS réplication/
 ## Invariants propres au module
 - Dédup PBS = `gc-status.index-data-bytes / disk-bytes` (calculée, `null` sans GC). Taille « réelle » par actif non exposée par PBS.
 - Un snapshot PBS dont la vérification a échoué n'est **pas** un point sain. UPID PBS : `\x2f` / `\x3a` autorisés (regex `UPID`).
-- Aucun message d'erreur distant ni `errorMessage` dans les événements, logs ou réponses : codes seulement. Le texte d'erreur d'un job n'existe que dans `jobs` et l'UI.
+- Aucun message d'erreur distant ni `errorMessage` dans les événements et les logs : codes seulement. Le texte d'erreur d'un job n'existe que dans `jobs`, l'UI et l'outil MCP `list_recent_failures`, où les secrets sont masqués (`redact.js`) et le résultat marqué `untrusted`.
 - Outils MCP : toujours par instance (le cœur impose `instanceId`) ; `backup_monitor_trigger_verification` est `destructive`.
 - Événements : `backup-monitor.{job-failed,sla-stale,sla-recovered,datastore-high-usage,datastore-recovered,ingest,down,recovered,action,metrics}` ; seuil d'usage 85 % (hystérésis −3), critique ≥ 95 %.
 

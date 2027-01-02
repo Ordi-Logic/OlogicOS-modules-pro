@@ -28,7 +28,7 @@
         "fr": "Supervision des sauvegardes (PBS, Proxmox VE, TrueNAS, ingestion webhook) : santé, fraîcheur RPO, déduplication et vérification d'intégrité",
         "en": "Backup monitoring (PBS, Proxmox VE, TrueNAS, webhook ingestion): health, RPO freshness, deduplication and integrity verification"
       },
-      "version": "1.1.4",
+      "version": "1.1.5",
       "category": "backup",
       "minCoreVersion": "0.62.0",
       "singleton": false,
@@ -283,7 +283,7 @@
         "fr": "Rapports multi-modules archivés, imprimables et exportables (PDF, HTML, Markdown).",
         "en": "Archived multi-module reports, printable and exportable (PDF, HTML, Markdown)."
       },
-      "version": "1.0.7",
+      "version": "1.0.8",
       "category": "analytics",
       "minCoreVersion": "0.60.0",
       "singleton": true,

@@ -43,6 +43,8 @@ test('loader réel : manifeste valide, outils MCP sqlserver_manager_* (kill + é
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'sqlserver-manager');
   assert.equal(m?.status, 'loaded', m?.error);
   assert.deepEqual(m.manifest.connectors, ['mssql']);
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'sqlserver-manager', name: 'SQL-Lab', config: CFG } });
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
@@ -51,7 +53,6 @@ test('loader réel : manifeste valide, outils MCP sqlserver_manager_* (kill + é
   assert.deepEqual(tools.filter((t) => t.annotations?.destructiveHint === true).map((t) => t.name), ['sqlserver_manager_run_write_query', 'sqlserver_manager_kill_session']);
   for (const t of tools) assert.ok(t.inputSchema.properties?.instanceId && t.inputSchema.properties?.instanceIds, `${t.name} : instanceId ou instanceIds injecté par le cœur`);
 
-  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'sqlserver-manager', name: 'SQL-Lab', config: CFG } });
   assert.equal(mk.statusCode, 201, mk.body);
   const list = JSON.stringify((await app.inject({ url: '/api/instances', headers: admin })).json());
   assert.ok(!list.includes(PW), 'mot de passe fuité dans GET /api/instances'); assert.match(list, /\*{8}/);

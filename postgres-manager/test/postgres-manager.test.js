@@ -56,6 +56,8 @@ test('loader réel : manifeste valide, 8 outils postgres_manager_*, terminate de
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'postgres-manager');
   assert.equal(m?.status, 'loaded', m?.error);
   assert.deepEqual(m.manifest.connectors, ['pg']);
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  await create(app, admin);
   const c = await mcpClient(url);
   const tools = (await c.listTools()).tools.filter((t) => t.name.startsWith('postgres_manager_'));
   assert.deepEqual(tools.map((t) => t.name).sort(), ['postgres_manager_backup_database', 'postgres_manager_get_active_queries_and_locks', 'postgres_manager_get_backup_status', 'postgres_manager_get_server_health', 'postgres_manager_inspect_schema', 'postgres_manager_run_readonly_query', 'postgres_manager_run_write_query', 'postgres_manager_terminate_session']);
@@ -63,7 +65,6 @@ test('loader réel : manifeste valide, 8 outils postgres_manager_*, terminate de
   const ann = Object.fromEntries(tools.map((t) => [t.name, t.annotations ?? {}]));
   assert.equal(ann.postgres_manager_terminate_session.destructiveHint, true);
   assert.equal(ann.postgres_manager_run_readonly_query.readOnlyHint, true);
-  await create(app, admin);
   const list = JSON.stringify((await app.inject({ url: '/api/instances', headers: admin })).json());
   assert.ok(!list.includes(PW), 'mot de passe fuité dans GET /api/instances'); assert.match(list, /\*{8}/);
 });

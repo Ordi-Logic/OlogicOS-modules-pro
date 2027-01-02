@@ -412,12 +412,13 @@ test('loader réel : manifeste, outils MCP, secrets masqués, RBAC, audit, test-
 
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'windows');
   assert.equal(m?.status, 'loaded', m?.error);
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${app.server.address().port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
   assert.deepEqual((await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('windows_')).sort(), ['windows_check_updates', 'windows_end_session', 'windows_get_event_log', 'windows_get_hardware_health', 'windows_get_host_status', 'windows_get_security_posture', 'windows_install_updates', 'windows_kill_process', 'windows_list_processes', 'windows_list_scheduled_tasks', 'windows_list_sessions', 'windows_list_vms', 'windows_manage_scheduled_task', 'windows_manage_service', 'windows_manage_vm', 'windows_reboot_host', 'windows_shutdown_host']);
 
-  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'windows', name: 'ad01', config: { instanceName: 'ad01', host: '10.0.0.7', username: 'svc_ologicos', password: PW } } });
   assert.equal(mk.statusCode, 201, mk.body);
   assert.ok(!(await app.inject({ url: '/api/instances', headers: admin })).body.includes(PW));
   const id = mk.json().id ?? mk.json()._id;

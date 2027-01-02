@@ -2,7 +2,7 @@ import { asUser, identityOf } from './as-user.js';
 import { PRESETS, findPreset } from './presets.js';
 import { publicCatalog } from './sources.js';
 import { validateTemplate, validateDelivery, validateDatabaseConfig, DB_MODULES } from './validate.js';
-import { databaseModulesOf } from './access.js';
+import { databaseModulesOf, canReadInstances } from './access.js';
 import { printArchive } from './delivery.js';
 import { listPrinters } from './printers.js';
 import { generateReport, callRO, resolveDatabaseSection, detectColumns, DB_BLOCK_TIMEOUT_MS, visibleInstances } from './engine.js';
@@ -83,7 +83,7 @@ export async function createRoutes(ctx) {
   router.get('/instances/:id/overview', { schema: { params: iidParams } }, async (req) => {
     const i = await inst(req);
     const templates = (await store.listTemplates(ctx, i.id)).filter((t) => canUseTemplate(req.currentUser, t));
-    const light = (await store.listArchives(ctx, i.id, { limit: 20 })).filter((a) => canSeeArchive(req.currentUser, a)).slice(0, 3);
+    const light = (await store.listArchives(ctx, i.id, { limit: 20 })).filter(await readable(req)).slice(0, 3);
     // La liste d'archives est allégée (sans templateSnapshot) : on y joint le nom du modèle (courant, sinon celui figé dans l'archive).
     const byId = new Map(templates.map((t) => [t.id, t.name]));
     const recent = await Promise.all(light.map(async (a) => ({ ...a, templateName: byId.get(a.templateId) ?? (await store.getArchive(ctx, i.id, a.id))?.templateSnapshot?.name ?? null })));
@@ -143,6 +143,12 @@ export async function createRoutes(ctx) {
 
   // ── Sources de bases de données (éditeur visuel). admin|operator : la structure d'une base est déjà une information sensible. ──
   const userCtx = (req) => asUser(ctx, identityOf(req.currentUser));
+  /** Filtre d'archives du lecteur : tous les modules autorisés ET toutes les instances reprises visibles. */
+  const readable = async (req) => {
+    const who = identityOf(req.currentUser);
+    const visible = await visibleInstances(userCtx(req), who);
+    return (a) => canSeeArchive(req.currentUser, a) && canReadInstances(a, who.userId, visible);
+  };
   const dbActor = (req) => `${req.currentUser?.role ?? 'user'}:${nameOf(req.currentUser)}`.slice(0, 80);
   const dbFailure = (reply, e) => {
     const code = e.reason ?? e.code ?? 'error';
@@ -199,12 +205,12 @@ export async function createRoutes(ctx) {
     const i = await inst(req);
     const f = req.query.from ? new Date(req.query.from) : undefined; const t = req.query.to ? new Date(req.query.to) : undefined;
     if ((f && Number.isNaN(+f)) || (t && Number.isNaN(+t))) throw fail('invalid_input', 400);
-    return (await store.listArchives(ctx, i.id, { templateId: req.query.templateId, from: f, to: t, limit: req.query.limit ?? 50 })).filter((a) => canSeeArchive(req.currentUser, a));
+    return (await store.listArchives(ctx, i.id, { templateId: req.query.templateId, from: f, to: t, limit: req.query.limit ?? 50 })).filter(await readable(req));
   });
   const loadArchive = async (req) => {
     const i = await inst(req);
     const a = await store.getArchive(ctx, i.id, req.params.aid);
-    if (!a || !canSeeArchive(req.currentUser, a)) throw fail('not_found', 404);
+    if (!a || !(await readable(req))(a)) throw fail('not_found', 404);
     return { i, a };
   };
   router.get('/instances/:id/archives/:aid', { schema: { params: sub('aid') } }, async (req) => (await loadArchive(req)).a);
