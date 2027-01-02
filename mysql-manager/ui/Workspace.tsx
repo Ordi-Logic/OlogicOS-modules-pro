@@ -52,7 +52,7 @@ function One({ instanceId }: { instanceId: string }) {
             className={`px-3 py-1.5 text-sm ${tab === k ? 'border-b-2 border-hud-accent text-hud-primary' : 'text-hud-muted hover:text-hud-text'}`} onClick={() => setTab(k)}>{t(`tabs.${k}`)}</button>))}
       </div>
       <div id="my-panel" role="tabpanel" aria-labelledby={`my-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
-        {tab === 'overview' ? (snapshot ? <Overview snapshot={snapshot} samples={samples} /> : <p className="text-sm text-hud-muted">{t('loading')}</p>)
+        {tab === 'overview' ? (snapshot?.connections ? <Overview snapshot={snapshot} samples={samples} /> : <p className="text-sm text-hud-muted">{snapshot?.error ? '' : t('loading')}</p>)
           : !isOperator ? <p className="text-sm text-hud-muted">{t('forbidden')}</p>
           : tab === 'backups' ? (isAdmin ? <Backups instanceId={instanceId} databases={(snapshot?.databases ?? []).map((d) => d.name)} /> : <p className="text-sm text-hud-muted">{t('backups.adminOnly')}</p>)
           : tab === 'processes' ? <Processes instanceId={instanceId} canAct={isOperator} />

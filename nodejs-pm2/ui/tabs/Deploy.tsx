@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, apiUpload, Button, inputClass, LATEST_RELEASE, RepoPicker, type RepoSelection } from '@ologicos/sdk';
+import { apiFetch, apiUpload, Button, inputClass, LATEST_RELEASE, RepoPicker, type RepoSelection, useConfirm } from '@ologicos/sdk';
 import { appBase, base, errCode, errText, useOperation, type App } from '../api';
 import OpOutput from '../OpOutput';
 
@@ -9,6 +9,7 @@ const TEMPLATES = ['http', 'express', 'empty'] as const;
 type Source = 'zip' | 'template' | 'github' | 'repository';
 
 export default function Deploy({ instanceId, app, canAct, onChanged }: { instanceId: string; app: App | null; canAct: boolean; onChanged: () => void }) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useTranslation('mod:nodejs-pm2');
   const [name, setName] = useState(app?.name ?? '');
   const [file, setFile] = useState<File | null>(null);
@@ -55,14 +56,14 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
     setPct(null);
   };
   const rollback = async (release: string) => {
-    if (!app || !window.confirm(t('deploy.confirmRollback', { release }))) return;
+    if (!app || !(await confirm({ message: t('deploy.confirmRollback', { release }), danger: true }))) return;
     setErr(null);
     try { start((await apiFetch<{ operationId: string }>(`${appBase(instanceId, app.name)}/rollback`, { method: 'POST', json: { release } })).operationId); }
     catch (e) { setErr(errCode(e)); }
   };
 
   const removeRelease = async (release: string) => {
-    if (!app || !window.confirm(t('deploy.confirmDeleteRelease', { release }))) return;
+    if (!app || !(await confirm({ message: t('deploy.confirmDeleteRelease', { release }), danger: true }))) return;
     setErr(null);
     try { start((await apiFetch<{ operationId: string }>(`${appBase(instanceId, app.name)}/releases/${encodeURIComponent(release)}`, { method: 'DELETE' })).operationId); }
     catch (e) { setErr(errCode(e)); }
@@ -125,6 +126,7 @@ export default function Deploy({ instanceId, app, canAct, onChanged }: { instanc
                 <Button className="px-2 py-0.5 text-xs text-hud-danger" data-testid={`pm-release-delete-${r}`} disabled={!canAct || busy} onClick={() => void removeRelease(r)}>{t('deploy.deleteRelease')}</Button>
               </>)}</li>))}</ul>
         </div>)}
+      {dialog}
     </div>
   );
 }

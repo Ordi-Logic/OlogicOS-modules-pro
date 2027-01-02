@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, Button, Sparkline } from '@ologicos/sdk';
+import { apiFetch, Button, Sparkline, useConfirm } from '@ologicos/sdk';
 import Mounts from './Mounts';
 import { base, errCode, errText, fmtBytes, fmtUptime, type Overview } from '../api';
 
 const TONE: Record<string, string> = { online: 'text-hud-ok', errored: 'text-hud-danger', stopped: 'text-hud-warn' };
 
 export default function Status({ instanceId, data, canAct, onChanged, onSelect }: { instanceId: string; data: Overview; canAct: boolean; onChanged: () => void; onSelect: (app: string) => void }) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useTranslation('mod:nodejs-pm2');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -19,7 +20,7 @@ export default function Status({ instanceId, data, canAct, onChanged, onSelect }
     catch (e) { setErr(errCode(e)); }
     setBusy(false); onChanged();
   };
-  const remove = (name: string) => { if (window.prompt(t('status.confirmDelete', { name })) === name) void act(name, 'delete', { confirm: name }); };
+  const remove = (name: string) => { void confirm({ message: t('status.confirmDelete', { name }), expect: name, danger: true }).then((ok) => { if (ok) void act(name, 'delete', { confirm: name }); }); };
   const button = (name: string, action: string) => <Button className="px-2 py-0.5 text-xs" disabled={!canAct || busy} onClick={() => void act(name, action)}>{t(`actions.${action}`)}</Button>;
 
   return (
@@ -60,6 +61,7 @@ export default function Status({ instanceId, data, canAct, onChanged, onSelect }
       {canAct && data.apps.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm"><span className="hud-label">{t('status.deleteApp')}</span>
           {data.apps.map((a) => <Button key={a.name} variant="danger" className="px-2 py-0.5 text-xs" disabled={busy} onClick={() => remove(a.name)}>{a.name}</Button>)}</div>)}
+      {dialog}
     </div>
   );
 }

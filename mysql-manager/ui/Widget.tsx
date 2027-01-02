@@ -17,7 +17,8 @@ function Single({ instanceId, compact }: { instanceId: string; compact: boolean 
   const { t } = useTranslation('mod:mysql-manager');
   const { data = [] } = useInstances(MODULE);
   const inst = data.find((i) => i.id === instanceId);
-  const { snapshot: s, status } = useSnapshot(instanceId);
+  const { snapshot: raw, status } = useSnapshot(instanceId);
+  const s = raw?.connections ? raw : null;
   const c = s?.connections;
   const online = status === 'ok' || status === 'degraded';
   return (

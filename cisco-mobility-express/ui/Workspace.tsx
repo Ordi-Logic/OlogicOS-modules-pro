@@ -23,7 +23,7 @@ function Controller({ instanceId, tab, setTab }: { instanceId: string; tab: Tab;
   const live = lastEventAt > 0 && Date.now() - lastEventAt < LIVE_MS * 60_000;
   const c = snapshot?.controller;
   const dirty = snapshot?.configDirty === true && !saved;
-  const counts = useMemo(() => ({ aps: snapshot?.aps.length ?? 0, clients: snapshot?.clients.length ?? 0, wlans: snapshot?.wlans.length ?? 0 }), [snapshot]);
+  const counts = useMemo(() => ({ aps: snapshot?.aps?.length ?? 0, clients: snapshot?.clients?.length ?? 0, wlans: snapshot?.wlans?.length ?? 0 }), [snapshot]);
 
   const header = (
     <div className="flex flex-wrap items-center gap-3" data-testid="cme-header">
@@ -34,8 +34,8 @@ function Controller({ instanceId, tab, setTab }: { instanceId: string; tab: Tab;
       <span className="text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
       <Button disabled={busy || !canAct} onClick={() => { setBusy(true); void refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
       <span className="ml-auto flex items-center gap-2">
-        <span role="status" data-testid="cme-save-state" className={`text-xs ${dirty ? 'text-hud-warn' : 'text-hud-ok'}`}>{snapshot ? (dirty ? t('header.unsaved') : t('header.saved')) : ''}</span>
-        <Button variant="primary" data-testid="cme-save" disabled={!canAct || !snapshot || save.busy} onClick={() => setConfirm(true)}>{save.busy ? t('header.saving') : t('header.saveConfig')}</Button>
+        <span role="status" data-testid="cme-save-state" className={`text-xs ${dirty ? 'text-hud-warn' : 'text-hud-ok'}`}>{snapshot?.controller ? (dirty ? t('header.unsaved') : t('header.saved')) : ''}</span>
+        <Button variant="primary" data-testid="cme-save" disabled={!canAct || !snapshot?.controller || save.busy} onClick={() => setConfirm(true)}>{save.busy ? t('header.saving') : t('header.saveConfig')}</Button>
       </span>
       {error && <p role="alert" className="w-full text-sm text-hud-danger">{t('loadError')}</p>}
     </div>
