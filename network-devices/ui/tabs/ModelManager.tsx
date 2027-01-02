@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, ApiError, Button, HudPanel } from '@ologicos/sdk';
+import { apiFetch, ApiError, Button, HudPanel, useConfirm } from '@ologicos/sdk';
 import CapabilityBadges from '../components/CapabilityBadges';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ModelEditor, { emptyModel } from '../components/ModelEditor';
@@ -10,6 +10,7 @@ type Mode = { kind: 'view' | 'edit' | 'new'; model: Model } | null;
 
 /** CRUD des profils matériels : créer, cloner, éditer (les profils fournis sont en lecture seule), supprimer. */
 export default function ModelManager({ canEdit }: { canEdit: boolean }) {
+  const { prompt, dialog } = useConfirm();
   const { t } = useTranslation('mod:network-devices');
   const { models, error: loadErr, reload } = useModels();
   const [mode, setMode] = useState<Mode>(null);
@@ -31,7 +32,7 @@ export default function ModelManager({ canEdit }: { canEdit: boolean }) {
     if (ok) setMode(null);
   };
   const clone = async (m: Model) => {
-    const id = window.prompt(t('models.clonePrompt'), `${m.modelId}-copy`)?.trim();
+    const id = (await prompt({ message: t('models.clonePrompt'), initial: `${m.modelId}-copy` }))?.trim();
     if (!id) return;
     const ok = await call(() => apiFetch(`${API}/models/${m.modelId}/clone`, { method: 'POST', json: { modelId: id, modelName: `${m.modelName} (${t('models.copy')})` } }));
     if (ok) setMode(null);
@@ -68,6 +69,7 @@ export default function ModelManager({ canEdit }: { canEdit: boolean }) {
       </ul>
       {del && <ConfirmDialog title={t('models.deleteTitle', { name: del.modelName })} confirmLabel={t('models.delete')} busy={busy} error={err ? errText(t, err.code) : ''} onCancel={() => setDel(null)}
         onConfirm={() => void call(() => apiFetch(`${API}/models/${del.modelId}`, { method: 'DELETE' })).then((ok) => { if (ok) setDel(null); })} />}
+      {dialog}
     </div>
   );
 }

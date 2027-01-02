@@ -102,7 +102,8 @@ async function allNetworks(ctx) {
   try { docs = await ctx.db.collection('network').find({ key: 'last' }).toArray(); } catch { /* base indisponible : instance courante seule */ }
   const by = new Map(docs.filter((d) => d.instanceId && d.value).map((d) => [String(d.instanceId), d.value]));
   if (own) by.set(String(ctx.instance.id), own);
-  return [...by.entries()].map(([instanceId, net]) => ({ instanceId, net }));
+  const visible = ctx.principal?.visibleInstanceIds;
+  return [...by.entries()].filter(([id]) => !visible || visible.includes(id)).map(([instanceId, net]) => ({ instanceId, net }));
 }
 const same = (a, b) => String(a ?? '').toLowerCase().replace(/[^0-9a-z.]/g, '') === String(b ?? '').toLowerCase().replace(/[^0-9a-z.]/g, '');
 

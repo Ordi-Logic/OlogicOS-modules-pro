@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, Button, IconButton, inputClass } from '@ologicos/sdk';
+import { apiFetch, Button, IconButton, inputClass, useConfirm } from '@ologicos/sdk';
 import { base, type CatalogPage, type CatalogPlugin, type PluginList, type PluginTarget } from './api';
 import PluginSettings from './PluginSettings';
 
@@ -8,6 +8,7 @@ const aliasOf = (moduleName: string) => (moduleName.split('/').pop() ?? '').toLo
 
 /** Plugins installés et catalogue public. `run` : exécution avec gestion d'erreur de la fenêtre. */
 export default function Plugins({ id, isAdmin, busy, run }: { id: string; isAdmin: boolean; busy: boolean; run: (fn: () => Promise<unknown>) => Promise<void> }) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useTranslation('mod:traefik');
   const [installed, setInstalled] = useState<PluginList | null>(null);
   const [catalog, setCatalog] = useState<CatalogPage | null>(null);
@@ -24,12 +25,12 @@ export default function Plugins({ id, isAdmin, busy, run }: { id: string; isAdmi
   useEffect(() => { if (isAdmin && supported) void run(() => search('')); }, [isAdmin, supported, run, search]);
 
   const submit = (e: FormEvent) => { e.preventDefault(); void run(() => search(query)); };
-  const install = (p: CatalogPlugin, alias: string, version: string) => {
-    if (!window.confirm(t('plugins.confirmInstall', { name: p.displayName, version }))) return;
+  const install = async (p: CatalogPlugin, alias: string, version: string) => {
+    if (!(await confirm({ message: t('plugins.confirmInstall', { name: p.displayName, version }) }))) return;
     void run(async () => { await apiFetch(`${base(id)}/plugins`, { method: 'POST', json: { moduleName: p.moduleName, version, alias } }); await load(); });
   };
-  const remove = (alias: string) => {
-    if (!window.confirm(t('plugins.confirmRemove', { name: alias }))) return;
+  const remove = async (alias: string) => {
+    if (!(await confirm({ message: t('plugins.confirmRemove', { name: alias }), danger: true }))) return;
     void run(async () => { await apiFetch(`${base(id)}/plugins/${alias}`, { method: 'DELETE' }); await load(); });
   };
   const pages = catalog ? Math.ceil(catalog.total / catalog.pageSize) : 0;
@@ -128,6 +129,7 @@ export default function Plugins({ id, isAdmin, busy, run }: { id: string; isAdmi
           )}
         </section>
       )}
+      {dialog}
     </div>
   );
 }

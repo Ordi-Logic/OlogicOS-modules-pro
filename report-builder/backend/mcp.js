@@ -21,7 +21,10 @@ export async function listTemplates(_args, ctx) {
 }
 
 export async function listArchives({ templateId, limit = 10 }, ctx) {
-  return (await store.listArchives(ctx, iid(ctx), { templateId, limit })).map((a) => ({
+  // Même règle que l'interface : une archive n'est visible que si tous les modules qu'elle reprend sont autorisés.
+  const modules = ctx.principal?.modules ?? ['*'];
+  const allowed = (a) => modules.includes('*') || (a.modulesUsed ?? []).every((m) => modules.includes(m));
+  return (await store.listArchives(ctx, iid(ctx), { templateId, limit })).filter(allowed).map((a) => ({
     archiveId: a.id, templateId: a.templateId, generatedAt: a.generatedAt, periodStart: a.periodStart, periodEnd: a.periodEnd, trigger: a.trigger, status: a.status, unavailableSections: a.failedSections?.length ?? 0,
   }));
 }

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, Button } from '@ologicos/sdk';
+import { apiFetch, Button, useConfirm } from '@ologicos/sdk';
 import { base, errCode, errText, useOperation } from '../api';
 import OpOutput from '../OpOutput';
 
 export default function Host({ instanceId, onChanged }: { instanceId: string; onChanged: () => void }) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useTranslation('mod:nodejs-pm2');
   const [host, setHost] = useState<Record<string, string | boolean | null> | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -15,7 +16,7 @@ export default function Host({ instanceId, onChanged }: { instanceId: string; on
   useEffect(() => { void detect(); }, [detect]);
   const { op, start, running } = useOperation(instanceId, () => { void detect(); onChanged(); });
   const install = async () => {
-    if (!window.confirm(t(host?.runtime === 'docker' ? 'host.confirmDocker' : 'host.confirmNative'))) return;
+    if (!(await confirm({ message: t(host?.runtime === 'docker' ? 'host.confirmDocker' : 'host.confirmNative') }))) return;
     setErr(null);
     try { start((await apiFetch<{ operationId: string }>(`${base(instanceId)}/host/install`, { method: 'POST' })).operationId); }
     catch (e) { setErr(errCode(e)); }
@@ -34,6 +35,7 @@ export default function Host({ instanceId, onChanged }: { instanceId: string; on
           </div>
         </>)}
       <OpOutput op={op} />
+      {dialog}
     </div>
   );
 }

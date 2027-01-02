@@ -33,7 +33,7 @@ function One({ instanceId }: { instanceId: string }) {
         <StatusDot status={status} />
         <span className="rounded border border-hud-border px-2 py-0.5 text-xs" data-testid="pg-version">{snapshot?.version ?? '—'}{snapshot?.role ? ` · ${t(`role.${snapshot.role}`)}` : ''}</span>
         <span className="rounded border border-hud-border px-2 py-0.5 text-xs" data-testid="pg-uptime">{t('header.uptime')} {fmtUptime(snapshot?.uptimeSec, t)}</span>
-        <span className={`rounded border border-hud-border px-2 py-0.5 text-xs ${cacheClass(snapshot?.totals.cacheHitPct)}`} data-testid="pg-cache">{t('header.cache')} {fmtPct(snapshot?.totals.cacheHitPct)}</span>
+        <span className={`rounded border border-hud-border px-2 py-0.5 text-xs ${cacheClass(snapshot?.totals?.cacheHitPct)}`} data-testid="pg-cache">{t('header.cache')} {fmtPct(snapshot?.totals?.cacheHitPct)}</span>
         <span className={`rounded border border-hud-border px-2 py-0.5 text-xs ${connClass(c?.usedPct)}`} data-testid="pg-conn">{t('header.connections')} {c ? `${c.total} / ${c.max ?? '—'}` : '—'}</span>
         <span className={`rounded border px-2 py-0.5 text-xs font-medium ${allowWrite ? 'border-hud-warn text-hud-warn' : 'border-hud-ok text-hud-ok'}`} data-testid="pg-header-mode">{allowWrite ? t('mode.readWrite') : t('mode.readOnly')}</span>
         <label className="ml-auto flex items-center gap-2 text-xs text-hud-muted">{t('header.database')}
@@ -53,7 +53,7 @@ function One({ instanceId }: { instanceId: string }) {
             className={`px-3 py-1.5 text-sm ${tab === k ? 'border-b-2 border-hud-accent text-hud-primary' : 'text-hud-muted hover:text-hud-text'}`} onClick={() => setTab(k)}>{t(`tabs.${k}`)}</button>))}
       </div>
       <div id="pg-panel" role="tabpanel" aria-labelledby={`pg-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
-        {tab === 'overview' ? (snapshot ? <Overview snapshot={snapshot} samples={samples} /> : <p className="text-sm text-hud-muted">{t('loading')}</p>)
+        {tab === 'overview' ? (snapshot?.totals ? <Overview snapshot={snapshot} samples={samples} /> : <p className="text-sm text-hud-muted">{snapshot?.error ? '' : t('loading')}</p>)
           : !isOperator ? <p className="text-sm text-hud-muted">{t('forbidden')}</p>
           : tab === 'backups' ? (isAdmin ? <Backups instanceId={instanceId} databases={(snapshot?.databases ?? []).map((d) => d.name)} /> : <p className="text-sm text-hud-muted">{t('backups.adminOnly')}</p>)
           : tab === 'activity' ? <Activity instanceId={instanceId} canAct={isOperator} />

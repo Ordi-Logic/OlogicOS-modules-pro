@@ -21,7 +21,8 @@ function Single({ instanceId }: { instanceId: string }) {
   const { t } = useTranslation('mod:cisco-mobility-express');
   const { data = [] } = useInstances('cisco-mobility-express');
   const inst = data.find((i) => i.id === instanceId);
-  const { snapshot: s, status } = useSnapshot(instanceId);
+  const { snapshot: raw, status } = useSnapshot(instanceId);
+  const s = raw?.controller ? raw : null;
   return (
     <div className="flex h-full flex-col gap-2 p-3" data-testid="cme-widget">
       <div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{inst?.name ?? '—'}</span><StatusDot status={status} /></div>
@@ -50,7 +51,7 @@ function Aggregate({ ids }: { ids?: string[] }) {
           <BandSplit c5={sum.c5} c24={sum.c24} />
           <ul className="hud-instance-list min-h-0 flex-1 overflow-auto">
             {list.map((i) => {
-              const s = rows.find((r) => r.id === i.id)?.snapshot ?? null;
+              const raw = rows.find((r) => r.id === i.id)?.snapshot ?? null; const s = raw?.controller ? raw : null;
               return (
                 <li key={i.id} className="flex items-center justify-between gap-2 border-t border-hud-border/50 py-1.5 first:border-0" data-testid="cme-row">
                   <span className="truncate text-sm">{i.name}</span>

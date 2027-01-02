@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, ApiError, Button, IconButton, InstancePicker, inputClass, useAuthRole, useInstances, type WorkspaceProps } from '@ologicos/sdk';
+import { apiFetch, ApiError, Button, IconButton, InstancePicker, inputClass, useAuthRole, useInstances, type WorkspaceProps, useConfirm } from '@ologicos/sdk';
 import { base, type Exposure, type Live, type Obj, type PluginList, type PluginTarget, type Status } from './api';
 import PluginSettings from './PluginSettings';
 import Plugins from './Plugins';
@@ -31,6 +31,7 @@ function Field({ label, hint, children, className = '' }: { label: string; hint?
 }
 
 export default function Workspace({ initialInstanceId }: WorkspaceProps) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useTranslation('mod:traefik');
   const { data: instances = [] } = useInstances('traefik');
   const [picked, setPicked] = useState(initialInstanceId ?? '');
@@ -177,7 +178,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
         {status?.dashboardUrl && <a href={status.dashboardUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-md border border-hud-accent px-3 py-1.5 text-sm font-medium hover:shadow-hud-glow">{t('workspace.dashboard')}</a>}
         <Button disabled={busy || !id} onClick={() => void load()}>{t('workspace.refresh')}</Button>
         {isAdmin && status?.publishing !== false && <Button disabled={busy || !id} onClick={() => void apply()}>{t(external ? 'workspace.publish' : 'workspace.apply')}</Button>}
-        {isAdmin && status?.installed && <Button disabled={busy} onClick={() => { if (window.confirm(t(external ? 'workspace.confirmUnpublish' : 'workspace.confirmUninstall'))) void act(() => apiFetch(`${base(id)}/uninstall`, { method: 'POST' })); }}>{t(external ? 'workspace.unpublish' : 'workspace.uninstall')}</Button>}
+        {isAdmin && status?.installed && <Button disabled={busy} onClick={() => void confirm({ message: t(external ? 'workspace.confirmUnpublish' : 'workspace.confirmUninstall'), danger: true }).then((ok) => { if (ok) void act(() => apiFetch(`${base(id)}/uninstall`, { method: 'POST' })); })}>{t(external ? 'workspace.unpublish' : 'workspace.uninstall')}</Button>}
       </div>
       {err && <p ref={alertRef} role="alert" className="text-hud-danger">{err}</p>}
       {notice && <p role="status" className="text-hud-ok">{notice}</p>}
@@ -393,6 +394,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
       {tab === 'plugins' && id && <Plugins key={id} id={id} isAdmin={isAdmin} busy={busy} run={run} />}
 
       {tab === 'logs' && <pre className="max-h-96 overflow-auto whitespace-pre-wrap text-xs">{lines.join('\n') || t('workspace.none')}</pre>}
+      {dialog}
     </div>
   );
 }

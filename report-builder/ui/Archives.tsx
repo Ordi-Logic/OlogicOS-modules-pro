@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, HudPanel, inputClass, useAuthRole } from '@ologicos/sdk';
+import { Button, HudPanel, inputClass, useAuthRole, useConfirm } from '@ologicos/sdk';
 import { api, downloadExport, useLoad } from './api';
 import { Paper, PrintPortal } from './Paper';
 import PrinterFields, { DEFAULT_PRINT, usePrinterOptions } from './PrinterFields';
@@ -12,6 +12,7 @@ const name = (n: { fr: string; en: string } | undefined, lang: Lang) => (n ? n[l
 
 /** Archives & historique : liste filtrable + visionneuse fidèle au rendu papier + barre d'outils d'export. */
 export default function Archives({ instanceId, templates, selectedId, onSelect }: { instanceId: string; templates: Template[]; selectedId: string | null; onSelect: (id: string | null) => void }) {
+  const { confirm, dialog } = useConfirm();
   const { t, i18n } = useTranslation('mod:report-builder');
   const lang: Lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
   const canDelete = useAuthRole(['admin']);
@@ -59,7 +60,7 @@ export default function Archives({ instanceId, templates, selectedId, onSelect }
     finally { setBusy(null); void list.reload(); }
   };
   const remove = async () => {
-    if (!selectedId || !window.confirm(t('archives.confirmDelete'))) return;
+    if (!selectedId || !(await confirm({ message: t('archives.confirmDelete'), danger: true }))) return;
     await api.deleteArchive(instanceId, selectedId).catch(() => setError(true));
     onSelect(null); void list.reload();
   };
@@ -140,6 +141,7 @@ export default function Archives({ instanceId, templates, selectedId, onSelect }
           {doc && <><Paper doc={doc} /><PrintPortal doc={doc} /></>}
         </div>
       </HudPanel>
+      {dialog}
     </div>
   );
 }

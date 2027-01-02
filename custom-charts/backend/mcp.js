@@ -13,9 +13,15 @@ const summary = (r, includePoints) => ({
   charts: r.charts.map((c) => ({ id: c.id, series: c.series.map((s) => ({ id: s.id, ...s.stats, ...(s.error ? { error: s.error } : {}), ...(includePoints ? { points: decimate(s.points) } : {}) })) })),
 });
 
+/** Tableaux des seules instances visibles par l'utilisateur appelant. */
+const visibleBoards = async (ctx) => {
+  const visible = ctx.principal?.visibleInstanceIds;
+  return (await allBoards(ctx)).filter((b) => !visible || visible.includes(String(b.instanceId)));
+};
+
 export async function listBoards(_args, ctx) {
   const names = new Map((await ctx.metrics.listSources()).filter((s) => s.moduleId === ctx.moduleId).flatMap((s) => s.instances.map((i) => [i.id, i.name])));
-  return (await allBoards(ctx)).map(({ instanceId, board }) => ({
+  return (await visibleBoards(ctx)).map(({ instanceId, board }) => ({
     instanceId, name: names.get(instanceId) ?? null, cols: board.cols,
     charts: board.charts.map((c) => ({ id: c.id, title: c.title, chartType: c.chartType, series: c.series.map((s) => ({ label: s.label, moduleId: s.moduleId, instanceId: s.instanceId, metricPath: s.metricPath, unit: s.unit, yAxisId: s.yAxisId })) })),
     probes: board.probes.map((p) => ({ id: p.id, label: p.label, eventName: p.eventName })),
@@ -51,12 +57,12 @@ const RANGES_CONFIG = ['1h', '6h', '24h', '7d'];
 export async function getCatalog(_args, ctx) {
   const catalog = await buildCatalog(ctx);
   const names = new Map((await ctx.metrics.listSources()).filter((s) => s.moduleId === ctx.moduleId).flatMap((s) => s.instances.map((i) => [i.id, i.name])));
-  const sources = catalog.modules.filter((m) => m.moduleId !== ctx.moduleId).flatMap((m) => m.instances.filter((i) => i.enabled !== false).map((i) => ({
+  const sources = catalog.modules.filter((m) => m.moduleId !== ctx.moduleId).flatMap((m) => m.instances.filter((i) => i.enabled !== false && (!ctx.principal?.visibleInstanceIds || ctx.principal.visibleInstanceIds.includes(String(i.id)))).map((i) => ({
     sourceModule: m.moduleId, instanceId: i.id, instanceName: i.name,
     availableMetrics: i.metrics.slice(0, 80).map((x) => ({ metricPath: x.path, unit: x.unitHint || null, last: x.last, recommendedChartType: x.unitHint === '%' ? 'gauge' : 'line' })),
     ...(i.metrics.length > 80 ? { truncated: i.metrics.length } : {}),
   })));
-  const boards = (await allBoards(ctx)).map(({ instanceId, board }) => ({ instanceId, name: names.get(instanceId) ?? null, cols: board.cols, charts: board.charts.length, freeSlots: Math.max(0, MAX_CHARTS - board.charts.length), titles: board.charts.map((c) => c.title?.fr ?? c.title?.en) }));
+  const boards = (await visibleBoards(ctx)).map(({ instanceId, board }) => ({ instanceId, name: names.get(instanceId) ?? null, cols: board.cols, charts: board.charts.length, freeSlots: Math.max(0, MAX_CHARTS - board.charts.length), titles: board.charts.map((c) => c.title?.fr ?? c.title?.en) }));
   return {
     sources, chartTypes: [...CHART_TYPES, 'stat'], unsupportedChartTypes: ['pie', 'donut'], timeRanges: Object.keys(RANGES), dashboardDefaultRanges: RANGES_CONFIG,
     limits: { chartsPerDashboard: MAX_CHARTS, seriesPerChart: MAX_SERIES, cols: [1, 2, 3, 4], gridSpan: [1, 2] }, existingDashboards: boards,

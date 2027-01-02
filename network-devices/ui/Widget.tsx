@@ -13,7 +13,8 @@ function Single({ instanceId }: { instanceId: string }) {
   const { t } = useTranslation('mod:network-devices');
   const { data = [] } = useInstances('network-devices');
   const inst = data.find((i) => i.id === instanceId);
-  const { snapshot: s, status } = useSnapshot(instanceId);
+  const { snapshot: raw, status } = useSnapshot(instanceId);
+  const s = raw?.identity ? raw : null;
   const w = wanBadge(s);
   const pct = s?.poe?.budgetWatts && s.poe.usedWatts !== null ? (s.poe.usedWatts / s.poe.budgetWatts) * 100 : null;
   return (
@@ -49,7 +50,7 @@ function Aggregate({ ids }: { ids?: string[] }) {
           {sum.poeBudget !== null && <p className="text-xs text-hud-muted" data-testid="nd-total-poe">{t('stats.poe')} <b className="text-hud-text">{fmtW(sum.poeUsed)} / {fmtW(sum.poeBudget)}</b></p>}
           <ul className="hud-instance-list min-h-0 flex-1 overflow-auto">
             {list.map((i) => {
-              const s = rows.find((r) => r.id === i.id)?.snapshot ?? null; const w = wanBadge(s);
+              const raw = rows.find((r) => r.id === i.id)?.snapshot ?? null; const s = raw?.identity ? raw : null; const w = wanBadge(s);
               return (
                 <li key={i.id} className="flex items-center justify-between gap-2 border-t border-hud-border/50 py-1.5 first:border-0" data-testid="nd-row">
                   <span className="truncate text-sm">{i.name}</span>
