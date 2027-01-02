@@ -22,7 +22,7 @@ export default function Logs({ instanceId, name }: { instanceId: string; name: s
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />{t('logs.follow')}</label>
-        <Button className="px-2 py-0.5 text-xs" onClick={() => void load()}>{t('logs.refresh')}</Button>
+        <Button className="px-2 py-0.5 text-xs" onClick={() => load()}>{t('logs.refresh')}</Button>
       </div>
       {error && <p role="alert" className="text-sm text-hud-danger">{errText(t, error)}</p>}
       {(['out', 'err'] as const).map((k) => (

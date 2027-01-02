@@ -31,7 +31,7 @@ export default function Host({ instanceId, onChanged }: { instanceId: string; on
             <div key={k} className="contents"><dt className="text-hud-muted">{t(`host.${k}`)}</dt><dd>{typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v ?? t('host.missing')}</dd></div>))}</dl>
           <div className="flex gap-2">
             <Button variant="primary" disabled={running} onClick={() => void install()}>{t(host.runtime === 'docker' ? 'host.installDocker' : 'host.installNative')}</Button>
-            <Button onClick={() => void detect()}>{t('logs.refresh')}</Button>
+            <Button onClick={() => detect()}>{t('logs.refresh')}</Button>
           </div>
         </>)}
       <OpOutput op={op} />

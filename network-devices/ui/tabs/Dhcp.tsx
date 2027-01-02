@@ -56,7 +56,7 @@ export default function Dhcp({ instanceId, canAct, canReserve }: { instanceId: s
   return (
     <div className="flex flex-col gap-4" data-testid="nd-dhcp">
       {error && <p role="alert" className="text-sm text-hud-warn">{errText(t, error)}</p>}
-      <HudPanel title={t('dhcp.pools', { count: data?.pools.length ?? 0 })} actions={<Button onClick={() => void reload(true)}>{t('refresh')}</Button>}>
+      <HudPanel title={t('dhcp.pools', { count: data?.pools.length ?? 0 })} actions={<Button onClick={() => reload(true)}>{t('refresh')}</Button>}>
         {!data?.pools.length ? <p className="text-sm text-hud-muted">{data ? t('none') : t('loading')}</p>
           : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.pools.map((p) => <PoolCard key={p.name} p={p} />)}</div>}
       </HudPanel>

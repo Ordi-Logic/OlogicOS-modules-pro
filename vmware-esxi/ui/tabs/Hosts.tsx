@@ -31,7 +31,7 @@ export default function Hosts({ instanceId, snapshot, canAct, onChanged }: { ins
   useEffect(() => { void load(); }, [load]);
 
   const op = useOperation(instanceId, () => { void load(); onChanged(); });
-  const act = (method: 'POST' | 'PUT' | 'DELETE', path: string, json?: unknown) => void op.run(() => send(method, `${url}${path}`, json));
+  const act = (method: 'POST' | 'PUT' | 'DELETE', path: string, json?: unknown) => op.run(() => send(method, `${url}${path}`, json));
   const off = !canAct || op.busy;
   const locked = !isAdmin || op.busy;
   const ask = (c: Confirm) => setConfirm(c);

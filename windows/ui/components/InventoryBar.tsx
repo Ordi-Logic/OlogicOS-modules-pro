@@ -5,7 +5,7 @@ import { errText } from '../useWindows';
 
 /** En-tête commun des onglets d'inventaire : date du relevé, actualisation, erreur. */
 export default function InventoryBar({ checkedAt, error, busy, canAct, onRefresh, children }: {
-  checkedAt: string | null; error: string | null; busy: boolean; canAct: boolean; onRefresh: () => void; children?: ReactNode;
+  checkedAt: string | null; error: string | null; busy: boolean; canAct: boolean; onRefresh: () => unknown; children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation('mod:windows');
   return (

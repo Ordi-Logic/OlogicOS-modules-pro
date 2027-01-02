@@ -35,8 +35,7 @@ export function useSnapshot(instanceId: string | undefined) {
   const { data, error: failure, lastEventAt, reload } = useModuleSnapshot({ moduleId: MODULE, instanceId, fetch, events: 'backup-monitor.metrics', throttleMs: THROTTLE_MS });
   const refresh = useCallback(async () => {
     if (!instanceId) return;
-    await apiFetch(`${base(instanceId)}/refresh`, { method: 'POST' }).catch(() => undefined);
-    await reload();
+    try { await apiFetch(`${base(instanceId)}/refresh`, { method: 'POST' }); } finally { await reload(); }
   }, [instanceId, reload]);
   const snapshot = data?.snapshot ?? null;
   const error = failure !== null;

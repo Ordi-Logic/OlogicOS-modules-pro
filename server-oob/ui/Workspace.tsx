@@ -26,8 +26,8 @@ function One({ instanceId }: { instanceId: string }) {
       <span className={`text-xs ${healthText(snapshot?.health ?? null)}`}>{snapshot?.health ? t(`health.${snapshot.health}`) : ''}</span>
       <span className={`text-xs ${live ? 'text-hud-ok' : 'text-hud-muted'}`} data-testid="oob-live">{live ? t('live.on') : t('live.off')}</span>
       <span className="text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
-      {canAct && <QuickActions instanceId={instanceId} snapshot={snapshot} onChanged={() => void refresh()} />}
-      <Button disabled={busy || !canAct} onClick={() => { setBusy(true); void refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
+      {canAct && <QuickActions instanceId={instanceId} snapshot={snapshot} onChanged={() => void refresh().catch(() => {})} />}
+      <Button disabled={busy || !canAct} onClick={() => { setBusy(true); return refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
       {error && <p role="alert" className="w-full text-sm text-hud-danger">{t('loadError')}</p>}
     </div>
   );

@@ -176,7 +176,7 @@ export default function Workspace({ initialInstanceId }: WorkspaceProps) {
         </div>
         <span className="flex-1" />
         {status?.dashboardUrl && <a href={status.dashboardUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-md border border-hud-accent px-3 py-1.5 text-sm font-medium hover:shadow-hud-glow">{t('workspace.dashboard')}</a>}
-        <Button disabled={busy || !id} onClick={() => void load()}>{t('workspace.refresh')}</Button>
+        <Button disabled={busy || !id} onClick={() => load()}>{t('workspace.refresh')}</Button>
         {isAdmin && status?.publishing !== false && <Button disabled={busy || !id} onClick={() => void apply()}>{t(external ? 'workspace.publish' : 'workspace.apply')}</Button>}
         {isAdmin && status?.installed && <Button disabled={busy} onClick={() => void confirm({ message: t(external ? 'workspace.confirmUnpublish' : 'workspace.confirmUninstall'), danger: true }).then((ok) => { if (ok) void act(() => apiFetch(`${base(id)}/uninstall`, { method: 'POST' })); })}>{t(external ? 'workspace.unpublish' : 'workspace.uninstall')}</Button>}
       </div>

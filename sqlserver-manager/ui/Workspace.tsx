@@ -34,7 +34,7 @@ function One({ instanceId }: { instanceId: string }) {
         <span className="text-xs text-hud-muted" data-testid="mssql-sessions">{t('header.sessions', { count: snapshot?.sessions?.active ?? 0 })}</span>
         <span className={`text-xs ${live ? 'text-hud-ok' : 'text-hud-muted'}`}>{live ? t('live.on') : t('live.off')}</span>
         <span className="text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
-        <Button className="ml-auto" disabled={busy || !isOperator} onClick={() => { setBusy(true); void refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
+        <Button className="ml-auto" disabled={busy || !isOperator} onClick={() => { setBusy(true); return refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
         {error && <p role="alert" className="w-full text-sm text-hud-danger">{t('loadError')}</p>}
         {snapshot?.error && <p role="alert" className="w-full text-sm text-hud-danger">{errText(t, snapshot.error)}</p>}
       </div>
