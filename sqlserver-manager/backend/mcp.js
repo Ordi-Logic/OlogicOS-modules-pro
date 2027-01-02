@@ -33,12 +33,15 @@ export const getInstanceHealth = (_args, ctx) => guard(async () => {
   };
 });
 
-export const checkBlockingSessions = (_args, ctx) => guard(async () => {
+/** Arbre de blocage limité à `budget` sessions au total (têtes et bloquées). */
+const prune = (nodes, budget) => nodes.flatMap((n) => (budget.left-- > 0 ? [{ ...n, children: prune(n.children ?? [], budget) }] : []));
+
+export const checkBlockingSessions = (args, ctx) => guard(async () => {
   const b = await M.liveBlocking(ctx, ctx.instance.config, { redact: true });
   return {
     instanceId: ctx.instance.id, blockedSessions: b.count, maxWaitMs: b.maxWaitMs,
-    headBlockers: b.heads.map((h) => ({ spid: h.spid, login: h.login, host: h.host, app: h.app, db: h.db, status: h.status, openTransactions: h.openTran, blockedCount: h.blockedCount, maxWaitMs: h.maxWaitMs, cycle: h.cycle === true, sql: h.sql })),
-    tree: b.heads,
+    headBlockers: b.heads.slice(0, V.clampInt(args.limit, 1, 200, 50)).map((h) => ({ spid: h.spid, login: h.login, host: h.host, app: h.app, db: h.db, status: h.status, openTransactions: h.openTran, blockedCount: h.blockedCount, maxWaitMs: h.maxWaitMs, cycle: h.cycle === true, sql: h.sql })),
+    tree: prune(b.heads, { left: V.clampInt(args.limit, 1, 200, 50) }),
   };
 });
 

@@ -1,6 +1,6 @@
 {
   "id": "grafana",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
@@ -201,7 +201,7 @@
         "readOnly": true,
         "inputSchema": {
           "type": "object",
-          "properties": {},
+          "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 2000, "description": "Nombre maximum d'éléments (défaut 200)" } },
           "additionalProperties": false
         }
       },
@@ -479,7 +479,7 @@
         "readOnly": true,
         "inputSchema": {
           "type": "object",
-          "properties": {},
+          "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 2000, "description": "Nombre maximum d'éléments (défaut 200)" } },
           "additionalProperties": false
         }
       },
@@ -491,7 +491,7 @@
         "adminOnly": true,
         "inputSchema": {
           "type": "object",
-          "properties": {},
+          "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 2000, "description": "Nombre maximum d'éléments (défaut 200)" } },
           "additionalProperties": false
         }
       },
@@ -908,7 +908,7 @@
         "adminOnly": true,
         "inputSchema": {
           "type": "object",
-          "properties": {},
+          "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 2000, "description": "Nombre maximum d'éléments (défaut 200)" } },
           "additionalProperties": false
         }
       },

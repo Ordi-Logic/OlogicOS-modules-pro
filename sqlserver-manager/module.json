@@ -1,6 +1,6 @@
 {
   "id": "sqlserver-manager",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "minCoreVersion": "0.37.0",
   "apiVersion": 1,
   "collections": [{ "name": "samples", "timeField": "ts" }],
@@ -205,7 +205,7 @@
         "readOnly": true,
         "inputSchema": {
           "type": "object",
-          "properties": {},
+          "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 200, "description": "Nombre maximum d'éléments (défaut 50)" } },
           "additionalProperties": false
         }
       },

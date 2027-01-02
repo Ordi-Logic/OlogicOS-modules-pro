@@ -1,6 +1,6 @@
 {
   "name": "@ologicos/module-sqlserver-manager",
-  "version": "1.0.1",
+  "version": "1.3.4",
   "private": true,
   "type": "module",
   "scripts": {

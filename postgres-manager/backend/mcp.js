@@ -44,7 +44,7 @@ export const getActiveQueriesAndLocks = (args, ctx) => guard(async () => {
     instanceId: ctx.instance.id, activeQueries: running.slice(0, limit).map(pick),
     slowQueries: running.filter((s) => (s.queryMs ?? 0) > 5000).sort((a, c) => (c.queryMs ?? 0) - (a.queryMs ?? 0)).slice(0, limit).map(pick),
     idleInTransaction: sessions.filter((s) => s.state?.startsWith('idle in transaction') && (s.stateMs ?? 0) > 60_000).slice(0, limit).map(pick),
-    blockedSessions: b.count, maxWaitMs: b.maxWaitMs, blocking: flat.slice(0, limit), headBlockers: b.heads.map((h) => ({ pid: h.pid, user: h.user, db: h.db, state: h.state, blockedCount: h.blockedCount, maxWaitMs: h.maxWaitMs, cycle: h.cycle === true, sql: h.sql })),
+    blockedSessions: b.count, maxWaitMs: b.maxWaitMs, blocking: flat.slice(0, limit), headBlockers: b.heads.slice(0, limit).map((h) => ({ pid: h.pid, user: h.user, db: h.db, state: h.state, blockedCount: h.blockedCount, maxWaitMs: h.maxWaitMs, cycle: h.cycle === true, sql: h.sql })),
   };
 });
 

@@ -115,7 +115,7 @@
         "fr": "Supervision et gestion d'une installation Grafana : santé, tableaux de bord, alertes, administration.",
         "en": "Monitor and manage a Grafana installation: health, dashboards, alerts, administration."
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "monitoring",
       "minCoreVersion": "0.37.0",
       "singleton": false,
@@ -173,7 +173,7 @@
         "fr": "Supervision, verrous InnoDB, requêtes lentes, processus, maintenance des tables et exploration SQL sécurisée de serveurs MySQL 8/9 et MariaDB 10.5 à 11",
         "en": "Monitoring, InnoDB locks, slow queries, processes, table maintenance and safe SQL exploration for MySQL 8/9 and MariaDB 10.5 to 11 servers"
       },
-      "version": "1.3.4",
+      "version": "1.3.5",
       "category": "database",
       "minCoreVersion": "0.37.0",
       "singleton": false,
@@ -266,7 +266,7 @@
         "fr": "Supervision, verrous, requêtes lentes, sessions, maintenance et exploration SQL sécurisée de serveurs PostgreSQL 13 à 17+",
         "en": "Monitoring, locks, slow queries, sessions, maintenance and safe SQL exploration for PostgreSQL 13 to 17+ servers"
       },
-      "version": "1.3.5",
+      "version": "1.3.6",
       "category": "database",
       "minCoreVersion": "0.37.0",
       "singleton": false,
@@ -370,7 +370,7 @@
         "fr": "Supervision, performance (DMV), sauvegardes, index, activité et SQL Server Agent d'instances Microsoft SQL Server",
         "en": "Monitoring, performance (DMVs), backups, indexes, activity and SQL Server Agent for Microsoft SQL Server instances"
       },
-      "version": "1.3.3",
+      "version": "1.3.4",
       "category": "database",
       "minCoreVersion": "0.37.0",
       "singleton": false,

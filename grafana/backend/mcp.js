@@ -6,6 +6,11 @@ import * as R from './read.js';
 import * as A from './actions.js';
 import * as S from './server.js';
 
+/** Liste bornée pour l'IA : `total` et `truncated` signalent la coupure. */
+const page = (key, items, limit) => {
+  const n = Math.min(Math.max(Number(limit) || 200, 1), 2000);
+  return { [key]: items.slice(0, n), total: items.length, truncated: items.length > n };
+};
 const api = (ctx) => createClient(ctx.instance.config, ctx, { signal: ctx.signal });
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e instanceof GrafanaError ? e.code : 'error'); } };
 
@@ -32,7 +37,9 @@ export const getStatus = (_args, ctx) => guard(async () => {
   return { instanceId: ctx.instance.id, ...snap, unhealthyDatasources: datasources.filter((d) => d.health === 'error').map((d) => d.name) };
 });
 
-export const listDatasources = reader('datasources', R.datasources);
+const lister = (key, fn) => (args, ctx) => guard(async () => ({ instanceId: ctx.instance.id, ...page(key, await fn(api(ctx), args), args.limit) }));
+
+export const listDatasources = lister('datasources', R.datasources);
 export const testDatasource = reader('result', A.testDatasource);
 export const searchDashboards = reader('dashboards', R.searchDashboards);
 export const listFolders = reader('folders', R.folders);
@@ -40,12 +47,12 @@ export const exportDashboard = reader('export', R.exportDashboard);
 export const listAlerts = reader('alerts', R.alerts);
 export const listAlertRules = reader('rules', R.alertRules);
 export const listSilences = reader('silences', R.silences);
-export const listContactPoints = reader('contactPoints', R.contactPoints);
-export const listUsers = reader('users', R.users);
+export const listContactPoints = lister('contactPoints', R.contactPoints);
+export const listUsers = lister('users', R.users);
 export const listServerUsers = reader('users', R.serverUsers);
 export const listOrgs = reader('orgs', R.orgs);
 export const listServiceAccounts = reader('accounts', R.serviceAccounts);
-export const listPlugins = reader('plugins', R.plugins);
+export const listPlugins = lister('plugins', R.plugins);
 
 export const importDashboard = writer('dashboard.import', A.importDashboard);
 export const deleteDashboard = writer('dashboard.delete', A.deleteDashboard, 'uid');
