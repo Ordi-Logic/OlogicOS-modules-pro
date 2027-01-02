@@ -2,6 +2,7 @@ import { toPublic, open } from './store.js';
 import { validateRule } from './validate.js';
 import { buildCatalog, enableProblems, persistRule } from './routes.js';
 import { nextRuns } from './cron.js';
+import { redactText } from './redact.js';
 import { CATEGORIES } from './validate.js';
 
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e.statusCode ? String(e.message) : (e.code ?? 'error')); } };
@@ -13,7 +14,7 @@ const summarizeRule = (r, engine) => ({
 });
 const summarizeRun = (r) => ({
   id: r._id, ruleId: r.ruleId, ruleName: r.ruleName, status: r.status, dryRun: r.dryRun, startedAt: r.startedAt, durationMs: r.durationMs ?? null,
-  steps: (r.steps ?? []).map((s) => ({ stepId: s.stepId, status: s.status, durationMs: s.durationMs ?? null, error: s.error ?? null })),
+  steps: (r.steps ?? []).map((s) => ({ stepId: s.stepId, status: s.status, durationMs: s.durationMs ?? null, error: s.error ? redactText(s.error) : null })), // exécutions antérieures comprises
 });
 
 export const listRules = (_args, ctx) => guard(async () => (await ctx.store.listRules()).map(toPublic).map((r) => summarizeRule(r, ctx.engine)));

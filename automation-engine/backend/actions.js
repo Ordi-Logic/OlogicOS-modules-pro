@@ -1,10 +1,10 @@
 import dns from 'node:dns/promises';
 import { resolveDeep, resolveString, TemplateError } from './template.js';
-import { bound, redact } from './redact.js';
+import { bound, redactText } from './redact.js';
 import { isBlockedHost } from './validate.js';
 
 const SEV = { info: 'info', warning: 'warning', critical: 'critical' };
-const code = (e) => (e instanceof TemplateError ? e.code : String(e?.code ?? e?.message ?? 'error').slice(0, 200));
+const code = (e) => (e instanceof TemplateError ? e.code : redactText(e?.code ?? e?.message ?? 'error', 200));
 const sleep = (ms, signal) => new Promise((resolve, reject) => {
   const t = setTimeout(resolve, ms); t.unref?.();
   signal?.addEventListener('abort', () => { clearTimeout(t); reject(new Error('CANCELLED')); }, { once: true });
@@ -91,7 +91,7 @@ export async function runAction(step, scope, run, ctx) {
         const r = await ctx.causality.run({ runId: run.id, depth: run.depth }, () =>
           ctx.mcp.callTool(step.toolName, args, { actor: `rule:${run.ruleId}`, signal: run.signal }));
         if (!r.found) return done({ status: 'error', input, error: 'TOOL_NOT_FOUND' });
-        if (r.isError) return done({ status: 'error', input, error: String(redact(r.message)).slice(0, 300) });
+        if (r.isError) return done({ status: 'error', input, error: redactText(r.message) });
         return done({ status: 'ok', input, output: bound(r.value, 16_384), raw: r.value });
       }
       case 'generate_report': {
@@ -101,7 +101,7 @@ export async function runAction(step, scope, run, ctx) {
         const r = await ctx.causality.run({ runId: run.id, depth: run.depth }, () =>
           ctx.mcp.callTool('report_builder_generate', input, { actor: `rule:${run.ruleId}`, signal: run.signal }));
         if (!r.found) return done({ status: 'error', input, error: 'REPORT_BUILDER_UNAVAILABLE' });
-        if (r.isError) return done({ status: 'error', input, error: String(redact(r.message)).slice(0, 300) });
+        if (r.isError) return done({ status: 'error', input, error: redactText(r.message) });
         return done({ status: 'ok', input, output: bound(r.value, 16_384), raw: r.value });
       }
       case 'http_webhook': {

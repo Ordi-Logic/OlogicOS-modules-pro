@@ -1,6 +1,15 @@
 const SECRET_KEY = /pass|secret|token|api[-_ ]?key|credential|authorization|community|cookie|private/i;
 export const MASK = '********';
 
+const SECRET_TEXT = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, MASK],
+  [/(bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, `$1${MASK}`],
+  [/(:\/\/[^\s/:@]+:)[^\s/@]+(@)/g, `$1${MASK}$2`],
+  [/((?:pass(?:word|wd)?|pwd|secret|token|api[-_]?key|authorization|credential)s?["']?\s*[:=]\s*["']?)[^\s"',;&]+/gi, `$1${MASK}`],
+];
+/** Message d'erreur (texte libre) : secrets masqués puis borné. `redact` ne masque que les clés d'objets. */
+export const redactText = (text, max = 300) => SECRET_TEXT.reduce((s, [re, by]) => s.replace(re, by), String(text ?? '')).slice(0, max);
+
 /** Copie expurgée : clés sensibles masquées, chaînes et profondeur bornées. */
 export function redact(value, depth = 0) {
   if (depth > 8) return '[…]';

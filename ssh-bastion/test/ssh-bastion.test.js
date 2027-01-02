@@ -210,6 +210,7 @@ test('MCP : outils, exec destructif, aucun secret', async () => {
   const e = await call('ssh_bastion_exec_command', { targetId: tid('linux-host-monitor', lin), command: 'uptime' });
   assert.ok(!e.err, e.text);
   assert.match(e.text, /"stdout": ?"hi\\n"/);
+  assert.match(e.text, /"untrusted": ?true/);
   assert.equal(w.execs[0].target.password, 'SECRET-PW-LINUX');
   assert.ok(!e.text.includes('SECRET'));
   assert.ok((await call('ssh_bastion_exec_command', { targetId: 'x:y', command: 'uptime' })).err);

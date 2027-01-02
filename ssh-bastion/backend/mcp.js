@@ -21,7 +21,7 @@ export const execCommand = (args, ctx) => guard(async () => {
   let outcome = 'ok';
   try {
     const r = await ctx.connectors.ssh.exec(sshTarget(target), args.command, { timeoutMs: (args.timeoutSec ?? 30) * 1000, maxBytes: 256 * 1024 });
-    return { targetId: args.targetId, targetName: target.name, exitCode: r.code, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated === true };
+    return { targetId: args.targetId, targetName: target.name, exitCode: r.code, untrusted: true, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated === true };
   } catch (e) { outcome = e.code ?? 'error'; throw e; } finally {
     try { ctx.events.emit('ssh-bastion.action', { action: 'exec', targetName: target.name, sourceModule: target.sourceModule, commandSha256: hash, outcome, via: 'mcp' }, { severity: 'warning', persist: true }); } catch { /* audit best-effort */ }
   }
@@ -39,7 +39,7 @@ export const execAdhoc = (args, ctx) => guard(async () => {
   let outcome = 'ok';
   try {
     const r = await ctx.connectors.ssh.exec(sshTarget(target), args.command, { timeoutMs: (args.timeoutSec ?? 30) * 1000, maxBytes: 256 * 1024 });
-    return { target: target.name, port: target.port, exitCode: r.code, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated === true };
+    return { target: target.name, port: target.port, exitCode: r.code, untrusted: true, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated === true };
   } catch (e) { outcome = e.code ?? 'error'; throw e; } finally {
     try { ctx.events.emit('ssh-bastion.action', { action: 'exec-adhoc', targetName: target.name, sourceModule: 'adhoc', commandSha256: hash, outcome, via: 'mcp' }, { severity: 'warning', persist: true }); } catch { /* audit best-effort */ }
   }

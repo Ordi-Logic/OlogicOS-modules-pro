@@ -16,7 +16,7 @@ import { resolveString, resolveDeep, parsePath, TemplateError } from '../backend
 import { compare, inTimeWindow, evaluate } from '../backend/conditions.js';
 import { parseCron, nextAfter, nextRuns } from '../backend/cron.js';
 import { validateRule, isBlockedHost } from '../backend/validate.js';
-import { redact } from '../backend/redact.js';
+import { redact, redactText } from '../backend/redact.js';
 import { runAction } from '../backend/actions.js';
 
 const ROOT = 'root-key-0123456789-abcdefghij';
@@ -439,4 +439,10 @@ test('nextRuns : prochaines occurrences d\'une expression cron, null si invalide
   const n = nextRuns('*/15 * * * *', 3);
   assert.equal(n.length, 3); assert.ok(n.every((d, i) => i === 0 || Date.parse(d) - Date.parse(n[i - 1]) === 900_000));
   assert.equal(nextRuns('pas un cron', 3), null); assert.equal(nextRuns('61 * * * *', 3), null);
+});
+
+test('messages d\'erreur : secrets en texte libre masqués', () => {
+  const out = redactText('ECONN https://bob:s3cr3t@host/x?token=abc123 Authorization: Bearer abcdefgh12345678');
+  for (const secret of ['s3cr3t', 'abc123', 'abcdefgh12345678']) assert.ok(!out.includes(secret), secret);
+  assert.equal(redactText('TOOL_NOT_FOUND'), 'TOOL_NOT_FOUND');
 });
