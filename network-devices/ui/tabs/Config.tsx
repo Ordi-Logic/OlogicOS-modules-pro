@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, Button, HudPanel } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, apiFetch, Button, HudPanel } from '@ologicos/sdk';
 import { base, errText, post, useAction, type Model } from '../useNetworkDevices';
 
 /** Visualiseur de running-config (secrets masqués côté serveur) et sauvegarde en mémoire non volatile. */

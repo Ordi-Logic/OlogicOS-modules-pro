@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, HudPanel, inputClass } from '@ologicos/sdk';
+import { ConfirmDialog, Button, HudPanel, inputClass } from '@ologicos/sdk';
 import { base, enc, fmtBytes, fmtUptime, send, useOperation, vmText, type Snapshot, type Vm } from '../useVmware';
-import ConfirmDialog from '../components/ConfirmDialog';
 import CreateVmDialog from '../components/CreateVmDialog';
 import Status from '../components/Status';
 import VmDrawer from '../components/VmDrawer';

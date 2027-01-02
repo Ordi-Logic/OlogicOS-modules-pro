@@ -1,12 +1,12 @@
 {
   "id": "grafana",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
   "icon": "activity",
   "category": "monitoring",
-  "minCoreVersion": "0.37.0",
+  "minCoreVersion": "0.62.0",
   "connectors": [
     "rest"
   ],

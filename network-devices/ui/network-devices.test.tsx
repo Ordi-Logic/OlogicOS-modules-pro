@@ -131,7 +131,7 @@ describe('Panneau de port : actions filtrées par modèle ET port', () => {
     await panel(SNAPS.a!.ports[0]!, MODELS.m!);
     fireEvent.click(screen.getByTestId('nd-toggle'));
     expect(apiFetch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('nd-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/network-devices/instances/a/interface', { method: 'POST', json: { interface: 'Gi1/0/1', action: 'disable' } }));
   });
   it('VLAN : validation 1–4094 avant envoi', async () => {
@@ -142,7 +142,7 @@ describe('Panneau de port : actions filtrées par modèle ET port', () => {
     expect(btn).toBeDisabled();
     fireEvent.change(screen.getByTestId('nd-vlan-input'), { target: { value: '20' } });
     expect(btn).not.toBeDisabled();
-    fireEvent.click(btn); fireEvent.click(screen.getByTestId('nd-confirm'));
+    fireEvent.click(btn); fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining('/interface'), { method: 'POST', json: { interface: 'Gi1/0/1', action: 'vlan', vlan: 20 } }));
   });
 });
@@ -286,7 +286,7 @@ describe('DHCP : widget, onglet, actions', () => {
     const row = screen.getByTestId('nd-dhcp-row');
     expect(row).toHaveTextContent('gi1/0/14'); expect(row).toHaveTextContent('Dynamique');
     fireEvent.click(within(row).getByTestId('nd-dhcp-release'));
-    fireEvent.click(screen.getByTestId('nd-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining('/instances/a/dhcp/clear-binding'), expect.objectContaining({ method: 'POST', json: { ip: '10.0.10.20' } })));
     fireEvent.change(screen.getByTestId('nd-dhcp-search'), { target: { value: 'nas' } });
     await waitFor(() => expect(screen.getAllByTestId('nd-dhcp-row')).toHaveLength(1));
@@ -302,7 +302,7 @@ describe('DHCP : widget, onglet, actions', () => {
     await waitFor(() => expect(screen.getAllByTestId('nd-dhcp-row')).toHaveLength(2));
     apiFetch.mockClear();
     fireEvent.click(screen.getByTestId('nd-dhcp-reserve'));
-    fireEvent.click(screen.getByTestId('nd-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining('/dhcp/reserve'), expect.objectContaining({ json: { ip: '10.0.10.20', mac: '00:0c:29:aa:bb:cc', hostname: 'vm-web', save: true } })));
     unmount();
     render(<Dhcp instanceId="a" canAct canReserve={false} />);

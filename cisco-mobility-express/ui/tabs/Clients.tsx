@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, Button, HudPanel, inputClass } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, apiFetch, Button, HudPanel, inputClass } from '@ologicos/sdk';
 import SignalBars from '../components/SignalBars';
 import { base, errText, fmtUptime, post, useAction, type Snapshot, type WifiClient } from '../useCme';
 

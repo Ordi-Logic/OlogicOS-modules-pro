@@ -28,9 +28,9 @@
         "fr": "Supervision des sauvegardes (PBS, Proxmox VE, TrueNAS, ingestion webhook) : santé, fraîcheur RPO, déduplication et vérification d'intégrité",
         "en": "Backup monitoring (PBS, Proxmox VE, TrueNAS, webhook ingestion): health, RPO freshness, deduplication and integrity verification"
       },
-      "version": "1.1.3",
+      "version": "1.1.4",
       "category": "backup",
-      "minCoreVersion": "0.37.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -45,9 +45,9 @@
         "fr": "Supervision et administration d'un contrôleur Wi-Fi Cisco Mobility Express (AireOS), de ses points d'accès, SSID et clients Wi-Fi",
         "en": "Monitoring and administration of a Cisco Mobility Express wireless controller (AireOS), its access points, SSIDs and Wi-Fi clients"
       },
-      "version": "1.1.2",
+      "version": "1.1.3",
       "category": "network",
-      "minCoreVersion": "0.37.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -79,9 +79,9 @@
         "fr": "Suivi et administration des dépôts Gitea : CI, pull requests, issues, releases.",
         "en": "Monitoring and administration of Gitea repositories: CI, pull requests, issues, releases."
       },
-      "version": "1.2.1",
+      "version": "1.2.2",
       "category": "development",
-      "minCoreVersion": "0.51.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -96,9 +96,9 @@
         "fr": "Suivi et administration des dépôts GitHub : CI, pull requests, issues, releases, sécurité.",
         "en": "Monitor and manage GitHub repositories: CI, pull requests, issues, releases, security."
       },
-      "version": "1.2.1",
+      "version": "1.2.2",
       "category": "development",
-      "minCoreVersion": "0.51.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": [
@@ -115,9 +115,9 @@
         "fr": "Supervision et gestion d'une installation Grafana : santé, tableaux de bord, alertes, administration.",
         "en": "Monitor and manage a Grafana installation: health, dashboards, alerts, administration."
       },
-      "version": "1.0.2",
+      "version": "1.0.3",
       "category": "monitoring",
-      "minCoreVersion": "0.37.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [
         {
@@ -190,9 +190,9 @@
         "fr": "Supervision et administration de switches L2/L3 et routeurs (Cisco IOS, Cisco Small Business, TP-Link Omada, SNMP générique) pilotées par profils matériels",
         "en": "Monitoring and administration of L2/L3 switches and routers (Cisco IOS, Cisco Small Business, TP-Link Omada, generic SNMP) driven by hardware profiles"
       },
-      "version": "1.2.2",
+      "version": "1.2.3",
       "category": "network",
-      "minCoreVersion": "0.60.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -319,9 +319,9 @@
         "fr": "Supervision matérielle, thermique et alimentation de serveurs physiques via leur BMC (Redfish et IPMI over LAN)",
         "en": "Hardware, thermal and power supervision of physical servers through their BMC (Redfish and IPMI over LAN)"
       },
-      "version": "1.1.2",
+      "version": "1.1.3",
       "category": "hardware",
-      "minCoreVersion": "0.37.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []
@@ -493,9 +493,9 @@
         "fr": "Supervision et administration d'hôtes VMware ESXi et de vCenter : VM, stockage, réseau",
         "en": "Monitor and manage VMware ESXi hosts and vCenter: VMs, storage, networking"
       },
-      "version": "1.0.2",
+      "version": "1.0.3",
       "category": "virtualization",
-      "minCoreVersion": "0.37.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": [
@@ -512,9 +512,9 @@
         "fr": "Supervision sans agent de serveurs et postes Windows (WinRM HTTPS + JEA ou OpenSSH).",
         "en": "Agentless monitoring of Windows servers and workstations (WinRM HTTPS + JEA or OpenSSH)."
       },
-      "version": "1.3.2",
+      "version": "1.3.3",
       "category": "system",
-      "minCoreVersion": "0.60.0",
+      "minCoreVersion": "0.62.0",
       "singleton": false,
       "interactions": [],
       "dependencies": []

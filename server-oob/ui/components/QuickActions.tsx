@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, inputClass } from '@ologicos/sdk';
+import { ConfirmDialog, Button, inputClass } from '@ologicos/sdk';
 import { base, errText, post, useAction, type Snapshot } from '../useServerOob';
-import ConfirmDialog from './ConfirmDialog';
 
 export const POWER_ACTIONS = ['On', 'GracefulShutdown', 'ForceRestart', 'PowerCycle', 'ForceOff'] as const;
 type PowerAction = (typeof POWER_ACTIONS)[number];

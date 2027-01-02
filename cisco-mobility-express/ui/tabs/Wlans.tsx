@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HudPanel } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, HudPanel } from '@ologicos/sdk';
 import { base, errText, post, useAction, type Snapshot, type Wlan } from '../useCme';
 
 /** WLANs / SSID (interrupteur Enable/Disable en direct, VLAN, sécurité) et vue d'ensemble des radios (canaux / RRM). */

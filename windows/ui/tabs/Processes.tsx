@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, Button, inputClass } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, apiFetch, Button, inputClass } from '@ologicos/sdk';
 import { API, errText, post, useAction, type ProcessRow, type Session } from '../useWindows';
 
 type Pending = { kind: 'stop'; proc: ProcessRow } | { kind: 'disconnect' | 'logoff'; session: Session };

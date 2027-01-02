@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, Button } from '@ologicos/sdk';
 import { API, errText, post, useAction, type InstallResult, type UpdatesState } from '../useWindows';
 
 const SEVERITY: Record<string, string> = { Critical: 'text-hud-danger', Important: 'text-hud-warn' };

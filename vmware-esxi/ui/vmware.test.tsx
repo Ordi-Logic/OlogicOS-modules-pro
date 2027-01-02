@@ -1,10 +1,10 @@
+import { ConfirmDialog } from '@ologicos/sdk';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { getI18n } from 'react-i18next';
 import fr from '../locales/fr.json';
 import en from '../locales/en.json';
 import CreateVmDialog from './components/CreateVmDialog';
-import ConfirmDialog from './components/ConfirmDialog';
 import type { Host } from './useVmware';
 
 const apiFetch = vi.fn();
@@ -52,7 +52,7 @@ describe('VMware : création et confirmation', () => {
 
   it('exige le nom exact avant une suppression', () => {
     const confirm = vi.fn();
-    render(<ConfirmDialog title="t" warning="w" confirmLabel="Supprimer" expect="web" onConfirm={confirm} onCancel={() => undefined} />);
+    render(<ConfirmDialog title="t" warning="w" confirmLabel="Supprimer" expect="web" expectName="Nom de confirmation" onConfirm={confirm} onCancel={() => undefined} />);
     const button = screen.getByRole('button', { name: 'Supprimer' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Nom de confirmation'), { target: { value: 'web' } });

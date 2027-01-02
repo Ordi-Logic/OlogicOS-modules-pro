@@ -85,7 +85,7 @@ describe('Workspace', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'PR et issues' }));
     fireEvent.click(within(screen.getByTestId('gt-pull')).getByRole('button', { name: 'Fusionner' }));
     expect(apiFetch.mock.calls.some(([u]) => String(u).endsWith('/merge'))).toBe(false);
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fusionner' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Fusionner' }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/gitea/instances/a/repos/acme/api/pulls/3/merge', { method: 'POST', json: { method: 'merge' } }));
   });
   it('PR et issues, Administration : panneaux repliés par défaut et dépliables même sans administration', async () => {

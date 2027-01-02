@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, HudPanel, inputClass } from '@ologicos/sdk';
+import { ConfirmDialog, Button, HudPanel, inputClass } from '@ologicos/sdk';
 import { base, errText, fmtBps, fmtSpeed, fmtW, post, useAction, type Endpoint, type Model, type Port } from '../useNetworkDevices';
-import ConfirmDialog from './ConfirmDialog';
 
 type Act = 'enable' | 'disable' | 'vlan' | 'poe-cycle';
 

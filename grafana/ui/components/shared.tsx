@@ -20,16 +20,7 @@ export function Section({ title, actions, children }: { title: string; actions?:
   );
 }
 
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
-  return (
-    <div className="overflow-auto">
-      <table className="w-full text-left text-sm">
-        <thead><tr>{head.map((h, i) => <th key={i} className="hud-label px-2 py-1">{h}</th>)}</tr></thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  );
-}
+export { DataTable as Table } from '@ologicos/sdk';
 export const Row = ({ children }: { children: ReactNode }) => <tr className="border-t border-hud-border/50">{children}</tr>;
 export const Cell = ({ children, className = '' }: { children?: ReactNode; className?: string }) => <td className={`px-2 py-1 align-middle ${className}`}>{children}</td>;
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, Button, inputClass } from '@ologicos/sdk';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { ConfirmDialog, apiFetch, Button, inputClass } from '@ologicos/sdk';
 import { API, base, errText, post, useAction, type Svc } from '../useWindows';
 
 type Filter = 'all' | 'stopped' | 'monitored';

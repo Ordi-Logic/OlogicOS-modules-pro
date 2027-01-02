@@ -207,7 +207,7 @@ describe('Workspace', () => {
     fireEvent.click(screen.getByTestId('win-filter-stopped'));
     fireEvent.click(screen.getByTestId('win-svc-start'));
     expect(apiFetch).not.toHaveBeenCalledWith('/api/modules/windows/a/services/Spooler/start', expect.anything());
-    fireEvent.click(screen.getByTestId('win-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/windows/a/services/Spooler/start', { method: 'POST', json: {} }));
   });
   it('viewer : actions désactivées', async () => {
@@ -231,7 +231,7 @@ describe('tâches planifiées', () => {
     expect(screen.getAllByTestId('win-task-row')[0]).toHaveTextContent('Échec (1)');
     fireEvent.click(screen.getByTestId('win-task-run'));
     expect(apiFetch).not.toHaveBeenCalledWith('/api/modules/windows/a/tasks/action', expect.anything());
-    fireEvent.click(screen.getByTestId('win-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/windows/a/tasks/action', { method: 'POST', json: { action: 'run', path: '\\', name: 'backup' } }));
   });
   it('viewer : actions désactivées', async () => {
@@ -259,7 +259,7 @@ describe('Hyper-V', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Hyper-V' }));
     fireEvent.click(screen.getByTestId('win-vm-turnoff'));
     expect(screen.getByRole('alertdialog')).toHaveTextContent('débrancher');
-    fireEvent.click(screen.getByTestId('win-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/modules/windows/a/hyperv/vm-1/turnoff', { method: 'POST', json: {} }));
   });
 });
@@ -310,7 +310,7 @@ describe('Mises à jour et redémarrage', () => {
     fireEvent.click(screen.getByTestId('win-updates-install'));
     expect(posted('updates/install')).toHaveLength(0);
     expect(screen.getByTestId('win-updates-autoreboot')).not.toBeChecked();
-    fireEvent.click(screen.getByTestId('win-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(posted('updates/install')[0]![1]).toEqual({ method: 'POST', json: { autoReboot: false } }));
   });
   it('installation avec redémarrage automatique', async () => {
@@ -318,7 +318,7 @@ describe('Mises à jour et redémarrage', () => {
     await waitFor(() => screen.getAllByTestId('win-update-row'));
     fireEvent.click(screen.getByTestId('win-updates-install'));
     fireEvent.click(screen.getByTestId('win-updates-autoreboot'));
-    fireEvent.click(screen.getByTestId('win-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     await waitFor(() => expect(posted('updates/install')[0]![1]).toEqual({ method: 'POST', json: { autoReboot: true } }));
   });
   it('installation en cours côté serveur : progression affichée, boutons bloqués', async () => {
@@ -339,7 +339,7 @@ describe('Mises à jour et redémarrage', () => {
     fireEvent.click(screen.getByTestId('win-reboot'));
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Redémarrer « ad01 »');
     expect(posted('reboot')).toHaveLength(0);
-    fireEvent.click(screen.getByTestId('win-confirm'));
+    fireEvent.click(screen.getByTestId('confirm-ok'));
     expect(await screen.findByTestId('win-reboot-requested')).toHaveTextContent('15 secondes');
     expect(posted('reboot')).toHaveLength(1);
   });
