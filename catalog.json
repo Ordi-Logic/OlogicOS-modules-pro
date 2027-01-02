@@ -11,7 +11,7 @@
         "fr": "Règles « si événement alors actions » entre tous les modules : outils MCP, notifications, webhooks, planification.",
         "en": "\"If event then actions\" rules across all modules: MCP tools, notifications, webhooks, scheduling."
       },
-      "version": "1.0.2",
+      "version": "1.0.3",
       "category": "automation",
       "minCoreVersion": "0.37.0",
       "singleton": true,
@@ -207,9 +207,9 @@
         "fr": "Carte topologique interactive (L2/L3 et virtualisation) corrélée automatiquement depuis les autres modules.",
         "en": "Interactive topology map (L2/L3 and virtualization) automatically correlated from the other modules."
       },
-      "version": "0.1.2",
+      "version": "0.1.3",
       "category": "network",
-      "minCoreVersion": null,
+      "minCoreVersion": "0.60.0",
       "singleton": true,
       "interactions": [],
       "dependencies": []
@@ -387,7 +387,7 @@
         "fr": "Client terminal SSH dans OlogicOS : cibles des autres modules, hôtes autonomes, sessions ad hoc, audit et snippets",
         "en": "SSH terminal client inside OlogicOS: targets from other modules, standalone hosts, ad-hoc sessions, audit and snippets"
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "admin",
       "minCoreVersion": null,
       "singleton": false,
