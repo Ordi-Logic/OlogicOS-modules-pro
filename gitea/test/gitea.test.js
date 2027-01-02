@@ -130,6 +130,8 @@ test('manifeste chargé, outils exposés ; les outils d\'administration sont ref
   const s = await setup();
   const entry = s.app.modules.registry.get('gitea');
   assert.equal(entry.status, 'loaded', String(entry.error));
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  await s.mk('GT');
   const names = (await (await s.mcp()).listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('gitea_'));
   assert.ok(names.includes('gitea_list_pull_requests'));
   assert.equal(names.includes('gitea_list_security_alerts'), false);

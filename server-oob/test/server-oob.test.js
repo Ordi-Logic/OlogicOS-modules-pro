@@ -197,9 +197,11 @@ test('normalisation Redfish et SDR/SEL IPMI', () => {
 });
 
 test('manifeste valide, outils MCP ; une clé lecture seule ne voit que les outils readOnly', async () => {
-  const { app, admin, client } = await setup();
+  const { app, admin, client, mk } = await setup();
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'server-oob');
   assert.equal(m?.status, 'loaded', m?.error);
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  await mk('liste');
   const names = (await (await client()).listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('server_oob_')).sort();
   assert.deepEqual(names, ['server_oob_get_telemetry', 'server_oob_power_action', 'server_oob_read_sel_logs', 'server_oob_set_fan_speed']);
   const ro = (await app.inject({ method: 'POST', url: '/api/mcp-keys', headers: admin, payload: { name: 'ro' } })).json().key;

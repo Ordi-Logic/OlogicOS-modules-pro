@@ -458,12 +458,13 @@ test('loader réel : manifeste valide, 11 outils MCP nommés network_devices_*, 
   const mods = (await app.inject({ url: '/api/modules', headers: admin })).json();
   const m = mods.find((x) => x.id === 'network-devices');
   assert.equal(m?.status, 'loaded', m?.error);
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'network-devices', name: 'Switch-Core', config: { instanceName: 'Switch-Core', host: '10.0.0.9', modelId: 'cisco-sg350x-48p', username: 'admin', password: 'SECRET-PW-1', enablePassword: 'SECRET-EN-2', snmpCommunity: 'SECRET-COMM-3' } } });
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
   const names = (await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('network_devices_')).sort();
   assert.deepEqual(names, ['network_devices_configure_interface', 'network_devices_create_dhcp_reservation', 'network_devices_get_device_status', 'network_devices_get_dhcp_leases', 'network_devices_get_interface_details', 'network_devices_get_neighbors', 'network_devices_get_routing_and_tunnels', 'network_devices_get_topology_facts', 'network_devices_locate_device', 'network_devices_save_config', 'network_devices_trace_physical_path']);
-  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'network-devices', name: 'Switch-Core', config: { instanceName: 'Switch-Core', host: '10.0.0.9', modelId: 'cisco-sg350x-48p', username: 'admin', password: 'SECRET-PW-1', enablePassword: 'SECRET-EN-2', snmpCommunity: 'SECRET-COMM-3' } } });
   assert.equal(mk.statusCode, 201, mk.body);
   const body = JSON.stringify((await app.inject({ url: '/api/instances', headers: admin })).json());
   for (const s of ['SECRET-PW-1', 'SECRET-EN-2', 'SECRET-COMM-3']) assert.ok(!body.includes(s), `${s} fuité`);
@@ -473,6 +474,8 @@ test('loader réel : manifeste valide, 11 outils MCP nommés network_devices_*, 
 test('MCP : outils d\'écriture masqués aux clés en lecture seule', async () => {
   const { app, admin, url } = await setupServer();
   const key = (await app.inject({ method: 'POST', url: '/api/mcp-keys', headers: admin, payload: { name: 'ro' } })).json();
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'network-devices', name: 'Switch-Core', config: { instanceName: 'Switch-Core', host: '10.0.0.9', modelId: 'cisco-sg350x-48p', username: 'admin', password: 'SECRET-PW-1', enablePassword: 'SECRET-EN-2', snmpCommunity: 'SECRET-COMM-3' } } });
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key.key ?? key.token ?? key.secret}` } } }));
   cleanups.push(() => c.close());

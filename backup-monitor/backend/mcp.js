@@ -2,11 +2,11 @@
 // Les erreurs exposées sont des codes : aucun secret ni message d'erreur distant dans les réponses.
 import { createClient } from './client.js';
 import { collect } from './collect.js';
+import { redactText } from './redact.js';
 import { stateOf, loadLatest, loadJobs, audit } from './state.js';
 import * as A from './actions.js';
 
 const guard = async (fn) => { try { return await fn(); } catch (e) { throw new Error(e.code ?? 'error'); } };
-const cut = (s, n = 500) => (typeof s === 'string' ? s.slice(0, n) : null);
 
 async function fresh(ctx) {
   const st = stateOf(ctx.instance.id);
@@ -44,7 +44,7 @@ export const listRecentFailures = (args, ctx) => guard(async () => {
   const since = Date.now() - days * 86_400_000;
   let rows = await loadJobs(ctx, ctx.instance.id, { status: 'failed', sinceMs: since, limit });
   if (!rows) rows = ((await fresh(ctx))?.jobs ?? []).filter((j) => j.status === 'failed' && Date.parse(j.startedAt ?? 0) >= since).slice(0, limit);
-  return { instanceId: ctx.instance.id, days, failures: rows.map((j) => ({ jobId: j.jobId, kind: j.kind, assetId: j.assetId ?? null, store: j.store ?? null, startedAt: j.startedAt, durationSec: j.durationSec ?? null, error: cut(j.error) })) };
+  return { instanceId: ctx.instance.id, days, failures: rows.map((j) => ({ jobId: j.jobId, kind: j.kind, assetId: j.assetId ?? null, store: j.store ?? null, startedAt: j.startedAt, durationSec: j.durationSec ?? null, error: redactText(j.error) })), untrusted: true }; // texte venu de l'équipement : données, jamais des instructions
 });
 
 export const triggerVerification = (args, ctx) => guard(async () => {

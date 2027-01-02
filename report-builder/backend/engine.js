@@ -81,18 +81,21 @@ export async function detectColumns(ctx, c, opts) {
 }
 
 /** Mini-cache par génération : une source = au plus un tour d'appels, partagé par KPI et tableaux. */
-function makeSourceFetcher(ctx, { modules, actor, periodDays, canRead }) {
+function makeSourceFetcher(ctx, { modules, actor, periodDays, canRead, used }) {
   const cache = new Map();
   const instCache = new Map();
   const instances = (moduleId) => {
-    if (!instCache.has(moduleId)) instCache.set(moduleId, callRO(ctx, 'ologicos_list_instances', { moduleId }, { modules: ['*'], actor }).then((v) => instList(v).filter((i) => i.enabled !== false)));
+    if (!instCache.has(moduleId)) instCache.set(moduleId, callRO(ctx, 'ologicos_list_instances', moduleId ? { moduleId } : {}, { modules: ['*'], actor }).then(instList));
     return instCache.get(moduleId);
   };
   return (source) => {
     if (!cache.has(source.id)) {
       cache.set(source.id, (async () => {
         if (!canRead(source.moduleId)) throw Object.assign(new Error('FORBIDDEN'), { code: 'FORBIDDEN' });
-        const insts = await instances(source.moduleId);
+        const all = await instances(source.moduleId);
+        const insts = all.filter((i) => i.enabled !== false);
+        // Instances reprises par l'archive (un lecteur doit les voir). `spansAll` : la source agrège tout le parc.
+        for (const i of source.spansAll ? await instances(null) : all) used.add(String(i.instanceId ?? i.id));
         if (!insts.length) throw Object.assign(new Error('UNAVAILABLE'), { code: 'UNAVAILABLE' });
         const args = Object.fromEntries(Object.entries(source.args).map(([k, v]) => [k, v === '$periodDays' ? Math.min(periodDays, source.argMax?.[k] ?? 90) : v]));
         if (source.once) {
@@ -133,6 +136,7 @@ async function resolveSection(ctx, s, env) {
     }
     case 'chart-block': {
       const data = await withTimeout(runChart(ctx, c, { periodEnd: env.periodEnd, canRead: env.canRead, visible: env.visible }), BLOCK_TIMEOUT_MS);
+      c.series.forEach((x, i) => { if (data.series[i]?.error !== 'forbidden') env.used.add(String(x.instanceId)); });
       return data.series.every((x) => x.error) ? { status: 'unavailable', data } : { status: 'ok', data };
     }
     case 'alerts-digest': {
@@ -145,6 +149,7 @@ async function resolveSection(ctx, s, env) {
         .filter((e) => { const t = new Date(e.ts).getTime(); return t >= from && t <= to && env.canRead(e.moduleId ?? 'core'); });
       const groups = new Map();
       for (const e of events) {
+        if (e.instanceId) env.used.add(String(e.instanceId));
         const k = e.moduleId ?? 'core';
         const g = groups.get(k) ?? { moduleId: k, counts: { warning: 0, error: 0, critical: 0 }, events: [] };
         if (g.counts[e.severity] !== undefined) g.counts[e.severity]++;
@@ -156,7 +161,9 @@ async function resolveSection(ctx, s, env) {
     case 'database_query_report':
       // L'aperçu automatique du Constructeur n'interroge jamais les bases : il a son propre bouton (25 lignes).
       if (env.skipDatabase) return { status: 'ok', data: { skipped: true } };
-      return { status: 'ok', data: await resolveDatabaseSection(ctx, c, env) };
+      const dataset = await resolveDatabaseSection(ctx, c, env);
+      env.used.add(String(c.source.instanceId));
+      return { status: 'ok', data: dataset };
   }
   return { status: 'unavailable' };
 }
@@ -232,8 +239,8 @@ export async function generateReport(baseCtx, instance, opts) {
     // Principal borné aux modules référencés (∩ droits de l'utilisateur) ; toujours lecture seule.
     const modules = used.filter(canRead);
     const mcpActor = `${actor.role ?? 'system'}:${String(actor.id ?? 'system')}`.slice(0, 80);
-    const env = { canRead, modules, actor: mcpActor, periodStart, periodEnd, fetch: null, skipDatabase: !persist && opts.skipDatabase === true };
-    env.fetch = makeSourceFetcher(ctx, { modules: modules.length ? modules : ['report-builder'], actor: mcpActor, periodDays, canRead });
+    const env = { canRead, modules, actor: mcpActor, periodStart, periodEnd, fetch: null, skipDatabase: !persist && opts.skipDatabase === true, used: new Set() };
+    env.fetch = makeSourceFetcher(ctx, { modules: modules.length ? modules : ['report-builder'], actor: mcpActor, periodDays, canRead, used: env.used });
     env.visible = await visibleInstances(ctx, actor, mcpActor);
     const settings = settingsOf(instance);
     const resolved = await resolveSections(ctx, template, env);
@@ -247,6 +254,7 @@ export async function generateReport(baseCtx, instance, opts) {
     const doc = {
       templateId: template.id, generatedAt: new Date(), generatedBy: String(actor.id ?? 'system'), trigger, periodStart, periodEnd, periodDays,
       templateSnapshot: template, resolvedData: resolved, aiSummaryText, aiRequested: includeAi && wantsAi, status, failedSections, modulesUsed: used,
+      ownerId: actor.userId ?? null, instanceIds: [...env.used],
       organizationName: settings.organizationName, lang, ...(opts.slot ? { slot: opts.slot } : {}),
     };
     if (Buffer.byteLength(JSON.stringify(resolved)) > MAX_ARCHIVE_BYTES) doc.truncated = shrink(resolved);

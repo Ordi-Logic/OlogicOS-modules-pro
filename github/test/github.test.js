@@ -132,6 +132,8 @@ test('manifeste chargé, outils exposés ; les outils d\'administration sont ref
   const s = await setup();
   const entry = s.app.modules.registry.get('github');
   assert.equal(entry.status, 'loaded', String(entry.error));
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  await s.mk('GH0');
   const names = (await (await s.mcp()).listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('github_'));
   assert.ok(names.includes('github_list_pull_requests'));
   for (const hidden of ['github_create_repo', 'github_set_actions_secret', 'github_get_repo_administration']) assert.equal(names.includes(hidden), false, hidden);

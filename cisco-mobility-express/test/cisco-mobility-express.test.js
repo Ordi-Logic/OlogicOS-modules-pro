@@ -394,12 +394,13 @@ test('loader réel : manifeste valide, outils MCP cisco_mobility_express_*, secr
   const { app, admin, viewer, url } = await setupServer();
   const m = (await app.inject({ url: '/api/modules', headers: admin })).json().find((x) => x.id === 'cisco-mobility-express');
   assert.equal(m?.status, 'loaded', m?.error);
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'cisco-mobility-express', name: 'ME-Home', config: { instanceName: 'ME-Home', host: '10.0.0.9', username: 'admin', password: 'SECRET-PW-1', snmpEnabled: true, snmpCommunity: 'SECRET-COMM-2' } } });
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${ROOT}` } } }));
   cleanups.push(() => c.close());
   const names = (await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('cisco_mobility_express_')).sort();
   assert.deepEqual(names, ['cisco_mobility_express_ap_action', 'cisco_mobility_express_find_client', 'cisco_mobility_express_get_controller_status', 'cisco_mobility_express_list_clients', 'cisco_mobility_express_toggle_wlan']);
-  const mk = await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'cisco-mobility-express', name: 'ME-Home', config: { instanceName: 'ME-Home', host: '10.0.0.9', username: 'admin', password: 'SECRET-PW-1', snmpEnabled: true, snmpCommunity: 'SECRET-COMM-2' } } });
   assert.equal(mk.statusCode, 201, mk.body);
   const body = JSON.stringify((await app.inject({ url: '/api/instances', headers: admin })).json());
   for (const s of ['SECRET-PW-1', 'SECRET-COMM-2']) assert.ok(!body.includes(s), `${s} fuité`);
@@ -417,6 +418,8 @@ test('loader réel : manifeste valide, outils MCP cisco_mobility_express_*, secr
 test('MCP : outils d\'action masqués aux clés en lecture seule', async () => {
   const { app, admin, url } = await setupServer();
   const key = (await app.inject({ method: 'POST', url: '/api/mcp-keys', headers: admin, payload: { name: 'ro' } })).json();
+  // /mcp ne liste les outils d'un module qu'une fois une instance créée.
+  await app.inject({ method: 'POST', url: '/api/instances', headers: admin, payload: { moduleId: 'cisco-mobility-express', name: 'ME-Home', config: { instanceName: 'ME-Home', host: '10.0.0.9', username: 'admin', password: 'SECRET-PW-1', snmpEnabled: true, snmpCommunity: 'SECRET-COMM-2' } } });
   const c = new Client({ name: 't', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key.key ?? key.token ?? key.secret}` } } }));
   cleanups.push(() => c.close());

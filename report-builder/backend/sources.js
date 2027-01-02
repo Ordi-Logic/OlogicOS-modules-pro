@@ -76,7 +76,7 @@ export const SOURCES = [
     kpis: { ifacesUp: { label: L('Interfaces actives', 'Interfaces up'), kind: 'count', where: { path: 'status', equals: 'up' } } },
   },
   {
-    id: 'network-summary', moduleId: 'network-topology', tool: 'network_topology_get_summary', args: {}, rows: 'anomalies',
+    id: 'network-summary', spansAll: true, moduleId: 'network-topology', tool: 'network_topology_get_summary', args: {}, rows: 'anomalies',
     label: L('Anomalies réseau (topologie)', 'Network anomalies (topology)'),
     columns: [col('type', 'Type', 'Type'), col('severity', 'Sévérité', 'Severity', 'status'), col('message', 'Détail', 'Detail')],
     kpis: {
