@@ -1,6 +1,7 @@
 {
   "id": "network-topology",
-  "version": "0.1.2",
+  "version": "0.1.3",
+  "minCoreVersion": "0.60.0",
   "apiVersion": 1,
   "name": "module.name",
   "description": "module.description",
