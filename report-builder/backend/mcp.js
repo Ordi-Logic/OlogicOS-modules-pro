@@ -1,3 +1,4 @@
+import { asUser } from './as-user.js';
 import { generateReport, keyIndicators, callRO, DB_BLOCK_TIMEOUT_MS } from './engine.js';
 import { databaseModulesOf } from './access.js';
 import * as store from './store.js';
@@ -10,7 +11,9 @@ import { toTemplate, checkDeliveryIds, summarize, EXPORT_FORMATS } from './ai-te
 const iid = (ctx) => String(ctx.instance.id ?? ctx.instance._id);
 /** L'acteur hérite de la portée du principal MCP (clé API, utilisateur du Co-Pilote) : un rapport ne lit jamais plus que son appelant. */
 const allowedOf = (ctx) => (!ctx.principal || ctx.principal.modules.includes('*') ? '*' : ctx.principal.modules);
-const actorOf = (ctx) => ({ id: 'mcp', role: 'operator', allowedModules: allowedOf(ctx) });
+const identity = (ctx) => (ctx.principal?.userId ? { userId: ctx.principal.userId, role: ctx.principal.role ?? 'operator' } : null);
+const userCtx = (ctx) => asUser(ctx, identity(ctx));
+const actorOf = (ctx) => ({ id: 'mcp', role: 'operator', ...identity(ctx), allowedModules: allowedOf(ctx) });
 const canReadAll = (ctx, modules) => { const a = allowedOf(ctx); return a === '*' || (modules ?? []).every((m) => a.includes(m)); };
 
 export async function listTemplates(_args, ctx) {
@@ -86,7 +89,7 @@ export async function listDatabaseSchemas({ moduleId, instanceId, database, sche
   if (!moduleId && !instanceId) {
     const lists = await Promise.all(modules.map(async (m) => {
       try {
-        const v = await callRO(ctx, 'ologicos_list_instances', { moduleId: m }, { modules: ['*'], actor: 'mcp' });
+        const v = await callRO(userCtx(ctx), 'ologicos_list_instances', { moduleId: m }, { modules: ['*'], actor: 'mcp' });
         return (Array.isArray(v) ? v : v?.instances ?? []).filter((x) => x.enabled !== false)
           .map((x) => ({ moduleId: m, engine: DB_MODULES[m].engine, queryModes: DB_MODULES[m].modes, instanceId: String(x.instanceId ?? x.id), name: x.name }));
       } catch { return []; }
@@ -98,7 +101,7 @@ export async function listDatabaseSchemas({ moduleId, instanceId, database, sche
   if ((schema || name) && !database) throw fail('invalid_input', 'database');
   const args = { instanceId, ...(database ? { database } : {}), ...(schema ? { schema } : {}), ...(name ? { name } : {}) };
   try {
-    return await callRO(ctx, `${DB_MODULES[moduleId].tool}_report_introspect`, args, { modules: [moduleId], actor: 'mcp', internal: true, timeoutMs: DB_BLOCK_TIMEOUT_MS });
+    return await callRO(userCtx(ctx), `${DB_MODULES[moduleId].tool}_report_introspect`, args, { modules: [moduleId], actor: 'mcp', internal: true, timeoutMs: DB_BLOCK_TIMEOUT_MS });
   } catch (e) { throw fail(e.reason ?? e.code ?? 'FAILED'); }
 }
 
@@ -111,7 +114,7 @@ export async function createTemplate(args, ctx) {
   // Un modèle est ensuite exécuté par le planificateur avec tous les droits : le créateur doit pouvoir lire chaque base référencée.
   if (!canReadAll(ctx, databaseModulesOf(t.value))) throw fail('FORBIDDEN');
   if (t.value.delivery) checkDeliveryIds(t.value.delivery, ctx.integrations ? await ctx.integrations.list() : []);
-  const saved = await store.saveTemplate(ctx, iid(ctx), t.value, { user: 'mcp' });
+  const saved = await store.saveTemplate(ctx, iid(ctx), t.value, { user: 'mcp', owner: identity(ctx) });
   ctx.events.emit('report-builder.updated', { ts: Date.now(), templateId: saved.id }, { instanceId: iid(ctx) });
   const out = { templateId: saved.id, summary: summarize(saved), warnings: t.warnings, workspaceHint: 'Ouvrir Report Studio pour consulter ou modifier le modèle.' };
   if (args.generateNow === true) {
@@ -134,7 +137,7 @@ export async function printArchiveTool({ archiveId, templateId, printerInstanceI
     const g = await generateReport(ctx, ctx.instance, { templateId, period: { periodDays }, includeAi: false, actor: actorOf(ctx), trigger: 'mcp' });
     archive = await store.getArchive(ctx, iid(ctx), g.id);
   }
-  const r = await printArchive(ctx, ctx.instance, archive, { printerInstanceId, copies, duplex, colorMode }, { lang: archive.lang ?? 'fr', source: source === 'report' ? 'report' : 'copilot', actor: 'copilot' });
+  const r = await printArchive(userCtx(ctx), ctx.instance, archive, { printerInstanceId, copies, duplex, colorMode }, { lang: archive.lang ?? 'fr', source: source === 'report' ? 'report' : 'copilot', actor: 'copilot' });
   await store.appendDelivery(ctx, iid(ctx), archive.id, r).catch(() => {});
   return { archiveId: archive.id, printerInstanceId, ok: r.ok, ...(r.ok ? {} : { code: r.code }) };
 }

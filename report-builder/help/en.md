@@ -13,6 +13,9 @@ Templates by category, period (24 h, 7 days, 30 days or custom), AI summary and 
 ### Report builder
 Blocks: executive summary, KPI grid, module table, chart, alerts digest, free text and database extraction (read-only, grouping and subtotals). Table of contents, pagination, logo, schedule and live preview.
 
+### Visible data
+A report only reads the equipment its author can see: other users' private instances are left out. A scheduled report reads with the rights of whoever last saved the template (a template saved before this rule reads everything: save it again). A generated archive stays readable by anyone with access to its modules, even if it includes its author's private instances.
+
 ### Archives & history
 View, print (also on a network printer), download, export, delete.
 

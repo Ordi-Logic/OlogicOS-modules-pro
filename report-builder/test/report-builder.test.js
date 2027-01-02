@@ -11,6 +11,7 @@ import { generateReport, modulesOf } from '../backend/engine.js';
 import { exportArchive } from '../backend/exporter.js';
 import { buildDocument, parseMarkdown } from '../backend/doc.js';
 import { validateLogo, settingsOf } from '../backend/store.js';
+import * as store from '../backend/store.js';
 import { toExpr, parsePath, buildPipeline } from '../backend/chart-query.js';
 import { canReadFor, canSeeArchive } from '../backend/routes.js';
 import { evalKpi, SOURCES } from '../backend/sources.js';
@@ -404,4 +405,31 @@ test('sources Cloudflare / Web Server : outils existants et readOnly dans leur m
     assert.ok(sources.length >= 4);
     for (const s of sources) assert.equal(tools.get(s.tool)?.readOnly, true, `${s.id} → ${s.tool}`);
   }
+});
+
+test('génération : les outils sont appelés au nom de l\'utilisateur ; le système reste sans identité', async () => {
+  const ctx = fakeCtx({ tools: okTools, instances: { 'proxmox-ve': PVE } });
+  await generateReport(ctx, INST, { template: mini(), persist: false, actor: { id: 'bob', userId: 'u1', role: 'operator', allowedModules: '*' } });
+  assert.ok(ctx.calls.length > 2);
+  assert.ok(ctx.calls.every((c) => c.o.userId === 'u1' && c.o.role === 'operator'));
+  ctx.calls.length = 0;
+  await generateReport(ctx, INST, { template: mini(), persist: false });
+  assert.ok(ctx.calls.every((c) => c.o.userId === undefined));
+});
+
+test('graphique : les métriques d\'une instance invisible sont refusées', async () => {
+  const ctx = fakeCtx({ instances: { undefined: [{ instanceId: 'mine' }] } });
+  ctx.metrics = { collection: () => ({ timeField: 'ts', aggregate: () => ({ toArray: async () => [] }) }) };
+  const series = (instanceId) => ({ moduleId: 'proxmox-ve', instanceId, metricPath: 'cpu', label: instanceId, unit: '%' });
+  const t = { ...preset(0), sections: [{ id: 'c', type: 'chart-block', config: { range: '24h', series: [series('mine'), series('theirs')] } }] };
+  const a = await generateReport(ctx, INST, { template: t, persist: false, actor: { id: 'bob', userId: 'u1', role: 'operator', allowedModules: '*' } });
+  assert.deepEqual(a.resolvedData.c.data.series.map((s) => s.error ?? null), [null, 'forbidden']);
+});
+
+test('planification : le rapport lit avec les droits de l\'auteur du modèle', async () => {
+  const ctx = fakeCtx({ tools: okTools, instances: { 'proxmox-ve': PVE } });
+  await store.saveTemplate(ctx, 'inst1', validateTemplate({ ...mini(), schedule: { enabled: true, frequency: 'daily', hour: 0 } }), { owner: { userId: 'u1', role: 'operator' } });
+  await jobs.tick(INST, ctx);
+  assert.ok(ctx.calls.length > 2);
+  assert.ok(ctx.calls.every((c) => c.o.userId === 'u1'));
 });

@@ -1,10 +1,11 @@
+import { asUser, identityOf } from './as-user.js';
 import { PRESETS, findPreset } from './presets.js';
 import { publicCatalog } from './sources.js';
 import { validateTemplate, validateDelivery, validateDatabaseConfig, DB_MODULES } from './validate.js';
 import { databaseModulesOf } from './access.js';
 import { printArchive } from './delivery.js';
 import { listPrinters } from './printers.js';
-import { generateReport, callRO, resolveDatabaseSection, detectColumns, DB_BLOCK_TIMEOUT_MS } from './engine.js';
+import { generateReport, callRO, resolveDatabaseSection, detectColumns, DB_BLOCK_TIMEOUT_MS, visibleInstances } from './engine.js';
 import { buildDocument } from './doc.js';
 import { exportArchive } from './exporter.js';
 import * as store from './store.js';
@@ -22,7 +23,7 @@ export const canReadFor = (user) => {
 /** Une archive n'est visible que si TOUS ses modules sources sont autorisés pour l'utilisateur. */
 export const canSeeArchive = (user, archive) => { const can = canReadFor(user); return (archive.modulesUsed ?? []).every(can); };
 const nameOf = (u) => String(u?.displayName ?? String(u?.email ?? 'user').split('@')[0]).slice(0, 60);
-const actorOf = (user) => ({ id: nameOf(user), role: user?.role ?? 'viewer', allowedModules: user?.role === 'admin' ? '*' : user?.allowedModules ?? '*' });
+const actorOf = (user) => ({ ...identityOf(user), id: nameOf(user), allowedModules: user?.role === 'admin' ? '*' : user?.allowedModules ?? '*' });
 const langOf = (v) => (v === 'en' ? 'en' : v === 'fr' ? 'fr' : undefined);
 const fail = (code, statusCode) => Object.assign(new Error(code), { code, statusCode });
 
@@ -74,8 +75,9 @@ export async function createRoutes(ctx) {
   router.get('/instances/:id/metric-sources', { schema: { params: iidParams } }, async (req) => {
     await inst(req);
     const can = canReadFor(req.currentUser);
+    const visible = await visibleInstances(userCtx(req), identityOf(req.currentUser));
     return (ctx.metrics ? await ctx.metrics.listSources() : []).filter((s) => can(s.moduleId) && s.collections.some((c) => c.name === 'samples'))
-      .map((s) => ({ moduleId: s.moduleId, instances: s.instances.filter((x) => x.enabled) }));
+      .map((s) => ({ moduleId: s.moduleId, instances: s.instances.filter((x) => x.enabled && (!visible || visible.has(x.id))) }));
   });
   // Données du widget : derniers rapports, favoris et prochains rapports planifiés.
   router.get('/instances/:id/overview', { schema: { params: iidParams } }, async (req) => {
@@ -94,7 +96,7 @@ export async function createRoutes(ctx) {
   router.get('/instances/:id/templates/:tid', { schema: { params: sub('tid') } }, async (req) => loadTemplate(req, (await inst(req)).id));
   router.post('/instances/:id/templates', { schema: { params: iidParams }, ...licensedWriter }, async (req, reply) => {
     const i = await inst(req);
-    const t = await store.saveTemplate(ctx, i.id, validated(req), { user: nameOf(req.currentUser) });
+    const t = await store.saveTemplate(ctx, i.id, validated(req), { user: nameOf(req.currentUser), owner: identityOf(req.currentUser) });
     ctx.events.emit('report-builder.updated', { ts: Date.now() }, { instanceId: String(i.id) });
     return reply.code(201).send(t);
   });
@@ -102,7 +104,7 @@ export async function createRoutes(ctx) {
     const i = await inst(req);
     const value = validated(req);
     await loadTemplate(req, i.id);
-    const t = await store.saveTemplate(ctx, i.id, value, { id: req.params.tid });
+    const t = await store.saveTemplate(ctx, i.id, value, { id: req.params.tid, owner: identityOf(req.currentUser) });
     if (!t) throw fail('not_found', 404);
     ctx.events.emit('report-builder.updated', { ts: Date.now() }, { instanceId: String(i.id) });
     return t;
@@ -119,7 +121,7 @@ export async function createRoutes(ctx) {
     const p = findPreset(req.params.presetId);
     if (!p) throw fail('not_found', 404);
     const { presetId, ...tpl } = p;
-    const t = await store.saveTemplate(ctx, i.id, validateTemplate(tpl), { user: nameOf(req.currentUser) });
+    const t = await store.saveTemplate(ctx, i.id, validateTemplate(tpl), { user: nameOf(req.currentUser), owner: identityOf(req.currentUser) });
     return reply.code(201).send(t);
   });
 
@@ -140,6 +142,7 @@ export async function createRoutes(ctx) {
   });
 
   // ── Sources de bases de données (éditeur visuel). admin|operator : la structure d'une base est déjà une information sensible. ──
+  const userCtx = (req) => asUser(ctx, identityOf(req.currentUser));
   const dbActor = (req) => `${req.currentUser?.role ?? 'user'}:${nameOf(req.currentUser)}`.slice(0, 80);
   const dbFailure = (reply, e) => {
     const code = e.reason ?? e.code ?? 'error';
@@ -150,7 +153,7 @@ export async function createRoutes(ctx) {
     const can = canReadFor(req.currentUser);
     const lists = await Promise.all(Object.entries(DB_MODULES).filter(([m]) => can(m)).map(async ([moduleId, def]) => {
       try {
-        const v = await callRO(ctx, 'ologicos_list_instances', { moduleId }, { modules: ['*'], actor: dbActor(req) });
+        const v = await callRO(userCtx(req), 'ologicos_list_instances', { moduleId }, { modules: ['*'], actor: dbActor(req) });
         return (Array.isArray(v) ? v : v?.instances ?? []).filter((x) => x.enabled !== false)
           .map((x) => ({ moduleId, engine: def.engine, modes: def.modes, instanceId: String(x.instanceId ?? x.id), name: x.name, status: typeof x.status === 'string' ? x.status : x.status?.state ?? 'unknown' }));
       } catch { return []; }
@@ -183,11 +186,11 @@ export async function createRoutes(ctx) {
     const periodEnd = new Date();
     const periodStart = new Date(periodEnd.getTime() - (req.body.periodDays ?? 30) * 86_400_000);
     if (detect) {
-      try { return { fields: await detectColumns(ctx, config, { canRead: canReadFor(req.currentUser), actor: dbActor(req), periodStart, periodEnd }) }; } catch (e) { return dbFailure(reply, e); }
+      try { return { fields: await detectColumns(userCtx(req), config, { canRead: canReadFor(req.currentUser), actor: dbActor(req), periodStart, periodEnd }) }; } catch (e) { return dbFailure(reply, e); }
     }
     let data;
     try {
-      data = await resolveDatabaseSection(ctx, config, { canRead: canReadFor(req.currentUser), actor: dbActor(req), periodStart, periodEnd, maxRows: 25 });
+      data = await resolveDatabaseSection(userCtx(req), config, { canRead: canReadFor(req.currentUser), actor: dbActor(req), periodStart, periodEnd, maxRows: 25 });
     } catch (e) { return dbFailure(reply, e); }
     return buildDocument({ id: 'preview', generatedAt: periodEnd, periodStart, periodEnd, templateSnapshot: { name: { fr: '', en: '' }, branding: { toc: false }, sections: [{ id: 'preview', type: 'database_query_report', config }] }, resolvedData: { preview: { status: 'ok', data } } }, { lang });
   });
@@ -216,7 +219,7 @@ export async function createRoutes(ctx) {
   router.get('/instances/:id/printers', { schema: { params: iidParams } }, async (req) => {
     await inst(req);
     if (!canUsePrinters(req.currentUser)) return [];
-    try { return await listPrinters(ctx); } catch { return []; }
+    try { return await listPrinters(userCtx(req)); } catch { return []; }
   });
   router.post('/instances/:id/archives/:aid/print', {
     schema: { params: sub('aid'), body: { type: 'object', required: ['printerInstanceId'], additionalProperties: false, properties: { printerInstanceId: str(), copies: { type: 'integer', minimum: 1, maximum: 10 }, duplex: { type: 'boolean' }, colorMode: { enum: ['auto', 'monochrome', 'color'] }, lang: { enum: ['fr', 'en'] } } } }, ...writer,
@@ -224,7 +227,7 @@ export async function createRoutes(ctx) {
     const { i, a } = await loadArchive(req);
     if (!canUsePrinters(req.currentUser)) throw fail('forbidden', 403);
     const { printerInstanceId, copies, duplex, colorMode, lang } = req.body;
-    const r = await printArchive(ctx, i, a, { printerInstanceId, copies, duplex, colorMode }, { lang: langOf(lang) ?? a.lang, source: 'report', actor: nameOf(req.currentUser) });
+    const r = await printArchive(userCtx(req), i, a, { printerInstanceId, copies, duplex, colorMode }, { lang: langOf(lang) ?? a.lang, source: 'report', actor: nameOf(req.currentUser) });
     await store.appendDelivery(ctx, i.id, a.id, r).catch(() => {});
     if (!r.ok) reply.code(r.code === 'invalid_input' ? 400 : r.code === 'PRINTERS_UNAVAILABLE' ? 503 : 409);
     return r;

@@ -82,7 +82,9 @@ function assertAdmin(ctx) {
 
 export const checkUpdates = (args, ctx) => guard(async () => {
   if (!args.instanceId) {
-    const seen = new Map((await ctx.instancesIndex.list({ moduleId: 'windows' })).map((i) => [i.instanceId, i]));
+    // `visibleInstanceIds` est posé par le cœur pour un utilisateur non admin : le bilan s'y limite.
+    const visible = ctx.principal?.visibleInstanceIds;
+    const seen = new Map((await ctx.instancesIndex.list({ moduleId: 'windows' })).filter((i) => !visible || visible.includes(String(i.instanceId))).map((i) => [i.instanceId, i]));
     const hosts = await Promise.all([...seen.values()].map(async (i) => {
       const { updates, lastInstall: _l, ...v } = await U.view(ctx, i.instanceId);
       const count = (level) => updates.filter((u) => u.severity.toLowerCase() === level).length;
