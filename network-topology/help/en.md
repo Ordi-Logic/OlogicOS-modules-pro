@@ -19,6 +19,9 @@ Device or link details (speed, PoE, VLAN, confidence) and opening in the source 
 ### Widget
 Radar preview, device count and down links.
 
+### Visibility
+The map only contains devices learned from the instances you can see: another user's private instances do not appear in it, except for an administrator.
+
 ## Configuration
 | Field | Purpose |
 | --- | --- |

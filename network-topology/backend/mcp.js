@@ -1,7 +1,8 @@
 // Handlers MCP (lecture seule). Sorties bornées, aucun secret ; erreurs = codes.
 import { resolveNode, neighbors, tracePath, summarize, dependencies } from './graph.js';
 
-const pick = (ctx) => ctx.engine.get();
+// `visibleInstanceIds` est posé par le cœur pour un utilisateur non admin : la carte se limite à ses sources.
+const pick = (ctx) => ctx.engine.get({ visible: ctx.principal?.visibleInstanceIds ?? null });
 const fail = (r) => { throw new Error(r.error + (r.candidates ? `:${r.candidates.join(',')}` : '')); };
 
 export const getSummary = async (_a, ctx) => {

@@ -32,4 +32,4 @@ export function createStore(ctx) {
     },
   };
 }
-export const layoutScope = (user, scope) => (scope === 'user' && user?.id ? `user:${user.id}` : 'global');
+export const layoutScope = (user, scope) => (scope === 'user' && (user?._id ?? user?.id) ? `user:${user._id ?? user.id}` : 'global');
