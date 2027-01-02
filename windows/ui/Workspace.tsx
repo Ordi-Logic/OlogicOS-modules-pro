@@ -37,7 +37,7 @@ function Host({ instanceId, tab, setTab }: { instanceId: string; tab: Tab; setTa
   const rebootButton = (testId: string, className = '') => isAdmin && (
     <Button className={className} data-testid={testId} disabled={reboot.busy || !!updates.data?.running} onClick={() => { setRebootIn(null); setRebootAsk(true); }}>{t('reboot.action')}</Button>);
   const refresh = useAction();
-  const refreshNow = () => void refresh.run(() => post(`${base(instanceId)}/collect`)).then(() => reload());
+  const refreshNow = () => refresh.run(() => post(`${base(instanceId)}/collect`)).then(() => reload());
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">

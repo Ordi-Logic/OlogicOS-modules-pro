@@ -34,10 +34,12 @@ export default function Workspace(_props: WorkspaceProps) {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    apiFetch<{ targets: Target[] }>(`${base}/targets`).then((r) => setTargets(r.targets)).catch(() => setLoadErr(true));
-    apiFetch<{ favorites: string[] }>(`${base}/prefs`).then((r) => setFavorites(r.favorites)).catch(() => {});
+    return Promise.all([
+      apiFetch<{ targets: Target[] }>(`${base}/targets`).then((r) => setTargets(r.targets)).catch(() => setLoadErr(true)),
+      apiFetch<{ favorites: string[] }>(`${base}/prefs`).then((r) => setFavorites(r.favorites)).catch(() => {}),
+    ]);
   }, []);
-  useEffect(() => { if (allowed) load(); }, [allowed, load]);
+  useEffect(() => { if (allowed) void load(); }, [allowed, load]);
 
   const addTab = useCallback((title: string, env: Tab['env'], osType: OsType, spec: OpenSpec, autoLogin = false) => {
     const key = `t${++seq}`;

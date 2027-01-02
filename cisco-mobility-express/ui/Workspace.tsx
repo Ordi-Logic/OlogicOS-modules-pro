@@ -32,7 +32,7 @@ function Controller({ instanceId, tab, setTab }: { instanceId: string; tab: Tab;
       {c?.aireosVersion && <span className="text-xs text-hud-muted" data-testid="cme-version">{t('header.version', { version: c.aireosVersion })}</span>}
       <span className={`text-xs ${live ? 'text-hud-ok' : 'text-hud-muted'}`} data-testid="cme-live">{live ? t('live.on') : t('live.off')}</span>
       <span className="text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
-      <Button disabled={busy || !canAct} onClick={() => { setBusy(true); void refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
+      <Button disabled={busy || !canAct} onClick={() => { setBusy(true); return refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
       <span className="ml-auto flex items-center gap-2">
         <span role="status" data-testid="cme-save-state" className={`text-xs ${dirty ? 'text-hud-warn' : 'text-hud-ok'}`}>{snapshot?.controller ? (dirty ? t('header.unsaved') : t('header.saved')) : ''}</span>
         <Button variant="primary" data-testid="cme-save" disabled={!canAct || !snapshot?.controller || save.busy} onClick={() => setConfirm(true)}>{save.busy ? t('header.saving') : t('header.saveConfig')}</Button>

@@ -25,7 +25,7 @@ export default function Tasks({ instanceId, canAct }: { instanceId: string; canA
 
   return (
     <div className="flex flex-col gap-3" data-testid="win-tasks">
-      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => void inv.refresh()}>
+      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => inv.refresh()}>
         <input className={`${inputClass} !w-48`} type="search" aria-label={t('tasks.search')} placeholder={t('tasks.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
         <label className="flex items-center gap-1 text-xs"><input type="checkbox" data-testid="win-tasks-failed" checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />{t('tasks.failedOnly')}</label>
       </InventoryBar>

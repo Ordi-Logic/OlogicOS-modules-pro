@@ -33,7 +33,7 @@ export default function Services({ instanceId, canAct, onChanged }: { instanceId
       <div role="group" aria-label={t('services.filter')} className="flex flex-wrap gap-1">
         {(['all', 'stopped', 'monitored'] as Filter[]).map((k) => <Button key={k} variant={filter === k ? 'primary' : undefined} aria-pressed={filter === k} data-testid={`win-filter-${k}`} onClick={() => setFilter(k)}>{t(`services.f.${k}`)}</Button>)}
         <input className={`${inputClass} !w-48`} type="search" aria-label={t('services.search')} placeholder={t('services.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button className="ml-auto" onClick={() => void load()}>{t('refresh')}</Button>
+        <Button className="ml-auto" onClick={() => load()}>{t('refresh')}</Button>
       </div>
       {loadErr && <p role="alert" className="text-sm text-hud-danger">{errText(t, loadErr)}</p>}
       {list === null && !loadErr ? <p className="text-sm text-hud-muted">{t('loading')}</p> : (

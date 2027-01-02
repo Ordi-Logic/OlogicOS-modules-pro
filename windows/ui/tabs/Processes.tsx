@@ -18,10 +18,12 @@ export default function Processes({ instanceId, canAct }: { instanceId: string; 
   const load = useCallback(() => {
     setLoadErr(null);
     const fail = (e: Error) => setLoadErr(e.message);
-    void apiFetch<{ processes: ProcessRow[] }>(`${API}/${instanceId}/processes`).then((r) => setProcs(r.processes ?? []), fail);
-    void apiFetch<{ sessions: Session[] }>(`${API}/${instanceId}/sessions`).then((r) => setSessions(r.sessions ?? []), fail);
+    return Promise.all([
+      apiFetch<{ processes: ProcessRow[] }>(`${API}/${instanceId}/processes`).then((r) => setProcs(r.processes ?? []), fail),
+      apiFetch<{ sessions: Session[] }>(`${API}/${instanceId}/sessions`).then((r) => setSessions(r.sessions ?? []), fail),
+    ]);
   }, [instanceId]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
   const cancel = useCallback(() => setPending(null), []);
   const confirm = () => pending && void act.run(() => (pending.kind === 'stop'
     ? post(`${API}/${instanceId}/processes/${pending.proc.pid}/stop`, { name: pending.proc.name })

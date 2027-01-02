@@ -15,13 +15,13 @@ function One({ instanceId }: { instanceId: string }) {
   const canAct = useAuthRole(['admin', 'operator']);
   const [tab, setTab] = useState<(typeof TABS)[number]>('overview');
   const [busy, setBusy] = useState(false);
-  const changed = () => void refresh().catch(() => reload());
+  const changed = () => void refresh().catch(() => {});
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <StatusDot status={status} />
         <span className="text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
-        <Button className="ml-auto" disabled={busy || !canAct} onClick={() => { setBusy(true); void refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
+        <Button className="ml-auto" disabled={busy || !canAct} onClick={() => { setBusy(true); return refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
         {error && <p role="alert" className="w-full text-sm text-hud-danger">{t('loadError')}</p>}
         {snapshot?.error && <p role="alert" className="w-full text-sm text-hud-danger">{errText(t, snapshot.error)}</p>}
       </div>

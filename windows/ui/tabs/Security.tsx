@@ -18,7 +18,7 @@ export default function Security({ instanceId, canAct }: { instanceId: string; c
 
   return (
     <div className="flex flex-col gap-3" data-testid="win-security">
-      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => void inv.refresh()} />
+      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => inv.refresh()} />
       {p && <div className="grid gap-3 md:grid-cols-2">
         <Card title={t('security.defender')}>{p.defender ? <>
           <p>{t('security.realTime')} : {state(p.defender.enabled && p.defender.realTime, t('security.on'), t('security.off'))}</p>

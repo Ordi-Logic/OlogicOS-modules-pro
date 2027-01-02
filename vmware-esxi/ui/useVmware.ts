@@ -49,8 +49,7 @@ export function useSnapshot(instanceId: string | undefined) {
   const { data, error: failure, reload } = useModuleSnapshot({ moduleId: 'vmware-esxi', instanceId, fetch, events: 'vmware-esxi.metrics' });
   const refresh = useCallback(async () => {
     if (!instanceId) return;
-    await apiFetch(`${base(instanceId)}/refresh`, { method: 'POST' }).catch(() => undefined);
-    await reload();
+    try { await apiFetch(`${base(instanceId)}/refresh`, { method: 'POST' }); } finally { await reload(); }
   }, [instanceId, reload]);
   const snapshot = data?.snapshot ?? null;
   const error = failure !== null;

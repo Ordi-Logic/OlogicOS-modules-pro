@@ -55,7 +55,7 @@ export default function Workspace({ initialInstanceId }: { initialInstanceId?: s
         <span className={`text-sm font-semibold ${toneText[tone]}`}>{t(`state.${data?.lost ? 'lost' : data?.onBattery ? 'battery' : reading ? 'mains' : 'unknown'}`)}</span>
         {reading?.replaceBattery && <span className="text-sm text-hud-warn">{t('replaceBattery')}</span>}
         {data?.error && <span className="text-sm text-hud-danger">{t(`errors.${data.error}`, { defaultValue: data.error })}</span>}
-        <Button className="ml-auto" disabled={busy} onClick={() => void act('check')}>{t('refresh')}</Button>
+        <Button className="ml-auto" disabled={busy} onClick={() => act('check')}>{t('refresh')}</Button>
       </div>
       <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
         {facts.map(([label, value]) => (
