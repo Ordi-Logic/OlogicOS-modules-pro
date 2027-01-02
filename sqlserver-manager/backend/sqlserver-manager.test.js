@@ -425,6 +425,8 @@ test('MCP : outils en lecture seule, plafond 50 lignes, bases système refusées
   const blockedCtx = fakeCtx({ data: baseData({ blocking: [{ spid: 60, blockedBy: 0, waitMs: 0, sqlText: "UPDATE t SET x = 'tok-123' WHERE id = 99999", status: 'sleeping', login: 'a' }, { spid: 61, blockedBy: 60, waitMs: 3000, waitType: 'LCK_M_X', sqlText: 'SELECT 1', status: 'suspended', login: 'b' }] }) });
   const b = await mcp.checkBlockingSessions({}, blockedCtx);
   assert.equal(b.blockedSessions, 1); assert.equal(b.headBlockers[0].spid, 60); assert.ok(!JSON.stringify(b).includes('tok-123'));
+  assert.equal(b.tree[0].children.length, 1);
+  assert.deepEqual((await mcp.checkBlockingSessions({ limit: 1 }, blockedCtx)).tree.map((n) => n.children), [[]]); // l'arbre est borné en nombre de sessions
   forget('i1');
   const bad = fakeCtx({ fail: 'AUTH' });
   const down = await mcp.getInstanceHealth({}, bad);

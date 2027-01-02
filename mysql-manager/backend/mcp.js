@@ -43,8 +43,8 @@ export const getActiveProcessesAndLocks = (args, ctx) => guard(async () => {
     instanceId: ctx.instance.id, activeProcesses: running.slice(0, limit).map(pick),
     slowQueries: running.filter((s) => s.long).sort((a, c) => c.time - a.time).slice(0, limit).map(pick),
     blockedTransactions: b.count, maxWaitMs: b.maxWaitMs, blocking: flat.slice(0, limit),
-    headBlockers: b.heads.map((h) => ({ id: h.id, user: h.user, db: h.db, state: h.state, blockedCount: h.blockedCount, maxWaitMs: h.maxWaitMs, cycle: h.cycle === true, sql: h.sql })),
-    waitingWithoutKnownBlocker: b.waitingOrphans.map((o) => ({ id: o.id, user: o.user, db: o.db, waitMs: o.waitMs, sql: o.sql })),
+    headBlockers: b.heads.slice(0, limit).map((h) => ({ id: h.id, user: h.user, db: h.db, state: h.state, blockedCount: h.blockedCount, maxWaitMs: h.maxWaitMs, cycle: h.cycle === true, sql: h.sql })),
+    waitingWithoutKnownBlocker: b.waitingOrphans.slice(0, limit).map((o) => ({ id: o.id, user: o.user, db: o.db, waitMs: o.waitMs, sql: o.sql })),
   };
 });
 

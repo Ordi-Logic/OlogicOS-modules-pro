@@ -1,6 +1,6 @@
 {
   "id": "postgres-manager",
-  "version": "1.3.4",
+  "version": "1.3.6",
   "minCoreVersion": "0.37.0",
   "apiVersion": 1,
   "federation": { "database": { "engine": "postgres", "hostKey": "host", "portKey": "port", "usernameKey": "username", "passwordKey": "password", "sslModeKey": "sslMode" } },
