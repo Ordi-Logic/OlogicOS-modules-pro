@@ -13,6 +13,9 @@ Modèles par catégorie, période (24 h, 7 jours, 30 jours ou personnalisée), s
 ### Constructeur de rapport
 Blocs : synthèse, grille KPI, tableau de module, graphique, journal d'alertes, texte libre et extraction de base de données (lecture seule, regroupements et sous-totaux). Sommaire, pagination, logo, planification et aperçu en direct.
 
+### Données visibles
+Un rapport ne lit que les équipements que son auteur peut voir : les instances privées d'autres utilisateurs en sont exclues. Un rapport planifié lit avec les droits de la dernière personne qui a enregistré le modèle (un modèle enregistré avant cette règle lit tout : réenregistrez-le). Une archive générée reste lisible par toute personne ayant accès à ses modules, même si elle reprend des instances privées de son auteur.
+
 ### Archives & historique
 Consulter, imprimer (aussi sur une imprimante réseau), télécharger, exporter, supprimer.
 

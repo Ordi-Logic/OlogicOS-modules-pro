@@ -3,6 +3,8 @@ import { generateReport } from './engine.js';
 import * as store from './store.js';
 
 const SYSTEM = { id: 'scheduler', role: 'system', allowedModules: '*' };
+// Un modèle planifié lit avec les droits d'instance de son auteur ; sans auteur (antérieur), tout est lu.
+const actorFor = (t) => (t.owner?.userId ? { ...SYSTEM, userId: t.owner.userId, role: t.owner.role } : SYSTEM);
 
 /** Toutes les 5 min : génère les rapports dont le créneau est échu et pas encore archivé (idempotent par `slot`). */
 export async function tick(instance, ctx) {
@@ -14,7 +16,7 @@ export async function tick(instance, ctx) {
     const prev = await store.lastScheduled(ctx, iid, t.id);
     if (prev && (prev.slot === s.slot || new Date(prev.generatedAt) >= s.at)) continue;
     try {
-      await generateReport(ctx, instance, { templateId: t.id, period: { periodDays: t.schedule.periodDays ?? 7 }, includeAi: t.sections.some((x) => x.type === 'executive-summary' && x.config?.ai), actor: SYSTEM, trigger: 'schedule', slot: s.slot, delivery: t.delivery ?? null });
+      await generateReport(ctx, instance, { templateId: t.id, period: { periodDays: t.schedule.periodDays ?? 7 }, includeAi: t.sections.some((x) => x.type === 'executive-summary' && x.config?.ai), actor: actorFor(t), trigger: 'schedule', slot: s.slot, delivery: t.delivery ?? null });
       generated++;
     } catch (e) {
       ctx.logger.warn({ templateId: t.id, code: e.code ?? 'error' }, 'Génération planifiée échouée');

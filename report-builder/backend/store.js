@@ -15,13 +15,13 @@ export async function ensureIndexes(ctx) {
 
 export const listTemplates = async (ctx, iid) => (await col(ctx, iid, 'templates').find({}).sort({ updatedAt: -1 }).limit(200).toArray()).map(strip);
 export const getTemplate = async (ctx, iid, id) => { const d = await col(ctx, iid, 'templates').findOne({ id }); return d ? strip(d) : null; };
-export async function saveTemplate(ctx, iid, value, { id, user } = {}) {
+export async function saveTemplate(ctx, iid, value, { id, user, owner } = {}) {
   const now = new Date();
   if (id) {
-    const r = await col(ctx, iid, 'templates').updateOne({ id }, { $set: { ...value, updatedAt: now } });
+    const r = await col(ctx, iid, 'templates').updateOne({ id }, { $set: { ...value, ...(owner ? { owner } : {}), updatedAt: now } });
     return r.matchedCount ? getTemplate(ctx, iid, id) : null;
   }
-  const doc = { id: newId(), ...value, createdBy: user ?? null, createdAt: now, updatedAt: now };
+  const doc = { id: newId(), ...value, createdBy: user ?? null, ...(owner ? { owner } : {}), createdAt: now, updatedAt: now };
   await col(ctx, iid, 'templates').insertOne(doc);
   return strip(doc);
 }

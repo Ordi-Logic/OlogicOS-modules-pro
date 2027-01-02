@@ -72,7 +72,7 @@ export function statsOf(points) {
  * runChart(ctx, config, { periodEnd, canRead }) → { range, from, to, bucketMs, times[], partial, series:[{label, unit, points[], stats, error?}] }.
  * Une série illisible (module absent, collection inconnue, refus RBAC) porte `error` sans faire échouer le bloc.
  */
-export async function runChart(ctx, config, { periodEnd = new Date(), canRead = () => true } = {}) {
+export async function runChart(ctx, config, { periodEnd = new Date(), canRead = () => true, visible = null } = {}) {
   const range = RANGE_MS[config.range] ? config.range : '7d';
   const bucketMs = BUCKET_MS[range];
   const end = periodEnd.getTime();
@@ -84,7 +84,7 @@ export async function runChart(ctx, config, { periodEnd = new Date(), canRead = 
     const base = { label: s.label, unit: s.unit };
     const empty = (error) => ({ ...base, points: times.map(() => null), stats: statsOf([]), error });
     try {
-      if (!canRead(s.moduleId)) return empty('forbidden');
+      if (!canRead(s.moduleId) || (visible && !visible.has(String(s.instanceId)))) return empty('forbidden');
       const col = ctx.metrics.collection(s.moduleId, 'samples');
       const rows = await col.aggregate(buildPipeline(s, { timeField: col.timeField, from: start, to: end, bucketMs })).toArray();
       const pts = new Array(n).fill(null);

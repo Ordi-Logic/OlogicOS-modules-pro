@@ -874,3 +874,13 @@ test('job des inventaires : un balayage à la fois par hôte, chaque domaine une
   assert.deepEqual(t.w.calls.map((c) => c.pipelines[0][0].name), ['Get-OlogicScheduledTasks', 'Get-OlogicSecurityPosture', 'Get-OlogicHardwareHealth', 'Get-OlogicVMs']);
 });
 
+
+test('MCP : le bilan du parc se limite aux hôtes visibles par l\'utilisateur', async () => {
+  const collection = () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) });
+  const ctx = {
+    principal: { visibleInstanceIds: ['a'] },
+    instancesIndex: { list: async () => [{ instanceId: 'a', name: 'alpha', enabled: true }, { instanceId: 'b', name: 'bravo', enabled: true }] },
+    db: { collection, forInstance: () => ({ collection }) },
+  };
+  assert.deepEqual((await M.checkUpdates({}, ctx)).hosts.map((h) => h.name), ['alpha']);
+});

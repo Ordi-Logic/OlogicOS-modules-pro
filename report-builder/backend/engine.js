@@ -1,5 +1,6 @@
 // Moteur de génération : résolution parallèle (timeout par bloc), résilience aux sources hors ligne, archive figée.
 import { findSource, evalKpi, extractRows } from './sources.js';
+import { asUser } from './as-user.js';
 import { runChart } from './chart-query.js';
 import { buildDigest, aiQuestion } from './digest.js';
 import { validatePeriod, validateTemplate, DB_MODULES } from './validate.js';
@@ -131,7 +132,7 @@ async function resolveSection(ctx, s, env) {
       return { status: 'ok', data: { sourceId: src.id, moduleId: src.moduleId, columns: cols, rows, total: r.rows.length, truncated: r.rows.length > limit, partial: r.partial } };
     }
     case 'chart-block': {
-      const data = await withTimeout(runChart(ctx, c, { periodEnd: env.periodEnd, canRead: env.canRead }), BLOCK_TIMEOUT_MS);
+      const data = await withTimeout(runChart(ctx, c, { periodEnd: env.periodEnd, canRead: env.canRead, visible: env.visible }), BLOCK_TIMEOUT_MS);
       return data.series.every((x) => x.error) ? { status: 'unavailable', data } : { status: 'ok', data };
     }
     case 'alerts-digest': {
@@ -182,6 +183,13 @@ function shrink(resolved) {
   return truncated;
 }
 
+/** Identifiants visibles par l'utilisateur, pour les lectures qui ne passent pas par un outil (métriques) ; `null` = tout. */
+export async function visibleInstances(ctx, who, actor = 'report') {
+  if (!who?.userId || who.role === 'admin') return null;
+  const list = await callRO(ctx, 'ologicos_list_instances', {}, { modules: ['*'], actor }).then(instList).catch(() => []);
+  return new Set(list.map((i) => String(i.instanceId ?? i.id)));
+}
+
 /** Synthèse IA via le Co-Pilote (outil MCP lecture seule). Échec = null, jamais d'exception. */
 export async function aiSummary(ctx, snapshot, resolved, { lang, actor, canRead }) {
   try {
@@ -202,8 +210,9 @@ export const keyIndicators = (snapshot, resolved) => snapshot.sections.filter((s
  * generateReport(ctx, instance, { templateId | template, periodDays | from/to, includeAi, actor, trigger, persist, lang })
  * actor = { id, role, allowedModules: '*' | string[] }.
  */
-export async function generateReport(ctx, instance, opts) {
+export async function generateReport(baseCtx, instance, opts) {
   const { actor = { id: 'system', role: 'admin', allowedModules: '*' }, trigger = 'manual', persist = true, includeAi = false, lang = 'fr' } = opts;
+  const ctx = asUser(baseCtx, actor);
   const iid = String(instance.id ?? instance._id);
   let template;
   if (opts.template) template = { ...validateTemplate(opts.template), id: opts.template.id ?? 'preview' };
@@ -225,6 +234,7 @@ export async function generateReport(ctx, instance, opts) {
     const mcpActor = `${actor.role ?? 'system'}:${String(actor.id ?? 'system')}`.slice(0, 80);
     const env = { canRead, modules, actor: mcpActor, periodStart, periodEnd, fetch: null, skipDatabase: !persist && opts.skipDatabase === true };
     env.fetch = makeSourceFetcher(ctx, { modules: modules.length ? modules : ['report-builder'], actor: mcpActor, periodDays, canRead });
+    env.visible = await visibleInstances(ctx, actor, mcpActor);
     const settings = settingsOf(instance);
     const resolved = await resolveSections(ctx, template, env);
 
