@@ -25,7 +25,7 @@ function One({ instanceId }: { instanceId: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <StatusDot status={status} />
         <span className="text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
-        {canAct && <Button className="ml-auto" disabled={busy} onClick={() => void refresh()}>{t('refresh')}</Button>}
+        {canAct && <Button className="ml-auto" disabled={busy} onClick={() => refresh()}>{t('refresh')}</Button>}
         {error ? <p role="alert" className="w-full text-sm text-hud-danger">{t('loadError')}</p> : null}
         {failed && <p role="alert" className="w-full text-sm text-hud-danger">{errText(failed)}</p>}
       </div>

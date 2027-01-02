@@ -19,7 +19,7 @@ export default function HyperV({ instanceId, canAct, inv }: { instanceId: string
 
   return (
     <div className="flex flex-col gap-3" data-testid="win-hyperv">
-      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => void inv.refresh()} />
+      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => inv.refresh()} />
       <div className="overflow-auto"><table className="w-full text-sm">
         <thead><tr><th className={th}>{t('vm.name')}</th><th className={th}>{t('vm.state')}</th><th className={th}>{t('vm.cpu')}</th><th className={th}>{t('vm.memory')}</th><th className={th}>{t('vm.uptime')}</th><th className={th}>{t('vm.checkpoints')}</th><th className={th} /></tr></thead>
         <tbody>{vms.map((v) => {

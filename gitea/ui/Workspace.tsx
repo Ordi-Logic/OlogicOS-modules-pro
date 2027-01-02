@@ -23,7 +23,7 @@ function One({ instanceId, adminEnabled, plainHttp }: { instanceId: string; admi
   const all = snapshot?.repos ?? [];
   const owners = [...new Set(all.map((r) => r.owner))].sort();
   const repos = all.filter((r) => (!owner || r.owner === owner) && (!search || r.fullName.toLowerCase().includes(search.toLowerCase())));
-  const props = { instanceId, repos, canAct, onChanged: () => void refresh() };
+  const props = { instanceId, repos, canAct, onChanged: () => void refresh().catch(() => {}) };
   const c = snapshot?.counts;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -32,7 +32,7 @@ function One({ instanceId, adminEnabled, plainHttp }: { instanceId: string; admi
         <span>{t('header.repos')} {c?.repos ?? '—'}</span>
         <span className={c?.ciFailing ? 'text-hud-danger' : ''} data-testid="gt-h-ci">{t('header.ci')} {c?.ciFailing ?? '—'}</span>
         <span>{t('header.pulls')} {c?.pulls ?? '—'}</span>
-        <Button className="ml-auto" onClick={() => void refresh()}>{t('refresh')}</Button>
+        <Button className="ml-auto" onClick={() => refresh()}>{t('refresh')}</Button>
         <span className="w-full text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
         {error && <p role="alert" className="w-full text-hud-danger">{t('loadError')}</p>}
         {snapshot?.error && <p role="alert" className="w-full text-hud-danger">{errText(t, snapshot.error)}</p>}

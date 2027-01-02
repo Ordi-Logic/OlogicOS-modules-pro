@@ -36,7 +36,7 @@ export default function VlanMac({ instanceId, hosts = false, neighbors = false }
   return (
     <div className="flex flex-col gap-4" data-testid="nd-vlanmac">
       {err && <p role="alert" className="text-sm text-hud-warn">{t(`errors.${err}`, { defaultValue: err })}</p>}
-      <HudPanel title={t('vlan.title', { count: vlans.length })} actions={<Button disabled={loading} onClick={() => void load(true)}>{t('refresh')}</Button>}>
+      <HudPanel title={t('vlan.title', { count: vlans.length })} actions={<Button disabled={loading} onClick={() => load(true)}>{t('refresh')}</Button>}>
         {vlans.length === 0 ? <p className="text-sm text-hud-muted">{loading ? t('loading') : t('none')}</p> : (
           <table className="w-full text-sm"><thead><tr><th className={th}>ID</th><th className={th}>{t('vlan.name')}</th><th className={th}>{t('vlan.ports')}</th></tr></thead>
             <tbody>{vlans.map((v) => <tr key={v.id} className="border-t border-hud-border/40" data-testid="nd-vlan-row"><td className={td}>{v.id}</td><td className={td}>{v.name}</td><td className={`${td} break-words`}>{v.ports.join(', ') || '—'}</td></tr>)}</tbody></table>)}

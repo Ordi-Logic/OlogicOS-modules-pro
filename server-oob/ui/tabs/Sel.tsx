@@ -21,7 +21,7 @@ export default function Sel({ instanceId, canAct }: { instanceId: string; canAct
   useEffect(() => { setEntries(null); void load(); }, [load]);
   const shown = useMemo(() => (entries ?? []).filter((e) => LEVELS.indexOf(e.severity) >= LEVELS.indexOf(min) && (!q || `${e.message} ${e.sensor ?? ''}`.toLowerCase().includes(q.toLowerCase()))), [entries, min, q]);
   return (
-    <HudPanel title={t('sel.title')} actions={<Button onClick={() => void load()}>{t('refresh')}</Button>}>
+    <HudPanel title={t('sel.title')} actions={<Button onClick={() => load()}>{t('refresh')}</Button>}>
       <div className="flex flex-col gap-3 p-3" data-testid="oob-sel">
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label={t('sel.minSeverity')} className={`${inputClass} !w-auto`} value={min} onChange={(e) => setMin(e.target.value as Severity)}>

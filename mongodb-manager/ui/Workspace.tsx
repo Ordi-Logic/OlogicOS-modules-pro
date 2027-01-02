@@ -35,7 +35,7 @@ function One({ instanceId }: { instanceId: string }) {
         <span className={`rounded border px-2 py-0.5 text-xs font-medium ${readOnly ? 'border-hud-ok text-hud-ok' : 'border-hud-warn text-hud-warn'}`} data-testid="mongo-mode">{readOnly ? t('mode.readOnly') : t('mode.readWrite')}</span>
         <span className={`text-xs ${live ? 'text-hud-ok' : 'text-hud-muted'}`}>{live ? t('live.on') : t('live.off')}</span>
         <span className="text-xs text-hud-muted">{snapshot ? t('lastCollect', { time: new Date(snapshot.ts).toLocaleString(i18n.language) }) : t('never')}</span>
-        <Button className="ml-auto" disabled={busy || !isOperator} onClick={() => { setBusy(true); void refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
+        <Button className="ml-auto" disabled={busy || !isOperator} onClick={() => { setBusy(true); return refresh().finally(() => setBusy(false)); }}>{t('refresh')}</Button>
         {error && <p role="alert" className="w-full text-sm text-hud-danger">{t('loadError')}</p>}
         {snapshot?.error && <p role="alert" className="w-full text-sm text-hud-danger">{errText(t, snapshot.error)}</p>}
       </div>

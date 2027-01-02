@@ -11,7 +11,7 @@ export default function Health({ instanceId, canAct }: { instanceId: string; can
 
   return (
     <div className="flex flex-col gap-3" data-testid="win-health">
-      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => void inv.refresh()} />
+      <InventoryBar checkedAt={inv.view?.checkedAt ?? null} error={inv.error} busy={inv.busy} canAct={canAct} onRefresh={() => inv.refresh()} />
       {h && <>
         <h4 className="text-sm text-hud-primary">{t('health.disks')}</h4>
         {!h.disks ? unknown : h.disks.length === 0 ? <p className="text-sm text-hud-muted">{t('health.noDisk')}</p> : (
